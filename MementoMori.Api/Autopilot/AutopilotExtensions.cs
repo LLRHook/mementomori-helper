@@ -36,6 +36,24 @@ public static class AutopilotExtensions
     public static long GetEffectiveLevel(this UserSyncData data, UserCharacterDtoInfo c) =>
         data.IsLevelLinkMember(c.Guid) ? data.GetLevelLinkLevel(c.CharacterId) : c.Level;
 
+    /// <summary>Number of gear pieces each character copy wears, by character guid</summary>
+    public static Dictionary<string, int> GetGearCounts(this UserSyncData data) =>
+        (data.UserEquipmentDtoInfos ?? new()).Where(e => !string.IsNullOrEmpty(e.CharacterGuid))
+        .GroupBy(e => e.CharacterGuid).ToDictionary(g => g.Key, g => g.Count());
+
+    /// <summary>
+    /// The strongest copy of each owned character: highest effective level, then rarity, then the copy wearing the most gear.
+    /// Picking by rarity alone took the first of equal-rarity copies, so a level-1 duplicate could bench the levelled one.
+    /// </summary>
+    public static List<UserCharacterDtoInfo> GetBestCopies(this UserSyncData data)
+    {
+        if (data?.UserCharacterDtoInfos == null) return new();
+        var gear = data.GetGearCounts();
+        return data.UserCharacterDtoInfos.GroupBy(c => c.CharacterId)
+            .Select(g => g.MaxBy(c => (data.GetEffectiveLevel(c), c.RarityFlags, gear.GetValueOrDefault(c.Guid)))!)
+            .ToList();
+    }
+
     public static bool CanAfford(this UserSyncData data, IEnumerable<UserItem> items) =>
         items.All(i => i.ItemCount <= 0 || data.GetUserItemCount(i.ItemType, i.ItemId) >= i.ItemCount);
 

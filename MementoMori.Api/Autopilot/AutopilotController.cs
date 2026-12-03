@@ -157,8 +157,7 @@ public partial class AutopilotController : ControllerBase
         if (data?.UserCharacterDtoInfos == null) return new();
         var team = data.GetMainTeam().Select(c => c.Guid).ToHashSet();
         var recommended = _tiers.GetRecommendedTeam(data).Select(c => c.Guid).ToHashSet();
-        return data.UserCharacterDtoInfos
-            .GroupBy(c => c.CharacterId).Select(g => g.MaxBy(c => c.RarityFlags)!)
+        return data.GetBestCopies()
             .Select(c =>
             {
                 var entry = _tiers.GetBuiltinEntry(c.CharacterId);
