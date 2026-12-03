@@ -11,7 +11,7 @@ using MementoMori.Ortega.Share.Extensions;
 namespace MementoMori.Api.Handlers;
 
 /// <summary>
-/// 公会副本自动战斗处理器
+/// Guild raid auto-battle handler
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
@@ -29,7 +29,7 @@ public partial class GuildRaidBattleHandler : IGameActionHandler
 
         try
         {
-            // 1. 获取公会ID
+            // 1. Get the guild ID
             var guildIdResp = await nm.SendRequest<GetGuildIdRequest, GetGuildIdResponse>(new GetGuildIdRequest());
 
             if (guildIdResp.GuildId == 0)
@@ -40,10 +40,10 @@ public partial class GuildRaidBattleHandler : IGameActionHandler
 
             await _jobLogger.LogAsync(userId, Text.T("GuildRaidStarting", guildIdResp.GuildId));
 
-            // 2. 检查是否有快速战斗权限
+            // 2. Check whether quick battle is permitted
             var isQuickAvailable = IsGuildRaidQuickAvailable(nm);
 
-            // 3. 循环战斗直到没有可挑战的副本
+            // 3. Battle in a loop until there is no raid left to challenge
             bool hasRaid;
             int totalBattles = 0;
             do
@@ -54,15 +54,15 @@ public partial class GuildRaidBattleHandler : IGameActionHandler
 
                 foreach (var info in raidInfoResp.GuildRaidInfos)
                 {
-                    // 检查副本是否开放且挑战次数 < 2
+                    // Check whether the raid is open and the challenge count is < 2
                     if (info.IsOpen && (info.UserGuildRaidDtoInfo == null || info.UserGuildRaidDtoInfo.ChallengeCount < 2))
                     {
                         totalBattles++;
 
-                        // 根据权限选择快速战斗或普通战斗
+                        // Choose quick battle or normal battle depending on the permission
                         if (isQuickAvailable && info.UserGuildRaidPreviousDtoInfo != null)
                         {
-                            // 快速战斗
+                            // Quick battle
                             var quickResp = await nm.SendRequest<QuickStartGuildRaidRequest, QuickStartGuildRaidResponse>(
                                 new QuickStartGuildRaidRequest
                                 {
@@ -77,7 +77,7 @@ public partial class GuildRaidBattleHandler : IGameActionHandler
                         }
                         else
                         {
-                            // 普通战斗
+                            // Normal battle
                             var startResp = await nm.SendRequest<StartGuildRaidRequest, StartGuildRaidResponse>(
                                 new StartGuildRaidRequest
                                 {
@@ -94,7 +94,7 @@ public partial class GuildRaidBattleHandler : IGameActionHandler
                         hasRaid = true;
                     }
 
-                    // 领取全球伤害奖励
+                    // Claim the global damage rewards
                     if (info.IsExistWorldDamageReward)
                     {
                         await ClaimWorldDamageRewards(userId, nm, guildIdResp.GuildId, info);
@@ -119,7 +119,7 @@ public partial class GuildRaidBattleHandler : IGameActionHandler
     }
 
     /// <summary>
-    /// 检查是否有快速战斗权限
+    /// Check whether quick battle is permitted
     /// </summary>
     private bool IsGuildRaidQuickAvailable(NetworkManager nm)
     {
@@ -132,7 +132,7 @@ public partial class GuildRaidBattleHandler : IGameActionHandler
             return true;
         }
 
-        // 检查是否通过主线进度解锁
+        // Check whether it is unlocked through main-quest progress
         var openContent = MementoMori.Ortega.Share.Masters.OpenContentTable.GetByOpenCommandType(OpenCommandType.GuildRaidQuick);
         if (openContent != null)
         {
@@ -144,7 +144,7 @@ public partial class GuildRaidBattleHandler : IGameActionHandler
     }
 
     /// <summary>
-    /// 领取全球伤害奖励
+    /// Claim the global damage rewards
     /// </summary>
     private async Task ClaimWorldDamageRewards(long userId, NetworkManager nm, long guildId, GuildRaidInfo raidInfo)
     {
@@ -171,7 +171,7 @@ public partial class GuildRaidBattleHandler : IGameActionHandler
             {
                 var worldRewardInfo = worldRewardInfoResp.WorldRewardInfos?.FirstOrDefault(d => d.GoalDamage == worldDamageBar.GoalDamage);
 
-                // 检查是否达成目标且未领取
+                // Check whether the target is reached and not yet claimed
                 if (worldRewardInfoResp.TotalWorldDamage >= worldDamageBar.GoalDamage &&
                     (worldRewardInfo == null || !worldRewardInfo.IsReceived))
                 {
@@ -200,11 +200,11 @@ public partial class GuildRaidBattleHandler : IGameActionHandler
     }
 
     /// <summary>
-    /// 记录战斗奖励
+    /// Record the battle rewards
     /// </summary>
     private void LogRewards(List<UserItem> fixedItems, List<UserItem> dropItems)
     {
-        // 简单记录，不打印详细信息以避免日志过多
+        // Keep it simple and do not print details, to avoid excessive logging
         var totalFixed = fixedItems?.Count ?? 0;
         var totalDrop = dropItems?.Count ?? 0;
 

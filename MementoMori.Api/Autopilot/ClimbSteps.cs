@@ -9,13 +9,13 @@ namespace MementoMori.Api.Autopilot;
 
 internal static class Climb
 {
-    public const int MaxLosses = 3; // 连输3次就停, 等下次成长后再打
-    public const int MaxFights = 60; // ponytail: 每轮上限, 防止再被 403
+    public const int MaxLosses = 3; // Stop after 3 consecutive losses; fight again after the next growth
+    public const int MaxFights = 60; // ponytail: per-round cap, to avoid getting a 403 again
     public static readonly TimeSpan FightDelay = TimeSpan.FromMilliseconds(1500);
 }
 
 /// <summary>
-/// 主线推图, 连输3次就停
+/// Main-quest push, stops after 3 consecutive losses
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
@@ -35,14 +35,14 @@ public partial class AutoClimbQuestHandler : IGameActionHandler
         int fights = 0, losses = 0, wins = 0;
         string Q(long id) => QuestTable.GetById(id)?.Memo ?? id.ToString();
         var startQuest = nm.UserSyncData.UserBattleBossDtoInfo.BossClearMaxQuestId;
-        // 默认上传到 tamamo (不需要 key)
+        // Upload to tamamo by default (no key needed)
         var upload = (await _settings.GetSettingAsync<AutopilotConfig>(userId, AutopilotJob.SettingKey) ?? new()).UploadClears;
         var uploadKey = upload ? await _tamamo.GetKeyAsync(userId) : null;
         await nm.SendRequest<MapInfoRequest, MapInfoResponse>(new MapInfoRequest {IsUpdateOtherPlayerInfo = true});
         while (fights < Climb.MaxFights && losses < Climb.MaxLosses)
         {
             var questId = nm.UserSyncData.UserBattleBossDtoInfo.BossClearMaxQuestId + 1;
-            if (QuestTable.GetById(questId) == null) break; // 通关了
+            if (QuestTable.GetById(questId) == null) break; // cleared everything
             try
             {
                 await nm.SendRequest<GetQuestInfoRequest, GetQuestInfoResponse>(new GetQuestInfoRequest {TargetQuestId = questId});
@@ -62,7 +62,7 @@ public partial class AutoClimbQuestHandler : IGameActionHandler
                     }
                     await nm.SendRequest<MapInfoRequest, MapInfoResponse>(new MapInfoRequest {IsUpdateOtherPlayerInfo = true});
                     try { await nm.SendRequest<NextQuestRequest, NextQuestResponse>(new NextQuestRequest()); }
-                    catch (NetworkManager.ApiErrorException) { /* 没有下一关可移动时会报错 */ }
+                    catch (NetworkManager.ApiErrorException) { /* errors when there is no next stage to move to */ }
                 }
                 else losses++;
             }
@@ -84,7 +84,7 @@ public partial class AutoClimbQuestHandler : IGameActionHandler
 }
 
 /// <summary>
-/// 爬所有能爬的塔 (无穷塔 + 属性塔), 每座塔连输3次就停
+/// Climb every tower that can be climbed (Infinite Tower + elemental towers), stopping each tower after 3 consecutive losses
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
@@ -123,7 +123,7 @@ public partial class AutoClimbTowerHandler : IGameActionHandler
                 }
                 catch (Exception e)
                 {
-                    // 属性塔未解放 (或今天不开) 是正常的, 其余属性塔也不用试了, 不刷警告
+                    // An elemental tower being locked (or closed today) is normal; no need to try the other elemental towers, and no warning spam
                     if (e is NetworkManager.ApiErrorException {ErrorCode: ErrorCode.TowerBattleElementTowerNotOpen})
                     {
                         elementLocked = true;

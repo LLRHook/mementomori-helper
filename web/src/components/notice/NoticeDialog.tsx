@@ -44,7 +44,7 @@ export function NoticeDialog({ open, onOpenChange }: NoticeDialogProps) {
         }
     }, [open]);
 
-    // 切换 Tab 时，自动选中第一项
+    // Auto-select the first item when switching tabs
     useEffect(() => {
         const list = activeTab === 'event' ? eventList : noticeList;
         setSelectedNotice(list.length > 0 ? list[0] : null);
@@ -63,7 +63,7 @@ export function NoticeDialog({ open, onOpenChange }: NoticeDialogProps) {
             setEventList(events);
             setNoticeList(notices);
 
-            // 默认选中活动第一项
+            // Select the first event item by default
             if (events.length > 0) {
                 setSelectedNotice(events[0]);
                 setActiveTab('event');
@@ -79,7 +79,7 @@ export function NoticeDialog({ open, onOpenChange }: NoticeDialogProps) {
         }
     }
 
-    /** 去除所有 HTML / Unity 标签，用于纯文本场合 */
+    /** Strip all HTML / Unity tags, for plain-text uses */
     function stripTags(text: string): string {
         if (!text) return '';
         return text
@@ -88,12 +88,12 @@ export function NoticeDialog({ open, onOpenChange }: NoticeDialogProps) {
             .replace(/<[^>]+>/g, '');
     }
 
-    /** 左侧列表标题：保留 <br> 换行，去除 color 等其他标签 */
+    /** Left list title: keep <br> line breaks, strip other tags such as color */
     function renderTitleContent(text: string): React.ReactNode {
         if (!text) return null;
         const lines = text.split(/<br\s*\/?>\s*/i);
         return lines.map((line, i) => {
-            // 去掉 color 标签但保留文字
+            // Remove color tags but keep the text
             const clean = line
                 .replace(/<color=[^>]+>(.*?)<\/color>/gi, '$1')
                 .replace(/<[^>]+>/g, '');
@@ -106,16 +106,16 @@ export function NoticeDialog({ open, onOpenChange }: NoticeDialogProps) {
         });
     }
 
-    /** 解析 <br> 和 Unity <color=#XXXXXX>...</color> 标签为 React 元素 */
+    /** Parse <br> and Unity <color=#XXXXXX>...</color> tags into React elements */
     function renderNoticeContent(text: string): React.ReactNode {
         if (!text) return null;
 
-        // 先按 <br> 分段
+        // Split by <br> first
         const lines = text.split(/<br\s*\/?>/i);
         const result: React.ReactNode[] = [];
 
         lines.forEach((line, lineIdx) => {
-            // 在每行内解析 color 标签
+            // Parse color tags within each line
             const parts = line.split(/(<color=[^>]+>.*?<\/color>)/i);
             parts.forEach((part, partIdx) => {
                 const colorMatch = part.match(/^<color=([^>]+)>(.*?)<\/color>$/i);
@@ -130,7 +130,7 @@ export function NoticeDialog({ open, onOpenChange }: NoticeDialogProps) {
                 }
             });
 
-            // 非最后一行时插入换行
+            // Insert a line break when it is not the last line
             if (lineIdx < lines.length - 1) {
                 result.push(<br key={`br-${lineIdx}`} />);
             }
@@ -156,7 +156,7 @@ export function NoticeDialog({ open, onOpenChange }: NoticeDialogProps) {
                     onValueChange={(v) => setActiveTab(v as 'event' | 'notice')}
                     className="flex flex-col flex-1 min-h-0"
                 >
-                    {/* Tab 切换 */}
+                    {/* Tab switcher */}
                     <div className="px-4 pt-2 shrink-0">
                         <TabsList className="w-full">
                             <TabsTrigger value="event" className="flex-1 flex items-center gap-1.5">
@@ -176,7 +176,7 @@ export function NoticeDialog({ open, onOpenChange }: NoticeDialogProps) {
                         </TabsList>
                     </div>
 
-                    {/* 内容区 */}
+                    {/* Content area */}
                     <TabsContent value={activeTab} className="flex-1 min-h-0 mt-0 p-0" forceMount>
                         {loading ? (
                             <div className="flex items-center justify-center h-full">
@@ -196,7 +196,7 @@ export function NoticeDialog({ open, onOpenChange }: NoticeDialogProps) {
                             </div>
                         ) : (
                             <div className="flex h-full">
-                                {/* 左侧列表 */}
+                                {/* Left list */}
                                 <div className="w-52 shrink-0 border-r flex flex-col">
                                     <ScrollArea className="flex-1">
                                         <div className="py-1">
@@ -228,7 +228,7 @@ export function NoticeDialog({ open, onOpenChange }: NoticeDialogProps) {
                                     </ScrollArea>
                                 </div>
 
-                                {/* 右侧详情 */}
+                                {/* Right details */}
                                 <div className="flex-1 min-w-0">
                                     {selectedNotice ? (
                                         <ScrollArea className="h-full">
@@ -252,7 +252,7 @@ export function NoticeDialog({ open, onOpenChange }: NoticeDialogProps) {
                     </TabsContent>
                 </Tabs>
 
-                {/* 底部关闭按钮 */}
+                {/* Bottom close button */}
                 <div className="px-6 py-3 border-t shrink-0 flex justify-end">
                     <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
                         {t('NOTICE_DIALOG_CLOSE')}

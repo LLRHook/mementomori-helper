@@ -2,8 +2,8 @@ import { MissionStatusType, MissionInfo, UserMissionDtoInfo } from '@/api/genera
 import { UIStoreMission } from './MissionRow';
 
 /**
- * 任务状态优先级排序
- * 可领取 (0) > 进行中 (1) > 未解锁 (2) > 已领取 (3)
+ * Mission status priority sort
+ * Claimable (0) > In progress (1) > Locked (2) > Claimed (3)
  */
 export function getMissionStatusPriority(status: MissionStatusType): number {
     if (status === MissionStatusType.NotReceived) return 0;
@@ -14,18 +14,18 @@ export function getMissionStatusPriority(status: MissionStatusType): number {
 }
 
 /**
- * 从 MissionInfo 中解析出 UIStoreMission 列表。
+ * Parses a UIStoreMission list out of MissionInfo.
  *
- * 每个 dto 的 missionStatusHistory 内，同一状态可包含多个 ID，
- * 代表连续推进的任务链（如 1989→1990→1991→1992 均已完成待领取）。
- * 处理策略：
- *  - NotReceived：全部展开 —— 每个都可单独领取，不能丢
- *  - Progress：只取链尾（最后一个）—— 当前推进中的那条
- *  - Locked：只取链头（第一个）—— 仅展示最近待解锁的
- *  - Received：跳过 —— 已完成无需再显示
+ * Within each dto's missionStatusHistory, one status can hold multiple IDs,
+ * representing a chain of consecutively advancing missions (e.g. 1989→1990→1991→1992 are all completed and awaiting claim).
+ * Handling strategy:
+ *  - NotReceived: expand all -- each can be claimed individually, none may be dropped
+ *  - Progress: take only the chain tail (the last one) -- the one currently in progress
+ *  - Locked: take only the chain head (the first one) -- show only the next one to unlock
+ *  - Received: skip -- already done, no need to show
  *
- * @param groupInfo 任务组信息（来自 missionInfoDict）
- * @param sort 是否按优先级排序（可领取 > 进行中 > 未解锁 > 已领取），默认 false
+ * @param groupInfo Mission group info (from missionInfoDict)
+ * @param sort Whether to sort by priority (claimable > in progress > locked > claimed), default false
  */
 export function mapMissionsFromGroupInfo(
     groupInfo: MissionInfo | undefined,
@@ -41,7 +41,7 @@ export function mapMissionsFromGroupInfo(
             const history = dto.missionStatusHistory as Record<string | number, number[]>;
             if (!history) return;
 
-            // 兼容数字 Key 和字符串 Key（服务端可能返回任一格式）
+            // Compatible with both numeric and string keys (the server may return either format)
             const getList = (type: MissionStatusType): number[] =>
                 (history[type] as number[]) || (history[MissionStatusType[type]] as number[]) || [];
 
@@ -53,24 +53,24 @@ export function mapMissionsFromGroupInfo(
                     progress: dto.progressCount
                 });
 
-            // 1. NotReceived —— 全部展开，每个都需要单独领取
+            // 1. NotReceived -- expand all; each must be claimed individually
             getList(MissionStatusType.NotReceived).forEach(id =>
                 push(id, MissionStatusType.NotReceived)
             );
 
-            // 2. Progress —— 只取链尾（当前进行中的那条）
+            // 2. Progress -- take only the chain tail (the one currently in progress)
             const progressList = getList(MissionStatusType.Progress);
             if (progressList.length > 0) {
                 push(progressList[progressList.length - 1], MissionStatusType.Progress);
             }
 
-            // 3. Locked —— 只取链头（最近待解锁的）
+            // 3. Locked -- take only the chain head (the next one to unlock)
             const lockedList = getList(MissionStatusType.Locked);
             if (lockedList.length > 0) {
                 push(lockedList[0], MissionStatusType.Locked);
             }
 
-            // 4. Received —— 跳过，已完成无需显示
+            // 4. Received -- skip; already done, no need to show
         });
     });
 

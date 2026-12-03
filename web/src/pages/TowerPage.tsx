@@ -42,7 +42,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { useAccountStore } from '@/store/accountStore';
 import type { HubConnection } from '@microsoft/signalr';
 
-// 塔类型配置
+// Tower type config
 type TowerConfig = {
     name?: string;
     nameKey?: string;
@@ -99,7 +99,7 @@ export function TowerPage() {
     const [loading, setLoading] = useState(true);
     const { data: towerQuests, loading: masterLoading } = useMasterTable<TowerBattleQuestMB>('TowerBattleQuestTable');
 
-    // 自动爬塔状态
+    // Auto tower-climb state
     const [taskStatus, setTaskStatus] = useState<BackgroundTaskStatus | null>(null);
     const [selectedTowerType, setSelectedTowerType] = useState<TowerType>(TowerType.Infinite);
     const [targetFloor, setTargetFloor] = useState<string>('0');
@@ -107,12 +107,12 @@ export function TowerPage() {
     const jobHubRef = useRef<HubConnection | null>(null);
     const logEndRef = useRef<HTMLDivElement>(null);
 
-    // 日志自动滚动到底部
+    // Auto-scroll the log to the bottom
     useEffect(() => {
         logEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }, [towerLogs]);
 
-    // 获取各塔的所有楼层并按 Floor 升序排列
+    // Get all floors of each tower and sort by Floor ascending
     const allTowerQuests = useMemo(() => {
         const map: Record<number, TowerBattleQuestMB[]> = {};
         console.log('towerQuests', towerQuests);
@@ -125,10 +125,10 @@ export function TowerPage() {
         return map;
     }, [towerQuests]);
 
-    // 获取当前开放的塔
+    // Get the currently open towers
     const availableTowers = useMemo(() => {
         const now = new Date();
-        const adjustedNow = new Date(now.getTime() - 4 * 60 * 60 * 1000); // 4:00 AM 重置
+        const adjustedNow = new Date(now.getTime() - 4 * 60 * 60 * 1000); // resets at 4:00 AM
         const day = adjustedNow.getDay();
 
         const available = [TowerType.Infinite];
@@ -144,13 +144,13 @@ export function TowerPage() {
         return available;
     }, []);
 
-    // 获取选中塔的最大已通关层数
+    // Get the highest cleared floor of the selected tower
     const maxClearedFloor = useMemo(() => {
         const progress = userTowerProgress.find(p => p.towerType === selectedTowerType);
         return progress?.maxTowerBattleId || 0;
     }, [userTowerProgress, selectedTowerType]);
 
-    // 目标层数选项（显示未来50层）
+    // Target floor options (shows the next 50 floors)
     const targetFloorOptions = useMemo(() => {
         const quests = allTowerQuests[selectedTowerType] || [];
         return quests
@@ -180,7 +180,7 @@ export function TowerPage() {
         fetchUserData();
     }, []);
 
-    // 获取后台任务状态
+    // Fetch background task status
     const fetchTaskStatus = async () => {
         if (!currentAccountId) return;
         try {
@@ -191,7 +191,7 @@ export function TowerPage() {
         }
     };
 
-    // SignalR 连接用于接收日志
+    // SignalR connection used to receive logs
     useEffect(() => {
         if (!currentAccountId) return;
 
@@ -214,12 +214,12 @@ export function TowerPage() {
 
     useEffect(() => {
         fetchTaskStatus();
-        // 每5秒刷新一次状态
+        // Refresh status every 5 seconds
         const interval = setInterval(fetchTaskStatus, 5000);
         return () => clearInterval(interval);
     }, [currentAccountId]);
 
-    // 开始自动爬塔
+    // Start auto tower climb
     const handleStartAutoTower = async () => {
         if (!currentAccountId) return;
         try {
@@ -233,7 +233,7 @@ export function TowerPage() {
         }
     };
 
-    // 停止自动爬塔
+    // Stop auto tower climb
     const handleStopAutoTower = async () => {
         if (!currentAccountId) return;
         try {
@@ -314,17 +314,17 @@ export function TowerPage() {
     const infiniteProgress = userTowerProgress.find(p => p.towerType === TowerType.Infinite);
     const elementalProgress = userTowerProgress.filter(p => p.towerType !== TowerType.Infinite);
 
-    // 根据 Blazor 代码，maxTowerBattleId 实际上就是楼层数 (Floor)
+    // Per the Blazor code, maxTowerBattleId is actually the floor number (Floor)
     const currentInfiniteFloor = infiniteProgress?.maxTowerBattleId || 0;
     const infiniteQuests = allTowerQuests[TowerType.Infinite] || [];
 
-    // 快速挑战次数
+    // Quick challenge count
     const remainingQuickCount = Math.max(0, 3 - (infiniteProgress?.todayBattleCount || 0));
 
-    // 下一关 Master 数据
+    // Next stage Master data
     const nextInfiniteQuest = infiniteQuests.find(q => q.floor === currentInfiniteFloor + 1);
 
-    // 显示当前楼层及前后几层
+    // Show the current floor and a few floors before and after
     const displayInfiniteQuests = [...infiniteQuests]
         .filter(q => q.floor <= currentInfiniteFloor + 1 && q.floor > currentInfiniteFloor - 4)
         .sort((a, b) => b.floor - a.floor)
@@ -339,7 +339,7 @@ export function TowerPage() {
                     <TabsTrigger value="auto">{t('TOWER_TAB_AUTO')}</TabsTrigger>
                 </TabsList>
 
-                {/* 无穷之塔 */}
+                {/* Tower of Infinity */}
                 <TabsContent value="infinite" className="space-y-6">
                     <div className="grid gap-6 md:grid-cols-2">
                         <Card className="relative overflow-hidden">
@@ -505,7 +505,7 @@ export function TowerPage() {
                     </Card>
                 </TabsContent>
 
-                {/* 属性塔 */}
+                {/* Attribute towers */}
                 <TabsContent value="elemental" className="space-y-6">
                     <div className="grid gap-6 md:grid-cols-2">
                         {[TowerType.Blue, TowerType.Red, TowerType.Green, TowerType.Yellow].map((type) => {
@@ -611,7 +611,7 @@ export function TowerPage() {
                         })}
                     </div>
 
-                    {/* 属性塔说明 */}
+                    {/* Attribute tower description */}
                     <Card>
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
@@ -646,10 +646,10 @@ export function TowerPage() {
                     </Card>
                 </TabsContent>
 
-                {/* 自动爬塔 */}
+                {/* Auto tower climb */}
                 <TabsContent value="auto" className="space-y-6">
                     <div className="grid gap-6 md:grid-cols-2">
-                        {/* 控制面板 */}
+                        {/* Control panel */}
                         <Card>
                             <CardHeader>
                                 <CardTitle className="flex items-center gap-2">
@@ -748,7 +748,7 @@ export function TowerPage() {
                                     </Button>
                                 </div>
 
-                                {/* 状态显示 */}
+                                {/* Status display */}
                                 {taskStatus?.autoTowerProgress && (
                                     <div className="mt-4 p-3 bg-muted rounded-lg space-y-2">
                                         <div className="flex items-center justify-between text-sm">
@@ -796,7 +796,7 @@ export function TowerPage() {
                             </CardContent>
                         </Card>
 
-                        {/* 日志面板 */}
+                        {/* Log panel */}
                         <Card>
                             <CardHeader>
                                 <CardTitle className="flex items-center gap-2">

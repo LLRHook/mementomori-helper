@@ -3,12 +3,12 @@ using MementoMori.Ortega.Share.MagicOnionShare.Response;
 namespace MementoMori.Ortega.Network.MagicOnion.Interface
 {
 	/// <summary>
-	/// 成就奖励接收器接口
+	/// Achievement reward receiver interface
 	/// </summary>
 	public interface IMagicOnionAchieveRewardReceiver
 	{
 		/// <summary>
-		/// 接收成就奖励通知
+		/// Receives achievement reward notifications
 		/// </summary>
 		void OnReceiveAchieveReward(OnReceiveAchieveRewardResponse response);
 	}

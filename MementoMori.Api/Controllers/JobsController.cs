@@ -5,7 +5,7 @@ using MementoMori.Api.Models;
 namespace MementoMori.Api.Controllers;
 
 /// <summary>
-/// 定时任务管理控制器
+/// Scheduled job management controller
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
@@ -17,7 +17,7 @@ public partial class JobsController : ControllerBase
     private readonly GameActionService _gameActionService;
 
     /// <summary>
-    /// 获取账户的所有任务状态
+    /// Get the status of all of the account's jobs
     /// </summary>
     [HttpGet("{userId}/status")]
     public async Task<ActionResult<List<JobStatusDto>>> GetJobStatus(long userId)
@@ -27,7 +27,7 @@ public partial class JobsController : ControllerBase
     }
 
     /// <summary>
-    /// 获取账户的自动化配置
+    /// Get the account's automation config
     /// </summary>
     [HttpGet("{userId}/config")]
     public async Task<ActionResult<GameConfig.AutoJobModel>> GetJobConfig(long userId)
@@ -37,14 +37,14 @@ public partial class JobsController : ControllerBase
     }
 
     /// <summary>
-    /// 更新账户的自动化配置并刷新任务
+    /// Update the account's automation config and refresh the jobs
     /// </summary>
     [HttpPost("{userId}/config")]
     public async Task<ActionResult> UpdateJobConfig(long userId, [FromBody] GameConfig.AutoJobModel config)
     {
         await _settingService.SaveSettingAsync(userId, SettingKeys.AutoJob, config);
         
-        // 刷新 Quartz 任务
+        // Refresh the Quartz jobs
         await _jobManager.RegisterJobsAsync(userId);
         
         return Ok(new { Message = Text.T("ApiJobConfigSaved") });
@@ -55,7 +55,7 @@ public partial class JobsController : ControllerBase
     [HttpGet("{userId}/pause")]
     public Task<JobManagerService.PauseState> GetPause(long userId) => _jobManager.GetPauseAsync(userId);
 
-    /// <summary>暂停所有定时任务; hours 为空 = 一直暂停到手动恢复</summary>
+    /// <summary>Pause all scheduled jobs; hours empty = pause until manually resumed</summary>
     [HttpPost("{userId}/pause")]
     public async Task<ActionResult> Pause(long userId, [FromBody] PauseRequest request)
     {
@@ -74,23 +74,23 @@ public partial class JobsController : ControllerBase
     }
 
     /// <summary>
-    /// 立即执行一个动作 (例如 CharacterStoryReward), 等它跑完再返回
+    /// Run an action immediately (e.g. CharacterStoryReward) and return once it has finished
     /// </summary>
     [HttpPost("{userId}/action/{actionKey}")]
     public async Task<ActionResult> RunAction(long userId, string actionKey) =>
         await _gameActionService.ExecuteSingleActionAsync(userId, actionKey) ? Ok() : NotFound($"unknown action {actionKey}");
 
     /// <summary>
-    /// 立即触发某个任务
+    /// Trigger a job immediately
     /// </summary>
     [HttpPost("{userId}/trigger")]
     public async Task<ActionResult> TriggerJob(long userId, [FromBody] TriggerJobRequest request)
     {
-        // 这里的立即触发可以通过 Quartz 的 TriggerJob 实现，
-        // 或者直接调用 GameActionService 的相应方法。
-        // 为了保持 Quartz 状态一致，推荐使用 TriggerJob。
+        // The immediate trigger here can be implemented via Quartz TriggerJob,
+        // or by calling the corresponding GameActionService method directly.
+        // To keep the Quartz state consistent, TriggerJob is recommended.
         
-        // 立即触发 Quartz 任务
+        // Trigger the Quartz job immediately
         await _jobManager.TriggerJobAsync(userId, request.JobType);
         return Ok(new { Message = Text.T("ApiJobTriggered", request.JobType) });
     }

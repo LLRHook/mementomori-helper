@@ -9,8 +9,8 @@ using MementoMori.Ortega.Share;
 namespace MementoMori.Api.Infrastructure
 {
     /// <summary>
-    /// Ortega API 调用器
-    /// 使用 NetworkManager 动态调用 Ortega API
+    /// Ortega API invoker
+    /// Uses NetworkManager to dynamically call the Ortega API
     /// </summary>
     [RegisterScoped]
     [AutoConstructor]
@@ -20,23 +20,23 @@ namespace MementoMori.Api.Infrastructure
         private readonly AccountService _accountService;
 
         /// <summary>
-        /// 动态调用 Ortega API
+        /// Dynamically call the Ortega API
         /// </summary>
-        /// <param name="userId">用户ID</param>
-        /// <param name="requestJson">请求 JSON 字符串</param>
-        /// <param name="requestType">请求类型</param>
-        /// <param name="responseType">响应类型</param>
-        /// <returns>响应对象</returns>
+        /// <param name="userId">User ID</param>
+        /// <param name="requestJson">Request JSON string</param>
+        /// <param name="requestType">Request type</param>
+        /// <param name="responseType">Response type</param>
+        /// <returns>Response object</returns>
         public async Task<object> InvokeAsync(long userId, string requestJson, Type requestType, Type responseType)
         {
-            // 获取账户上下文
+            // Get the account context
             var accountContext = await _accountManager.GetOrCreateAsync(userId);
             if (accountContext == null)
             {
                 throw new InvalidOperationException($"Account context not found for user {userId}");
             }
 
-            // 反序列化请求对象
+            // Deserialize the request object
             var request = DeserializeRequest(requestJson, requestType);
 
             try
@@ -45,7 +45,7 @@ namespace MementoMori.Api.Infrastructure
             }
             catch (NetworkManager.ApiErrorException e) when (e.ErrorCode == ErrorCode.CommonNoSession)
             {
-                // 游戏服务器把会话踢了 (自动任务里常见), 网页打开时重新登录再试一次, 不然全显示 0
+                // The game server kicked the session (common during auto jobs); log in again and retry once when the web page is opened, otherwise everything shows 0
                 var login = await _accountService.LoginAsync(userId, accountContext.AccountInfo.ClientKey);
                 if (!login.Success) throw;
                 return await SendRequestDynamic(accountContext.NetworkManager, request, requestType, responseType);
@@ -53,7 +53,7 @@ namespace MementoMori.Api.Infrastructure
         }
 
         /// <summary>
-        /// 反序列化请求
+        /// Deserialize the request
         /// </summary>
         private object DeserializeRequest(string json, Type requestType)
         {
@@ -61,7 +61,7 @@ namespace MementoMori.Api.Infrastructure
             {
                 if (string.IsNullOrWhiteSpace(json) || json == "{}")
                 {
-                    // 如果请求体为空，创建默认实例
+                    // If the request body is empty, create a default instance
                     return Activator.CreateInstance(requestType)!;
                 }
 
@@ -79,13 +79,13 @@ namespace MementoMori.Api.Infrastructure
         }
 
         /// <summary>
-        /// 动态调用 NetworkManager.SendRequest<TReq, TResp>
+        /// Dynamically call NetworkManager.SendRequest<TReq, TResp>
         /// </summary>
         private async Task<object> SendRequestDynamic(NetworkManager networkManager, object request, Type requestType, Type responseType)
         {
             try
             {
-                // 获取 SendRequest 泛型方法
+                // Get the SendRequest generic method
                 var sendRequestMethod = typeof(NetworkManager)
                     .GetMethod("SendRequest", BindingFlags.Public | BindingFlags.Instance);
 
@@ -94,14 +94,14 @@ namespace MementoMori.Api.Infrastructure
                     throw new InvalidOperationException("SendRequest method not found in NetworkManager");
                 }
 
-                // 创建泛型方法：SendRequest<TReq, TResp>
+                // Create the generic method: SendRequest<TReq, TResp>
                 var genericMethod = sendRequestMethod.MakeGenericMethod(requestType, responseType);
 
-                // 调用方法，参数: (request, userDataCallback = null)
+                // Invoke the method, parameters: (request, userDataCallback = null)
                 var task = (Task)genericMethod.Invoke(networkManager, new[] { request, null })!;
                 await task;
 
-                // 获取 Task<T> 的结果
+                // Get the result of Task<T>
                 var resultProperty = task.GetType().GetProperty("Result");
                 if (resultProperty == null)
                 {
@@ -112,7 +112,7 @@ namespace MementoMori.Api.Infrastructure
             }
             catch (TargetInvocationException ex)
             {
-                // 展开 TargetInvocationException，抛出真实的异常
+                // Unwrap TargetInvocationException and throw the real exception
                 throw ex.InnerException ?? ex;
             }
             catch (Exception ex) when (ex is not NetworkManager.ApiErrorException)

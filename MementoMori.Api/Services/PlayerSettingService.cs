@@ -8,7 +8,7 @@ using Newtonsoft.Json;
 namespace MementoMori.Api.Services;
 
 /// <summary>
-/// 玩家设置服务 - 处理按子类型分开存储的持久化设置
+/// Player settings service - handles persisted settings stored separately by sub-type
 /// </summary>
 [RegisterSingleton]
 [AutoConstructor]
@@ -18,20 +18,20 @@ public partial class PlayerSettingService
     private readonly ILogger<PlayerSettingService> _logger;
 
     /// <summary>
-    /// 获取指定的设置项
+    /// Get the specified setting item
     /// </summary>
-    /// <typeparam name="T">设置项的类型</typeparam>
-    /// <param name="userId">玩家ID</param>
-    /// <param name="key">设置项键名 (如 'AutoJob')</param>
-    /// <returns>设置项实例或默认值</returns>
+    /// <typeparam name="T">Type of the setting item</typeparam>
+    /// <param name="userId">Player ID</param>
+    /// <param name="key">Setting item key name (e.g. 'AutoJob')</param>
+    /// <returns>The setting item instance or the default value</returns>
     public async Task<T?> GetSettingAsync<T>(long userId, string key) where T : class, new()
     {
         return await GetSettingWithFallbackAsync<T>(userId, key) ?? new T();
     }
 
     /// <summary>
-    /// 按顺序读取第一个存在的设置项, 都不存在时返回 null.
-    /// 用于兼容旧键名 (如 ShopConfig / GachaConfig / PlayerOption), 新代码应优先使用 SettingKeys 中的键.
+    /// Reads the first existing setting item in order; when none exists, returns null.
+    /// Used for compatibility with old key names (e.g. ShopConfig / GachaConfig / PlayerOption); new code should prefer the keys in SettingKeys.
     /// </summary>
     public async Task<T?> GetSettingWithFallbackAsync<T>(long userId, params string[] keys) where T : class, new()
     {
@@ -72,7 +72,7 @@ public partial class PlayerSettingService
         {
             if (typeof(T) == typeof(object))
             {
-                // 未知键直接返回 JsonElement, 避免 Newtonsoft JObject 再被 System.Text.Json 序列化成错误结构
+                // Return JsonElement directly for unknown keys, to avoid a Newtonsoft JObject being serialized by System.Text.Json into a wrong structure
                 return (T) (object) System.Text.Json.JsonSerializer.Deserialize<JsonElement>(entity.JsonValue, JsonSerializerOptions.Web);
             }
 
@@ -86,16 +86,16 @@ public partial class PlayerSettingService
     }
 
     /// <summary>
-    /// 保存指定的设置项
+    /// Save the specified setting item
     /// </summary>
-    /// <typeparam name="T">设置项的类型</typeparam>
-    /// <param name="userId">玩家ID</param>
-    /// <param name="key">设置项键名</param>
-    /// <param name="value">设置项实例</param>
+    /// <typeparam name="T">Type of the setting item</typeparam>
+    /// <param name="userId">Player ID</param>
+    /// <param name="key">Setting item key name</param>
+    /// <param name="value">Setting item instance</param>
     public async Task SaveSettingAsync<T>(long userId, string key, T value) where T : class
     {
-        // JsonElement 是 SettingsController 未指定类型时的中间产物;
-        // 直接取原始 JSON, 否则 Newtonsoft 会把它序列化成 { "ValueKind": ... }
+        // JsonElement is the intermediate product when SettingsController does not specify a type;
+        // Take the raw JSON directly, otherwise Newtonsoft would serialize it as { "ValueKind": ... }
         var jsonValue = value is JsonElement jsonElement
             ? jsonElement.GetRawText()
             : JsonConvert.SerializeObject(value);
@@ -114,7 +114,7 @@ public partial class PlayerSettingService
     }
 
     /// <summary>
-    /// 批量获取玩家的所有设置项（返回 Key-Value 字典）
+    /// Get all of a player's setting items in bulk (returns a Key-Value dictionary)
     /// </summary>
     public async Task<Dictionary<string, object?>> GetAllSettingsAsync(long userId)
     {
@@ -124,12 +124,12 @@ public partial class PlayerSettingService
 
         return entities.ToDictionary(
             e => e.SettingKey,
-            e => (object?) e.JsonValue // 返回原始 JSON，由控制器或调用者决定如何解析
+            e => (object?) e.JsonValue // Returns the raw JSON; the controller or caller decides how to parse it
         );
     }
 
     /// <summary>
-    /// 初始化玩家默认配置
+    /// Initialize the player's default config
     /// </summary>
     public async Task InitializeDefaultSettingsAsync(long userId)
     {
@@ -180,7 +180,7 @@ public partial class PlayerSettingService
         };
         await SaveSettingAsync(userId, SettingKeys.BountyQuestAuto, bountyQuestAuto);
 
-        // 3. AutoJob (部分开关默认开启)
+        // 3. AutoJob (some switches are on by default)
         var autoJob = new GameConfig.AutoJobModel
         {
             AutoLocalRaid = true,
@@ -199,10 +199,10 @@ public partial class PlayerSettingService
         await SaveSettingAsync(userId, SettingKeys.AutoJob, autoJob);
     }
 
-    #region 便捷方法
+    #region Convenience methods
 
     /// <summary>
-    /// 获取好友管理设置
+    /// Get the friend management settings
     /// </summary>
     public async Task<FriendManageOption> GetFriendManageSettingsAsync(long userId)
     {
@@ -210,7 +210,7 @@ public partial class PlayerSettingService
     }
 
     /// <summary>
-    /// 获取公会塔设置
+    /// Get the guild tower settings
     /// </summary>
     public async Task<GuildTowerOption> GetGuildTowerSettingsAsync(long userId)
     {
@@ -218,7 +218,7 @@ public partial class PlayerSettingService
     }
 
     /// <summary>
-    /// 获取地下城战斗设置
+    /// Get the dungeon battle settings
     /// </summary>
     public async Task<GameConfig.DungeonBattleConfig> GetDungeonBattleSettingsAsync(long userId)
     {
@@ -226,7 +226,7 @@ public partial class PlayerSettingService
     }
 
     /// <summary>
-    /// 获取自动任务设置
+    /// Get the auto job settings
     /// </summary>
     public async Task<GameConfig.AutoJobModel> GetAutoJobSettingsAsync(long userId)
     {
@@ -234,7 +234,7 @@ public partial class PlayerSettingService
     }
 
     /// <summary>
-    /// 获取道具设置
+    /// Get the item settings
     /// </summary>
     public async Task<GameConfig.ItemsConfig> GetItemSettingsAsync(long userId)
     {
@@ -242,7 +242,7 @@ public partial class PlayerSettingService
     }
 
     /// <summary>
-    /// 获取扭蛋设置 (兼容旧的 gacha / GachaConfig 键, 以及聚合在 PlayerOption 里的配置)
+    /// Get the gacha settings (compatible with the old gacha / GachaConfig keys, and the config aggregated inside PlayerOption)
     /// </summary>
     public async Task<GameConfig.GachaConfigModel> GetGachaSettingsAsync(long userId)
     {
@@ -257,7 +257,7 @@ public partial class PlayerSettingService
     }
 
     /// <summary>
-    /// 获取商店自动购买设置 (兼容旧的 ShopConfig 键)
+    /// Get the shop auto-buy settings (compatible with the old ShopConfig key)
     /// </summary>
     public async Task<GameConfig.ShopConfig> GetShopSettingsAsync(long userId)
     {
@@ -266,7 +266,7 @@ public partial class PlayerSettingService
     }
 
     /// <summary>
-    /// 获取赏金任务自动配置
+    /// Get the bounty quest auto config
     /// </summary>
     public async Task<GameConfig.BountyQuestAutoConfig> GetBountyQuestAutoSettingsAsync(long userId)
     {
@@ -275,7 +275,7 @@ public partial class PlayerSettingService
     }
 
     /// <summary>
-    /// 获取竞技场设置 (兼容旧版聚合在 PlayerOption 里的配置)
+    /// Get the arena settings (compatible with the legacy config aggregated inside PlayerOption)
     /// </summary>
     public async Task<PvpOption> GetBattleLeagueSettingsAsync(long userId)
     {
@@ -283,7 +283,7 @@ public partial class PlayerSettingService
     }
 
     /// <summary>
-    /// 获取传奇竞技场设置 (兼容旧版聚合在 PlayerOption 里的配置)
+    /// Get the Legend League settings (compatible with the legacy config aggregated inside PlayerOption)
     /// </summary>
     public async Task<PvpOption> GetLegendLeagueSettingsAsync(long userId)
     {
@@ -291,7 +291,7 @@ public partial class PlayerSettingService
     }
 
     /// <summary>
-    /// 获取悬赏任务设置 (兼容旧版聚合在 PlayerOption 里的配置)
+    /// Get the bounty quest settings (compatible with the legacy config aggregated inside PlayerOption)
     /// </summary>
     public async Task<BountyQuestOption> GetBountyQuestSettingsAsync(long userId)
     {
@@ -306,7 +306,7 @@ public partial class PlayerSettingService
     }
 
     /// <summary>
-    /// 获取时空洞窟设置 (兼容旧版聚合在 PlayerOption 里的配置)
+    /// Get the Local Raid settings (compatible with the legacy config aggregated inside PlayerOption)
     /// </summary>
     public async Task<GameConfig.LocalRaidConfig> GetLocalRaidSettingsAsync(long userId)
     {

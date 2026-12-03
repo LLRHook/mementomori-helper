@@ -24,7 +24,7 @@ public static class AutopilotExtensions
         return data.UserCharacterDtoInfos.Where(d => guids.Contains(d.Guid)).ToList();
     }
 
-    /// <summary>主队: Boss 队 (主线用的) → Auto 队, 都没有就用等级最高的5个</summary>
+    /// <summary>Main team: Boss team (used for the main quest) → Auto team; if neither exists, the 5 highest-level characters</summary>
     public static List<UserCharacterDtoInfo> GetMainTeam(this UserSyncData data)
     {
         if (data?.UserCharacterDtoInfos == null) return new();
@@ -39,7 +39,7 @@ public static class AutopilotExtensions
     public static bool CanAfford(this UserSyncData data, IEnumerable<UserItem> items) =>
         items.All(i => i.ItemCount <= 0 || data.GetUserItemCount(i.ItemType, i.ItemId) >= i.ItemCount);
 
-    /// <summary>只要名字, 不带称号</summary>
+    /// <summary>Name only, without the title</summary>
     public static string CharName(long characterId)
     {
         var mb = CharacterTable.GetById(characterId);

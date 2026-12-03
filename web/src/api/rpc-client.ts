@@ -5,14 +5,14 @@ import type { UserSyncData } from '@/api/generated/userSyncData';
 import type { OrtegaRpcMap } from './ortega-rpc-manifest';
 
 /**
- * 强类型 JSON-RPC 客户端基类
+ * Strongly typed JSON-RPC client base class
  */
 export const rpcClient = {
     /**
-     * 调用 Ortega API
-     * @param uri 路由地址
-     * @param request 请求载荷
-     * @returns 响应数据
+     * Call the Ortega API
+     * @param uri Route address
+     * @param request Request payload
+     * @returns Response data
      */
     async call<TResponse>(
         uri: string,
@@ -20,8 +20,8 @@ export const rpcClient = {
     ): Promise<TResponse> {
         const [category, action] = uri.split('/');
 
-        // 保持目前的 API 代理格式: /api/ortega/{category}/{action}
-        // 如果后端改为真正的单一入口 JSON-RPC，只需在此处修改 URL 和 Body 结构
+        // Keep the current API proxy format: /api/ortega/{category}/{action}
+        // If the backend switches to a true single-entry JSON-RPC, only the URL and Body structure here need to change
         const response = await apiClient.post<TResponse>(
             `/api/ortega/${category.trim()}/${action.trim()}`,
             request
@@ -40,8 +40,8 @@ export const rpcClient = {
     },
 
     /**
-     * 批量调用 (JSON-RPC 核心优势)
-     * 后端支持后，可在此处实现将多个请求合并为一个 POST /api/rpc 数组
+     * Batch calls (core advantage of JSON-RPC)
+     * Once the backend supports it, multiple requests can be merged here into a single POST /api/rpc array
      */
     async batch(requests: { [K in keyof OrtegaRpcMap]?: OrtegaRpcMap[K]['request'] }) {
         console.warn('Batch mode requires backend support for /api/rpc', requests);

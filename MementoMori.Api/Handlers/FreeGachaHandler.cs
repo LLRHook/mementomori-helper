@@ -8,7 +8,7 @@ using MementoMori.Ortega.Share.Enums;
 namespace MementoMori.Api.Handlers;
 
 /// <summary>
-/// 免费扭蛋处理器
+/// Free gacha handler
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
@@ -67,7 +67,7 @@ public partial class FreeGachaHandler : IGameActionHandler
                 {
                     var userItems = nm.UserSyncData.UserItemDtoInfo.ToList();
 
-                    // 查找可用的免费抽取按钮
+                    // Find the available free draw button
                     var buttonInfo = gachaCaseInfo.GachaButtonInfoList
                         .OrderByDescending(d => d.LotteryCount)
                         .FirstOrDefault(d =>
@@ -78,7 +78,7 @@ public partial class FreeGachaHandler : IGameActionHandler
                     if (buttonInfo == null) continue;
                     if (ignoredButtonIds.Contains(buttonInfo.GachaButtonId)) continue;
 
-                    // 检查装备扭蛋的主线进度要求（从 OpenContentMB 动态查询）
+                    // Check the main-quest progress requirement of the equipment gacha (looked up dynamically from OpenContentMB)
                     if (gachaCaseInfo.GachaCategoryType == GachaCategoryType.Equipment)
                     {
                         var equipmentGachaOpenContent = OpenContentTable.GetByOpenCommandType(OpenCommandType.GachaEquipment);
@@ -91,7 +91,7 @@ public partial class FreeGachaHandler : IGameActionHandler
                             if (currentMaxQuestId < requiredQuestId)
                             {
                                 _logger.LogInformation(
-                                    "跳过装备扭蛋: 主线进度不足 (需要 {Required}, 当前 {Current}) for user {UserId}",
+                                    "Skipping equipment gacha: insufficient main-quest progress (need {Required}, current {Current}) for user {UserId}",
                                     requiredQuestId, currentMaxQuestId, userId);
                                 continue;
                             }
@@ -110,7 +110,7 @@ public partial class FreeGachaHandler : IGameActionHandler
                     }
                     catch (Exception ex)
                     {
-                        _logger.LogWarning(ex, "扭蛋失败 for user {UserId}", userId);
+                        _logger.LogWarning(ex, "Gacha failed for user {UserId}", userId);
                     }
                 }
 
@@ -140,7 +140,7 @@ public partial class FreeGachaHandler : IGameActionHandler
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "免费扭蛋失败 for user {UserId}", userId);
+            _logger.LogWarning(ex, "Free gacha failed for user {UserId}", userId);
         }
     }
 }

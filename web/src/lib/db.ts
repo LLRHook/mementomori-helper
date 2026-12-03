@@ -8,7 +8,7 @@ export interface MasterMeta {
 }
 
 export interface MasterRecord {
-    table_id: string; // 复合主键: tableName + ":" + id
+    table_id: string; // Composite primary key: tableName + ":" + id
     tableName: string;
     id: number;
     data: unknown;
@@ -36,7 +36,7 @@ export class MementoMoriDB extends Dexie {
     }
 
     /**
-     * 保存翻译资源
+     * Save translation resources
      */
     async saveTranslations(lang: string, resources: Record<string, string>, hash: string) {
         await this.translations.put({
@@ -48,7 +48,7 @@ export class MementoMoriDB extends Dexie {
     }
 
     /**
-     * 获取翻译资源
+     * Get translation resources
      */
     async getTranslations(lang: string): Promise<Record<string, string> | null> {
         const record = await this.translations.get(lang);
@@ -56,21 +56,21 @@ export class MementoMoriDB extends Dexie {
     }
 
     /**
-     * 获取翻译资源记录（包含 hash 等元数据）
+     * Get a translation resource record (including metadata such as hash)
      */
     async getTranslationRecord(lang: string): Promise<TranslationRecord | null> {
         return await this.translations.get(lang) || null;
     }
 
     /**
-     * 清除特定表的数据
+     * Clear the data of a specific table
      */
     async clearTable(tableName: string) {
         await this.masterData.where('tableName').equals(tableName).delete();
     }
 
     /**
-     * 批量保存记录
+     * Save records in batch
      */
     async saveRecords<T extends MasterBookBase>(tableName: string, records: T[]) {
         const masterRecords: MasterRecord[] = records.map(r => ({
@@ -83,7 +83,7 @@ export class MementoMoriDB extends Dexie {
     }
 
     /**
-     * 获取单条记录
+     * Get a single record
      */
     async getRecord<T extends MasterBookBase>(tableName: string, id: number): Promise<T | null> {
         const record = await this.masterData.get(`${tableName}:${id}`);
@@ -91,7 +91,7 @@ export class MementoMoriDB extends Dexie {
     }
 
     /**
-     * 获取全表数据
+     * Get a full table's data
      */
     async getFullTable<T extends MasterBookBase>(tableName: string): Promise<T[]> {
         const records = await this.masterData.where('tableName').equals(tableName).toArray();

@@ -20,7 +20,7 @@ const kindStyle: Record<GrowthKind, string> = {
 };
 
 /**
- * 成长记录列表: bot 每次让账号变强的记录
+ * Growth record list: every time the bot made the account stronger
  */
 export function GrowthFeed({ events, className }: { events: GrowthEvent[]; className?: string }) {
     const { t } = useTranslation();

@@ -55,16 +55,16 @@ export function TimeSpaceCavePage() {
     const [guestTable, setGuestTable] = useState<DungeonBattleGuestMB[]>([]);
     const [refreshTimeLeft, setRefreshTimeLeft] = useState<string>('');
 
-    // 石台详情弹窗状态
+    // Encounter detail dialog state
     const [selectedPlatform, setSelectedPlatform] = useState<typeof platformChoices[0] | null>(null);
     const [platformDetails, setPlatformDetails] = useState<DungeonBattleGetBattleGridDataResponse | null>(null);
     const [loadingDetails, setLoadingDetails] = useState(false);
 
-    // 当前石台操作弹窗状态
+    // Current encounter action dialog state
     const [currentGridAction, setCurrentGridAction] = useState<typeof platformChoices[0] | null>(null);
     const [isActionSubmitting, setIsActionSubmitting] = useState(false);
 
-    // 增援角色选择状态
+    // Assist character selection state
     const [selectedGuestCharacterId, setSelectedGuestCharacterId] = useState<number | null>(null);
 
     const { currentAccountId, getCurrentUserSyncData } = useAccountStore();
@@ -74,20 +74,20 @@ export function TimeSpaceCavePage() {
     const { t } = useTranslation();
     const { getItemName } = useItemName();
 
-    // 加载数据
+    // Load data
     const loadData = async () => {
         try {
             setLoading(true);
             setError(null);
 
-            // 确保 Master 数据已加载
+            // Make sure Master data is loaded
             await sync();
 
-            // 获取时空洞窟信息
+            // Fetch Time-Space Cave info
             const response = await ortegaApi.dungeonBattle.getDungeonBattleInfo({});
             setBattleInfo(response);
 
-            // 加载 Master 数据表
+            // Load Master data tables
             const [relics, grids, characters, guests] = await Promise.all([
                 getTable('DungeonBattleRelicTable'),
                 getTable('DungeonBattleGridTable'),
@@ -115,7 +115,7 @@ export function TimeSpaceCavePage() {
         loadData();
     }, [currentAccountId]);
 
-    // 更新刷新倒计时
+    // Update refresh countdown
     useEffect(() => {
         if (!battleInfo) return;
 
@@ -134,7 +134,7 @@ export function TimeSpaceCavePage() {
         return () => clearInterval(interval);
     }, [battleInfo]);
 
-    // 获取加护稀有度颜色
+    // Get blessing rarity color
     const getBlessingTierColor = (tier: DungeonBattleRelicRarityType) => {
         const colors: Record<number, string> = {
             [DungeonBattleRelicRarityType.None]: 'bg-gray-500',
@@ -145,7 +145,7 @@ export function TimeSpaceCavePage() {
         return colors[tier] || 'bg-gray-500';
     };
 
-    // 获取石台状态名称
+    // Get encounter state name
     const getGridStateName = (state?: DungeonBattleGridState) => {
         switch (state) {
             case DungeonBattleGridState.Done:
@@ -161,7 +161,7 @@ export function TimeSpaceCavePage() {
         }
     };
 
-    // 处理当前石台动作
+    // Handle current encounter action
     const handleCurrentGridAction = async (action: string) => {
         if (!battleInfo) return;
 
@@ -172,7 +172,7 @@ export function TimeSpaceCavePage() {
 
             switch (action) {
                 case 'battle': {
-                    // 获取当前队伍角色 GUID 列表
+                    // Get the current team's character GUID list
                     const characterGuids = battleInfo.userDungeonBattleCharacterDtoInfos?.map(c => c.guid) || [];
                     if (characterGuids.length === 0) {
                         console.error('No characters available for battle');
@@ -185,12 +185,12 @@ export function TimeSpaceCavePage() {
                         characterGuids
                     });
 
-                    // 判断战斗结果
+                    // Determine battle result
                     const isWin = res.battleSimulationResult?.battleEndInfo?.winGroupType === BattleFieldCharacterGroupType.Attacker;
                     if (isWin) {
-                        console.log('战斗胜利');
+                        console.log('Battle won');
                     } else {
-                        console.log('战斗失败');
+                        console.log('Battle lost');
                     }
                     break;
                 }
@@ -222,7 +222,7 @@ export function TimeSpaceCavePage() {
                     break;
             }
 
-            // 刷新数据
+            // Refresh data
             await loadData();
             setCurrentGridAction(null);
         } catch (err) {
@@ -232,7 +232,7 @@ export function TimeSpaceCavePage() {
         }
     };
 
-    // 处理选择加护奖励
+    // Handle blessing reward selection
     const handleSelectRelicReward = async (relicId: number) => {
         if (!battleInfo) return;
 
@@ -244,7 +244,7 @@ export function TimeSpaceCavePage() {
                 selectedRelicId: relicId
             });
 
-            // 刷新数据
+            // Refresh data
             await loadData();
             setCurrentGridAction(null);
         } catch (err) {
@@ -254,35 +254,35 @@ export function TimeSpaceCavePage() {
         }
     };
 
-    // 处理石台点击 - 根据状态决定打开哪个弹窗
+    // Handle encounter click - choose which dialog to open based on state
     const handlePlatformClick = async (platform: typeof platformChoices[0]) => {
         const currentGridGuid = battleInfo?.userDungeonDtoInfo?.currentGridGuid;
         const currentState = battleInfo?.userDungeonDtoInfo?.currentGridState;
 
-        // 如果点击的是当前石台
+        // If the clicked encounter is the current one
         if (platform.guid === currentGridGuid) {
-            // 如果当前石台已完成（Done状态），则打开选择弹窗（虽然通常不应该点击已完成石台）
+            // If the current encounter is complete (Done state), open the selection dialog (although a completed encounter should not normally be clicked)
             if (currentState === DungeonBattleGridState.Done) {
                 setSelectedPlatform(platform);
                 setPlatformDetails(null);
                 return;
             }
-            // 否则打开当前石台操作弹窗
+            // Otherwise open the current encounter action dialog
             setCurrentGridAction(platform);
             return;
         }
 
-        // 如果当前状态不是 Done，点击其他石台无效（需要先处理当前石台）
+        // If the current state is not Done, clicking other encounters has no effect (the current encounter must be handled first)
         if (currentState !== DungeonBattleGridState.Done) {
-            // 提示用户先处理当前石台
+            // Prompt the user to handle the current encounter first
             return;
         }
 
-        // Done 状态下，点击可选择石台打开选择弹窗
+        // In the Done state, clicking a selectable encounter opens the selection dialog
         setSelectedPlatform(platform);
         setPlatformDetails(null);
 
-        // 如果是战斗石台，获取详细数据
+        // If it is a battle encounter, fetch detailed data
         if (isBattleGrid(platform.type) && battleInfo) {
             setLoadingDetails(true);
             try {
@@ -299,7 +299,7 @@ export function TimeSpaceCavePage() {
         }
     };
 
-    // 获取石台类型颜色
+    // Get encounter type color
     const getGridTypeColor = (type: DungeonBattleGridType) => {
         if (type === DungeonBattleGridType.EventBattleNormal ||
             type === DungeonBattleGridType.EventBattleElite ||
@@ -316,7 +316,7 @@ export function TimeSpaceCavePage() {
     };
 
 
-    // 获取属性图标和颜色
+    // Get attribute icon and color
     const getElementInfo = (elementType: ElementType) => {
         switch (elementType) {
             case ElementType.Blue:
@@ -336,7 +336,7 @@ export function TimeSpaceCavePage() {
         }
     };
 
-    // 获取稀有度名称
+    // Get rarity name
     const getRarityName = (rarity: CharacterRarityFlags) => {
         const rarityMap: Record<number, string> = {
             [CharacterRarityFlags.N]: 'N',
@@ -363,7 +363,7 @@ export function TimeSpaceCavePage() {
         return rarityMap[rarity] || '?';
     };
 
-    // 获取稀有度颜色
+    // Get rarity color
     const getRarityColor = (rarity: CharacterRarityFlags) => {
         if (rarity >= CharacterRarityFlags.LR) return 'text-pink-500 border-pink-500 bg-pink-500/10';
         if (rarity >= CharacterRarityFlags.UR) return 'text-purple-500 border-purple-500 bg-purple-500/10';
@@ -373,7 +373,7 @@ export function TimeSpaceCavePage() {
         return 'text-gray-500 border-gray-500 bg-gray-500/10';
     };
 
-    // 判断是否是战斗类型石台
+    // Check whether this is a battle-type encounter
     const isBattleGrid = (type: DungeonBattleGridType) => {
         return [
             DungeonBattleGridType.BattleNormal,
@@ -389,7 +389,7 @@ export function TimeSpaceCavePage() {
 
 
 
-    // 判断石台是否可选择
+    // Check whether the encounter is selectable
     const isSelectable = (platform: typeof platformChoices[0]) => {
         if (!battleInfo) return false;
         const currentGridGuid = battleInfo.userDungeonDtoInfo?.currentGridGuid;
@@ -397,7 +397,7 @@ export function TimeSpaceCavePage() {
         const currentPlatform = platformChoices.find(p => p.guid === currentGridGuid);
         const currentY = currentPlatform?.y ?? -1;
 
-        // 按Y坐标分组
+        // Group by Y coordinate
         const groupedByY = platformChoices.reduce((acc, p) => {
             if (!acc[p.y]) acc[p.y] = [];
             acc[p.y].push(p);
@@ -419,19 +419,19 @@ export function TimeSpaceCavePage() {
         return platform.x === currentX || platform.x === currentX - 1;
     };
 
-    // 处理确认选择石台
+    // Handle confirming encounter selection
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     const handleConfirmSelection = async () => {
         if (!selectedPlatform || !battleInfo) return;
 
-        // 检查是否是可选择石台
+        // Check whether this is a selectable encounter
         if (!isSelectable(selectedPlatform)) return;
 
         setIsSubmitting(true);
         try {
             if (selectedPlatform.type === DungeonBattleGridType.JoinCharacter) {
-                // JoinCharacter 类型需要选择增援角色
+                // The JoinCharacter type requires selecting an assist character
                 if (!selectedGuestCharacterId) return;
                 await ortegaApi.dungeonBattle.execGuest({
                     dungeonGridGuid: selectedPlatform.guid,
@@ -439,17 +439,17 @@ export function TimeSpaceCavePage() {
                     currentTermId: battleInfo.currentTermId
                 });
             } else {
-                // 其他类型直接选择石台
+                // Other types select the encounter directly
                 await ortegaApi.dungeonBattle.selectGrid({
                     dungeonGridGuid: selectedPlatform.guid,
                     currentTermId: battleInfo.currentTermId
                 });
             }
 
-            // 刷新数据
+            // Refresh data
             await loadData();
 
-            // 关闭弹窗
+            // Close the dialog
             setSelectedPlatform(null);
             setSelectedGuestCharacterId(null);
         } catch (err) {
@@ -459,7 +459,7 @@ export function TimeSpaceCavePage() {
         }
     };
 
-    // 计算当前进度数据
+    // Calculate current progress data
     const progressData = useMemo(() => {
         if (!battleInfo) return null;
 
@@ -478,14 +478,14 @@ export function TimeSpaceCavePage() {
         };
     }, [battleInfo, refreshTimeLeft]);
 
-    // 转换加护数据
+    // Convert blessing data
     const blessings = useMemo(() => {
         if (!battleInfo || !relicTable.length) return [];
 
         const relicIds = battleInfo.userDungeonDtoInfo?.relicIds || [];
         const relicMap: Record<number, number> = {};
 
-        // 统计每个加护的数量
+        // Count each blessing
         relicIds.forEach(id => {
             relicMap[id] = (relicMap[id] || 0) + 1;
         });
@@ -502,7 +502,7 @@ export function TimeSpaceCavePage() {
         });
     }, [battleInfo, relicTable, t]);
 
-    // 转换增援角色数据
+    // Convert assist character data
     const reinforcements = useMemo(() => {
         if (!battleInfo || !characterTable.length) return [];
 
@@ -522,7 +522,7 @@ export function TimeSpaceCavePage() {
         });
     }, [battleInfo, characterTable, t]);
 
-    // 转换石台选择数据
+    // Convert encounter selection data
     const platformChoices = useMemo(() => {
         if (!battleInfo || !gridTable.length) return [];
 
@@ -543,7 +543,7 @@ export function TimeSpaceCavePage() {
         });
     }, [battleInfo, gridTable, t]);
 
-    // 加载中
+    // Loading
     if (loading) {
         return (
             <div className="flex items-center justify-center min-h-[400px]">
@@ -552,7 +552,7 @@ export function TimeSpaceCavePage() {
         );
     }
 
-    // 错误状态
+    // Error state
     if (error) {
         return (
             <div className="container mx-auto p-6">
@@ -563,7 +563,7 @@ export function TimeSpaceCavePage() {
         );
     }
 
-    // 未登录状态
+    // Not-logged-in state
     if (!currentAccountId || !battleInfo) {
         return (
             <div className="container mx-auto p-6">
@@ -576,7 +576,7 @@ export function TimeSpaceCavePage() {
 
     return (
         <div className="container mx-auto p-6 space-y-6">
-            {/* 当前进度概览 */}
+            {/* Current progress overview */}
             {progressData && (
                 <Card>
                     <CardHeader>
@@ -586,7 +586,7 @@ export function TimeSpaceCavePage() {
                         </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        {/* 层数进度 */}
+                        {/* Floor progress */}
                         <div className="space-y-2">
                             <div className="flex justify-between text-sm">
                                 <span>{t('CAVE_LAYER_PROGRESS', [progressData.currentLayer, progressData.totalLayers])}</span>
@@ -598,7 +598,7 @@ export function TimeSpaceCavePage() {
                             />
                         </div>
 
-                        {/* 刷新倒计时 */}
+                        {/* Refresh countdown */}
                         <div className="flex items-center justify-between p-2 bg-secondary/50 rounded">
                             <div className="flex items-center gap-2">
                                 <Clock className="w-4 h-4 text-muted-foreground" />
@@ -607,7 +607,7 @@ export function TimeSpaceCavePage() {
                             <Badge variant="outline">{progressData.refreshIn}</Badge>
                         </div>
 
-                        {/* 未探索补偿 */}
+                        {/* Unexplored compensation */}
                         {progressData.missedCount > 0 && (
                             <Alert>
                                 <Trophy className="h-4 w-4" />
@@ -621,7 +621,7 @@ export function TimeSpaceCavePage() {
                             </Alert>
                         )}
 
-                        {/* 回复果实 */}
+                        {/* Fruit of Healing */}
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
                                 <Heart className="w-4 h-4 text-red-500" />
@@ -635,7 +635,7 @@ export function TimeSpaceCavePage() {
                 </Card>
             )}
 
-            {/* 标签页内容 */}
+            {/* Tab content */}
             <Card>
                 <Tabs defaultValue="explore" className="p-6">
                     <TabsList className="grid w-full grid-cols-3">
@@ -644,7 +644,7 @@ export function TimeSpaceCavePage() {
                         <TabsTrigger value="blessings">{t('[DungeonBattleMapProtectionButtonLabel]')}</TabsTrigger>
                     </TabsList>
 
-                    {/* 探索石台 */}
+                    {/* Explore encounters */}
                     <TabsContent value="explore" className="space-y-4">
                         <CardHeader className="px-0">
                             <CardTitle>{t('CAVE_AVAILABLE_ENCOUNTERS')}</CardTitle>
@@ -657,7 +657,7 @@ export function TimeSpaceCavePage() {
                             <div className="bg-gradient-to-b from-secondary/10 to-secondary/5 p-8 rounded-lg relative">
                                 {(() => {
 
-                                    // 按Y坐标分组
+                                    // Group by Y coordinate
                                     const groupedByY = platformChoices.reduce((acc, platform) => {
                                         if (!acc[platform.y]) {
                                             acc[platform.y] = [];
@@ -666,12 +666,12 @@ export function TimeSpaceCavePage() {
                                         return acc;
                                     }, {} as Record<number, typeof platformChoices>);
 
-                                    // 获取所有Y坐标并排序（从小到大）
+                                    // Get all Y coordinates and sort them (ascending)
                                     const yLevels = Object.keys(groupedByY).map(Number).sort((a, b) => a - b);
 
                                     return (
                                         <div className="relative">
-                                            {/* SVG连接线层 */}
+                                            {/* SVG connector line layer */}
                                             <svg className="absolute inset-0 w-full h-full pointer-events-none" style={{ zIndex: 0 }}>
                                                 {yLevels.map((y, yIndex) => {
                                                     if (yIndex === yLevels.length - 1) return null;
@@ -705,7 +705,7 @@ export function TimeSpaceCavePage() {
                                                 })}
                                             </svg>
 
-                                            {/* 石台层 */}
+                                            {/* Encounter layer */}
                                             <div className="relative space-y-6" style={{ zIndex: 1 }}>
                                                 {yLevels.map((y) => {
                                                     const platforms = groupedByY[y].sort((a, b) => a.x - b.x);
@@ -725,7 +725,7 @@ export function TimeSpaceCavePage() {
                                                                             key={platform.guid}
                                                                             className="flex flex-col items-center gap-2"
                                                                         >
-                                                                            {/* 石台卡片 */}
+                                                                            {/* Encounter card */}
                                                                             <div className="relative">
                                                                                 <div
                                                                                     className={`w-28 h-28 border-3 rounded-full flex flex-col items-center justify-center cursor-pointer transition-all ${isCurrent
@@ -752,21 +752,21 @@ export function TimeSpaceCavePage() {
                                                                                     </div>
                                                                                 </div>
 
-                                                                                {/* 当前位置标识 */}
+                                                                                {/* Current position marker */}
                                                                                 {isCurrent && (
                                                                                     <div className="absolute -top-2 left-1/2 -translate-x-1/2 bg-primary text-primary-foreground text-[10px] px-2 py-0.5 rounded-full shadow-lg whitespace-nowrap font-semibold">
                                                                                         {t('CAVE_CURRENT_POSITION')}
                                                                                     </div>
                                                                                 )}
 
-                                                                                {/* 已完成标识 */}
+                                                                                {/* Completed marker */}
                                                                                 {isDone && !isCurrent && (
                                                                                     <div className="absolute -top-2 left-1/2 -translate-x-1/2 bg-muted text-muted-foreground text-[10px] px-2 py-0.5 rounded-full shadow-sm">
                                                                                         {t('CAVE_COMPLETED')}
                                                                                     </div>
                                                                                 )}
 
-                                                                                {/* 坐标标签 */}
+                                                                                {/* Coordinate label */}
                                                                                 <div className="absolute -bottom-2 -right-2 bg-secondary text-secondary-foreground text-[9px] px-1.5 py-0.5 rounded-full shadow-sm">
                                                                                     {platform.x},{platform.y}
                                                                                 </div>
@@ -790,7 +790,7 @@ export function TimeSpaceCavePage() {
                         )}
                     </TabsContent>
 
-                    {/* 队伍状态 */}
+                    {/* Team status */}
                     <TabsContent value="team" className="space-y-4">
                         <CardHeader className="px-0">
                             <CardTitle>{t('CAVE_CURRENT_TEAM')}</CardTitle>
@@ -802,15 +802,15 @@ export function TimeSpaceCavePage() {
                             {(() => {
                                 const userSyncData = getCurrentUserSyncData();
                                 return battleInfo.userDungeonBattleCharacterDtoInfos?.map((dungeonChar) => {
-                                    // 从 accountStore 的 userSyncData 中查找完整的角色信息
+                                    // Look up the full character info from userSyncData in accountStore
                                     const userCharInfo = userSyncData?.userCharacterDtoInfos?.find(
                                         c => c.guid === dungeonChar.guid
                                     );
 
-                                    // 如果没有找到角色信息，跳过
+                                    // If character info is not found, skip
                                     if (!userCharInfo) return null;
 
-                                    // 构建 UserCharacterInfo 对象
+                                    // Build a UserCharacterInfo object
                                     const characterInfo: UserCharacterInfo = {
                                         guid: userCharInfo.guid,
                                         playerId: userCharInfo.playerId,
@@ -822,9 +822,9 @@ export function TimeSpaceCavePage() {
                                         isLocked: userCharInfo.isLocked
                                     };
 
-                                    // 计算 HP 百分比 (PerMill = 千分比，1000 = 100%)
+                                    // Calculate HP percentage (PerMill = per mille, 1000 = 100%)
                                     const hpPercent = (dungeonChar.currentHpPerMill / 10).toFixed(1);
-                                    const isLowHp = dungeonChar.currentHpPerMill < 300; // 30% 以下
+                                    const isLowHp = dungeonChar.currentHpPerMill < 300; // 30% or below
 
                                     return (
                                         <div key={dungeonChar.guid} className="flex flex-col items-center gap-2">
@@ -834,7 +834,7 @@ export function TimeSpaceCavePage() {
                                                 userSyncData={userSyncData}
                                             />
                                             <div className="w-full space-y-1">
-                                                {/* HP 条 */}
+                                                {/* HP bar */}
                                                 <div className="relative h-2 bg-secondary rounded-full overflow-hidden">
                                                     <div
                                                         className={`absolute inset-y-0 left-0 rounded-full transition-all ${
@@ -859,7 +859,7 @@ export function TimeSpaceCavePage() {
                         </div>
                     </TabsContent>
 
-                    {/* 加护列表 */}
+                    {/* Blessing list */}
                     <TabsContent value="blessings" className="space-y-4">
                         <CardHeader className="px-0">
                             <CardTitle>{t('CAVE_OBTAINED_BLESSINGS')}</CardTitle>
@@ -901,7 +901,7 @@ export function TimeSpaceCavePage() {
                 </Tabs>
             </Card>
 
-            {/* 当前石台操作弹窗 - 当 CurrentGridState 不是 Done 时显示 */}
+            {/* Current encounter action dialog - shown when CurrentGridState is not Done */}
             <Dialog open={!!currentGridAction} onOpenChange={() => setCurrentGridAction(null)}>
                 <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
                     {currentGridAction && battleInfo && (
@@ -917,14 +917,14 @@ export function TimeSpaceCavePage() {
                             </DialogHeader>
 
                             <div className="space-y-4">
-                                {/* 根据状态和类型显示不同内容 */}
+                                {/* Show different content depending on state and type */}
                                 {(() => {
                                     const state = battleInfo.userDungeonDtoInfo?.currentGridState;
                                     const type = currentGridAction.type;
 
-                                    // Selected 状态下的不同操作
+                                    // Different actions in the Selected state
                                     if (state === DungeonBattleGridState.Selected) {
-                                        // 战斗类型
+                                        // Battle type
                                         if (isBattleGrid(type)) {
                                             return (
                                                 <div className="space-y-3">
@@ -946,7 +946,7 @@ export function TimeSpaceCavePage() {
                                             );
                                         }
 
-                                        // 恢复类型
+                                        // Recovery type
                                         if (type === DungeonBattleGridType.Recovery) {
                                             return (
                                                 <div className="space-y-3">
@@ -968,7 +968,7 @@ export function TimeSpaceCavePage() {
                                             );
                                         }
 
-                                        // 强化圣遗物类型
+                                        // Relic enhancement type
                                         if (type === DungeonBattleGridType.RelicReinforce) {
                                             return (
                                                 <div className="space-y-3">
@@ -990,7 +990,7 @@ export function TimeSpaceCavePage() {
                                             );
                                         }
 
-                                        // 复活类型
+                                        // Revival type
                                         if (type === DungeonBattleGridType.Revival) {
                                             return (
                                                 <div className="space-y-3">
@@ -1012,7 +1012,7 @@ export function TimeSpaceCavePage() {
                                             );
                                         }
 
-                                        // 商店类型
+                                        // Shop type
                                         if (type === DungeonBattleGridType.Shop) {
                                             return (
                                                 <div className="space-y-3">
@@ -1041,7 +1041,7 @@ export function TimeSpaceCavePage() {
                                         );
                                     }
 
-                                    // Reward 状态 - 选择加护奖励
+                                    // Reward state - select a blessing reward
                                     if (state === DungeonBattleGridState.Reward) {
                                         return (
                                             <div className="space-y-3">
@@ -1086,7 +1086,7 @@ export function TimeSpaceCavePage() {
                 </DialogContent>
             </Dialog>
 
-            {/* 石台详情弹窗 - 用于选择下一个石台 */}
+            {/* Encounter detail dialog - used to choose the next encounter */}
             <Dialog open={!!selectedPlatform} onOpenChange={() => {
                 setSelectedPlatform(null);
                 setSelectedGuestCharacterId(null);
@@ -1105,7 +1105,7 @@ export function TimeSpaceCavePage() {
                             </DialogHeader>
 
                             <div className="space-y-4">
-                                {/* 战斗石台显示敌人信息 */}
+                                {/* Battle encounters show enemy info */}
                                 {isBattleGrid(selectedPlatform.type) && (
                                     <div className="space-y-3">
                                         {loadingDetails ? (
@@ -1114,7 +1114,7 @@ export function TimeSpaceCavePage() {
                                             </div>
                                         ) : platformDetails ? (
                                             <>
-                                                {/* 敌人列表 */}
+                                                {/* Enemy list */}
                                                 {platformDetails.enemyInfos && platformDetails.enemyInfos.length > 0 && (
                                                     <div>
                                                         <h4 className="text-sm font-semibold mb-2">{t('[DungeonBattleGridBattleHeadlineEnemy]')}</h4>
@@ -1135,7 +1135,7 @@ export function TimeSpaceCavePage() {
                                                     </div>
                                                 )}
 
-                                                {/* 奖励列表 */}
+                                                {/* Reward list */}
                                                 {(platformDetails.normalRewardItemList?.length > 0 || platformDetails.specialRewardItemList?.length > 0) && (
                                                     <div>
                                                         <h4 className="text-sm font-semibold mb-2">{t('[DungeonBattleGridBattleHeadlineReward]')}</h4>
@@ -1172,16 +1172,16 @@ export function TimeSpaceCavePage() {
                                     </div>
                                 )}
 
-                                {/* JoinCharacter 石台显示增援角色列表 */}
+                                {/* JoinCharacter encounters show the assist character list */}
                                 {selectedPlatform.type === DungeonBattleGridType.JoinCharacter && battleInfo && (
                                     <div className="space-y-3">
                                         <h4 className="text-sm font-semibold">{t('CAVE_SELECT_ASSIST')}</h4>
                                         <div className="grid gap-2">
                                             {(() => {
-                                                // 从 guestCharacterMap 获取当前石台的 4 个增援角色 MB ID
+                                                // Get the MB IDs of the encounter's 4 assist characters from guestCharacterMap
                                                 const guestMbIds = battleInfo.userDungeonDtoInfo?.guestCharacterMap?.[selectedPlatform.guid] || [];
 
-                                                // 从 DungeonBattleGuestTable 查询角色信息
+                                                // Look up character info from DungeonBattleGuestTable
                                                 return guestMbIds
                                                     .map(guestMbId => {
                                                         const guestMB = guestTable.find(g => g.id === guestMbId);
@@ -1194,18 +1194,18 @@ export function TimeSpaceCavePage() {
                                                     .filter((item): item is { guestMbId: number; characterId: number } => item !== null)
                                                     .map(({ guestMbId, characterId }) => {
                                                         const characterMB = characterTable.find(c => c.id === characterId);
-                                                        // 从 userDungeonBattleGuestCharacterDtoInfos 获取详细数据
+                                                        // Get detailed data from userDungeonBattleGuestCharacterDtoInfos
                                                         const guestCharInfo = battleInfo.userDungeonBattleGuestCharacterDtoInfos?.find(
                                                             g => g.characterId === characterId
                                                         );
                                                         const isSelected = selectedGuestCharacterId === guestMbId;
 
-                                                        // 获取属性信息
+                                                        // Get attribute info
                                                         const elementType = characterMB?.elementType ?? ElementType.None;
                                                         const elementInfo = getElementInfo(elementType);
                                                         const ElementIcon = elementInfo.icon;
 
-                                                        // 获取稀有度信息
+                                                        // Get rarity info
                                                         const rarity = guestCharInfo?.rarityFlags ?? CharacterRarityFlags.N;
                                                         const rarityName = getRarityName(rarity);
                                                         const rarityColor = getRarityColor(rarity);
@@ -1220,12 +1220,12 @@ export function TimeSpaceCavePage() {
                                                                 <CardContent className="pt-4 pb-3">
                                                                     <div className="flex items-center justify-between">
                                                                         <div className="flex items-center gap-3">
-                                                                            {/* 属性图标 */}
+                                                                            {/* Attribute icon */}
                                                                             <div className={`w-10 h-10 rounded-full flex items-center justify-center ${elementInfo.bgColor}`}>
                                                                                 <ElementIcon className={`w-5 h-5 ${elementInfo.color}`} />
                                                                             </div>
                                                                             <div className="space-y-1">
-                                                                                {/* 角色名称和稀有度 */}
+                                                                                {/* Character name and rarity */}
                                                                                 <div className="flex items-center gap-2">
                                                                                     <h5 className="font-semibold">
                                                                                         {characterMB ? t(characterMB.nameKey) : t('CAVE_UNKNOWN_CHARACTER')}
@@ -1237,7 +1237,7 @@ export function TimeSpaceCavePage() {
                                                                                         {rarityName}
                                                                                     </Badge>
                                                                                 </div>
-                                                                                {/* 等级和战斗力 */}
+                                                                                {/* Level and combat power */}
                                                                                 <div className="flex items-center gap-3 text-sm">
                                                                                     <span className="text-muted-foreground">
                                                                                         Lv.{guestCharInfo?.level ?? '?'}
@@ -1270,14 +1270,14 @@ export function TimeSpaceCavePage() {
                                     </div>
                                 )}
 
-                                {/* 非战斗且非 JoinCharacter 石台显示说明 */}
+                                {/* Non-battle, non-JoinCharacter encounters show a description */}
                                 {!isBattleGrid(selectedPlatform.type) && selectedPlatform.type !== DungeonBattleGridType.JoinCharacter && (
                                     <div className="text-sm text-muted-foreground py-4 text-center">
                                         {t('CAVE_NON_BATTLE')}
                                     </div>
                                 )}
 
-                                {/* 可选择石台显示确认按钮 - 仅在 Done 状态时显示 */}
+                                {/* Selectable encounters show a confirm button - only shown in the Done state */}
                                 {selectedPlatform && isSelectable(selectedPlatform) && battleInfo?.userDungeonDtoInfo?.currentGridState === DungeonBattleGridState.Done && (
                                     <Button
                                         className="w-full"

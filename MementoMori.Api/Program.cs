@@ -17,7 +17,7 @@ builder.Logging.AddProvider(new MementoMori.Api.Infrastructure.FileLoggerProvide
 var uiCulture = System.Globalization.CultureInfo.GetCultureInfo(builder.Configuration["Localization:Culture"] ?? "en");
 System.Globalization.CultureInfo.DefaultThreadCurrentCulture = uiCulture;
 System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = uiCulture;
-// 游戏文本 (角色名/装备名, 日志里用到) 也跟着这个语言; zh-TW/zh-Hant 用繁体, 其他 zh 用简体
+// Game text (character/equipment names, used in logs) follows this language too; zh-TW/zh-Hant use Traditional, other zh use Simplified
 MementoMori.Ortega.Share.Masters.TextResourceTable.SetLanguageType(uiCulture.TwoLetterISOLanguageName switch
 {
     "zh" => uiCulture.Name.Contains("TW") || uiCulture.Name.Contains("Hant") ? LanguageType.zhTW : LanguageType.zhCN,
@@ -29,7 +29,7 @@ MementoMori.Ortega.Share.Masters.TextResourceTable.SetLanguageType(uiCulture.Two
 // Configure FreeSql
 var fsql = new FreeSql.FreeSqlBuilder()
     .UseConnectionString(FreeSql.DataType.Sqlite, "Data Source=mementomori.db")
-    .UseAutoSyncStructure(true) // 自动同步表结构
+    .UseAutoSyncStructure(true) // Automatically sync the table structure
     .Build();
 
 builder.Services.AddSingleton<IFreeSql>(fsql);
@@ -57,7 +57,7 @@ builder.Services.AddMementoMoriApi();
 // Add Quartz
 builder.Services.AddQuartz(q =>
 {
-    // 默认配置
+    // Default configuration
 });
 builder.Services.AddQuartzHostedService(options =>
 {
@@ -86,7 +86,7 @@ builder.Services.AddHostedService<MementoMori.Api.Services.AutoLoginService>();
 
 var app = builder.Build();
 
-// 检查是否执行 RPC 契约导出并退出
+// Check whether to run the RPC contract export and exit
 if (args.Contains("--export-rpc"))
 {
     var discoveryService = app.Services.GetRequiredService<MementoMori.Api.Services.OrtegaApiDiscoveryService>();
@@ -95,7 +95,7 @@ if (args.Contains("--export-rpc"))
     return;
 }
 
-// 一次性导入旧 Blazor 配置。只在数据库没有账号时自动检测; 也可用 --import-legacy 手动执行。
+// One-time import of the legacy Blazor config. Only auto-detected when the database has no accounts; can also be run manually with --import-legacy.
 try
 {
     using var legacyScope = app.Services.CreateScope();
@@ -112,7 +112,7 @@ try
 
         if (string.IsNullOrWhiteSpace(importPath))
         {
-            Console.Error.WriteLine("用法: MementoMori.Api --import-legacy <path-to-appsettings.user.json> [--dry-run] [--force]");
+            Console.Error.WriteLine("Usage: MementoMori.Api --import-legacy <path-to-appsettings.user.json> [--dry-run] [--force]");
             Environment.ExitCode = 1;
             return;
         }
@@ -137,13 +137,13 @@ catch (Exception ex)
     app.Services.GetRequiredService<ILogger<Program>>().LogError(ex, "Legacy config import failed");
 }
 
-// 启动时的阻塞式 Master 数据更新
+// Blocking Master data update at startup
 try
 {
     using var scope = app.Services.CreateScope();
     var masterDataService = scope.ServiceProvider.GetRequiredService<MementoMori.Api.Services.MasterDataService>();
-    // 使用 GetAwaiter().GetResult() 或在顶层使用 await（取决于 Program.cs 是否是异步的）
-    // 这里的 Program.cs 隐式支持异步
+    // Use GetAwaiter().GetResult(), or await at the top level (depends on whether Program.cs is async)
+    // Program.cs here implicitly supports async
     await masterDataService.SyncMasterDataAsync();
 }
 catch (Exception ex)
@@ -161,7 +161,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseCors();
 
-// 前端打包后放在 wwwroot, 同一个端口一起提供
+// The bundled frontend is placed in wwwroot and served on the same port
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
@@ -174,12 +174,12 @@ app.MapControllers();
 // Map SignalR Hubs
 app.MapHub<MementoMori.Api.Infrastructure.JobHub>("/hubs/jobs");
 app.MapHub<MementoMori.Api.Infrastructure.LocalRaidHub>("/hubs/localraid");
-app.MapFallbackToFile("index.html"); // React 路由 (/dashboard 等)
+app.MapFallbackToFile("index.html"); // React routes (/dashboard, etc.)
 
 app.Run();
 
-// 加载用户覆盖配置: appsettings.json 会被新版本覆盖, 但 appsettings.user.json 不会。
-// 必须插到环境变量之前, 保证 Docker/.env 仍然能覆盖文件。
+// Load the user override config: appsettings.json is overwritten by new versions, but appsettings.user.json is not.
+// It must be inserted before the environment variables so that Docker/.env can still override the file.
 static void AddUserConfiguration(WebApplicationBuilder builder)
 {
     var candidates = new[]
@@ -196,8 +196,8 @@ static void AddUserConfiguration(WebApplicationBuilder builder)
 
     var sources = builder.Configuration.Sources;
 
-    // WebApplication.CreateBuilder 已经把环境变量/命令行加到末尾;
-    // 先移出来, 添加 user json, 再按原顺序放回去。
+    // WebApplication.CreateBuilder has already appended the environment variables/command line to the end;
+    // move them out first, add the user json, then put them back in the original order.
     var deferredSources = sources
         .Where(s => s is EnvironmentVariablesConfigurationSource or CommandLineConfigurationSource)
         .ToList();

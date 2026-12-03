@@ -5,7 +5,7 @@ using MementoMori.Ortega.Share.Data.ApiInterface.Guild;
 namespace MementoMori.Api.Handlers;
 
 /// <summary>
-/// 公会签到处理器
+/// Guild check-in handler
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
@@ -40,7 +40,7 @@ public partial class GuildCheckinHandler : IGameActionHandler
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "公会签到失败 for user {UserId}", userId);
+            _logger.LogWarning(ex, "Guild check-in failed for user {UserId}", userId);
         }
     }
 }

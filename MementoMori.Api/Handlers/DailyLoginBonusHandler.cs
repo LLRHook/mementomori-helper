@@ -9,7 +9,7 @@ using MementoMori.Ortega.Share.Data.Item;
 namespace MementoMori.Api.Handlers;
 
 /// <summary>
-/// 登录奖励领取处理器
+/// Login bonus claim handler
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
@@ -30,32 +30,32 @@ public partial class DailyLoginBonusHandler : IGameActionHandler
 
         try
         {
-            // 1. 获取月度登录奖励信息
+            // 1. Get the monthly login bonus info
             var monthlyLoginBonusInfo = await GetMonthlyLoginBonusInfoAsync(nm);
 
-            // 2. 领取每日登录奖励
+            // 2. Claim the daily login bonus
             await ClaimDailyLoginBonusAsync(userId, nm, timeManager, monthlyLoginBonusInfo);
 
-            // 3. 领取月度登录次数奖励
+            // 3. Claim the monthly login-count rewards
             await ClaimLoginCountBonusAsync(userId, nm, monthlyLoginBonusInfo);
 
-            // 4. 刷新月度登录奖励信息
+            // 4. Refresh the monthly login bonus info
             monthlyLoginBonusInfo = await GetMonthlyLoginBonusInfoAsync(nm);
 
-            // 5. 领取限时登录奖励
+            // 5. Claim the limited-time login bonuses
             await ClaimLimitedLoginBonusAsync(userId, nm);
 
             await _jobLogger.LogAsync(userId, Text.T("JobLoginBonusDone"));
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "检查登录奖励失败 for user {UserId}", userId);
+            _logger.LogWarning(ex, "Failed to check login bonuses for user {UserId}", userId);
             await _jobLogger.LogAsync(userId, Text.T("JobLoginBonusError", ex.Message));
         }
     }
 
     /// <summary>
-    /// 获取月度登录奖励信息
+    /// Get the monthly login bonus info
     /// </summary>
     private async Task<GetMonthlyLoginBonusInfoResponse> GetMonthlyLoginBonusInfoAsync(NetworkManager nm)
     {
@@ -64,7 +64,7 @@ public partial class DailyLoginBonusHandler : IGameActionHandler
     }
 
     /// <summary>
-    /// 领取每日登录奖励
+    /// Claim the daily login bonus
     /// </summary>
     private async Task ClaimDailyLoginBonusAsync(long userId, NetworkManager nm, TimeManager timeManager,
         GetMonthlyLoginBonusInfoResponse monthlyLoginBonusInfo)
@@ -78,7 +78,7 @@ public partial class DailyLoginBonusHandler : IGameActionHandler
             return;
         }
 
-        // 检查是否已过 4:00（服务器时间）
+        // Check whether 4:00 (server time) has passed
         if (timeManager.ServerNow.Hour >= 4)
         {
             try
@@ -92,13 +92,13 @@ public partial class DailyLoginBonusHandler : IGameActionHandler
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "领取每日登录奖励失败 for user {UserId}", userId);
+                _logger.LogWarning(ex, "Failed to claim the daily login bonus for user {UserId}", userId);
             }
         }
     }
 
     /// <summary>
-    /// 领取月度登录次数奖励
+    /// Claim the monthly login-count rewards
     /// </summary>
     private async Task ClaimLoginCountBonusAsync(long userId, NetworkManager nm,
         GetMonthlyLoginBonusInfoResponse monthlyLoginBonusInfo)
@@ -116,7 +116,7 @@ public partial class DailyLoginBonusHandler : IGameActionHandler
 
         foreach (var loginCountRewardInfo in monthlyLoginBonusRewardListMb.LoginCountRewardList)
         {
-            // 登录次数达到 && 没有领取过
+            // Login count reached && not yet claimed
             if (loginCountRewardInfo.DayCount <= monthlyLoginBonusInfo.ReceivedDailyRewardDayList.Count &&
                 !monthlyLoginBonusInfo.ReceivedLoginCountRewardDayList.Contains(loginCountRewardInfo.DayCount))
             {
@@ -131,7 +131,7 @@ public partial class DailyLoginBonusHandler : IGameActionHandler
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogWarning(ex, "领取月度登录次数奖励失败 for user {UserId}, dayCount {DayCount}", userId,
+                    _logger.LogWarning(ex, "Failed to claim the monthly login-count reward for user {UserId}, dayCount {DayCount}", userId,
                         loginCountRewardInfo.DayCount);
                 }
             }
@@ -139,11 +139,11 @@ public partial class DailyLoginBonusHandler : IGameActionHandler
     }
 
     /// <summary>
-    /// 领取限时登录奖励
+    /// Claim the limited-time login bonuses
     /// </summary>
     private async Task ClaimLimitedLoginBonusAsync(long userId, NetworkManager nm)
     {
-        // 获取 Mypage 信息以获取限时登录奖励 ID
+        // Get the Mypage info to obtain the limited-time login bonus IDs
         GetMypageResponse mypageResponse;
         try
         {
@@ -152,11 +152,11 @@ public partial class DailyLoginBonusHandler : IGameActionHandler
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "获取 Mypage 信息失败 for user {UserId}", userId);
+            _logger.LogWarning(ex, "Failed to get the Mypage info for user {UserId}", userId);
             return;
         }
 
-        // 周年庆之类经常同时开好几个限时登录奖励, 每个都领 (以前只领第一个)
+        // Anniversaries and the like often open several limited-time login bonuses at once, so claim every one (previously only the first)
         var limitedLoginBonusIds = (mypageResponse.MypageInfo?.MypageIconInfos ?? new())
             .Where(d => d.TransferDetailInfo?.TransferSpotType == TransferSpotType.LimitedLoginBonus)
             .Select(d => d.TransferDetailInfo.NumberInfo1)
@@ -178,7 +178,7 @@ public partial class DailyLoginBonusHandler : IGameActionHandler
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "获取限时登录奖励信息失败 for user {UserId}, limitedLoginBonusId {Id}", userId,
+            _logger.LogWarning(ex, "Failed to get the limited-time login bonus info for user {UserId}, limitedLoginBonusId {Id}", userId,
                 limitedLoginBonusId);
             return;
         }
@@ -195,7 +195,7 @@ public partial class DailyLoginBonusHandler : IGameActionHandler
 
         if (loginBonusRewardListMb?.DailyRewardList == null) return;
 
-        // 领取每日限时登录奖励
+        // Claim the daily limited-time login bonus
         foreach (var dailyLimitedLoginBonusItem in loginBonusRewardListMb.DailyRewardList)
         {
             if (limitedLoginBonusInfo.ReceivedDateList.Contains(dailyLimitedLoginBonusItem.Date)) continue;
@@ -215,12 +215,12 @@ public partial class DailyLoginBonusHandler : IGameActionHandler
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "领取限时登录奖励失败 for user {UserId}, date {Date}", userId,
+                _logger.LogWarning(ex, "Failed to claim the limited-time login bonus for user {UserId}, date {Date}", userId,
                     dailyLimitedLoginBonusItem.Date);
             }
         }
 
-        // 领取特殊限时登录奖励
+        // Claim the special limited-time login bonus
         if (loginBonusRewardListMb.ExistSpecialReward &&
             limitedLoginBonusInfo.TotalLoginCount >= loginBonusRewardListMb.SpecialRewardItem.Date &&
             !limitedLoginBonusInfo.IsReceivedSpecialReward)
@@ -236,13 +236,13 @@ public partial class DailyLoginBonusHandler : IGameActionHandler
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "领取特殊限时登录奖励失败 for user {UserId}", userId);
+                _logger.LogWarning(ex, "Failed to claim the special limited-time login bonus for user {UserId}", userId);
             }
         }
     }
 
     /// <summary>
-    /// 输出用户道具列表到日志
+    /// Write the user's item list to the log
     /// </summary>
     private async Task LogUserItemsAsync(long userId, IEnumerable<IUserItem> userItems)
     {
@@ -257,7 +257,7 @@ public partial class DailyLoginBonusHandler : IGameActionHandler
     }
 
     /// <summary>
-    /// 输出用户角色道具列表到日志
+    /// Write the user's character item list to the log
     /// </summary>
     private async Task LogUserItemsAsync(long userId, IEnumerable<IUserCharacterItem> userItems)
     {

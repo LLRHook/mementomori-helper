@@ -12,7 +12,7 @@ using MementoMori.Ortega.Share.Data.Battle;
 namespace MementoMori.Api.Handlers;
 
 /// <summary>
-/// 竞技场 (Arena) 自动战斗处理器
+/// Arena auto-battle handler
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
@@ -29,22 +29,22 @@ public partial class ArenaPvpHandler : IGameActionHandler
         var userId = context.AccountInfo.UserId;
         var nm = context.NetworkManager;
 
-        // 获取配置
+        // Get the config
         using var scope = _serviceProvider.CreateScope();
         var settingService = scope.ServiceProvider.GetRequiredService<PlayerSettingService>();
         var battleLeague = await settingService.GetBattleLeagueSettingsAsync(userId);
 
         await _jobLogger.LogAsync(userId, Text.T("ArenaChecking"));
 
-        int count = 10; // 限制单次任务最大对战次数
+        int count = 10; // limit the maximum number of battles per job
         while (count-- > 0)
         {
             try
             {
-                // 1. 获取竞技场信息
+                // 1. Get the arena info
                 var pvpInfoResp = await nm.SendRequest<GetPvpInfoRequest, GetPvpInfoResponse>(new GetPvpInfoRequest());
 
-                // 2. 检查次数
+                // 2. Check the remaining attempts
                 if (nm.UserSyncData.UserBattlePvpDtoInfo.PvpTodayCount >= OrtegaConst.BattlePvp.MaxPvpBattleFreeCount)
                 {
                     _logger.LogInformation("User {UserId} has no free arena challenge counts left.", userId);
@@ -52,7 +52,7 @@ public partial class ArenaPvpHandler : IGameActionHandler
                     return;
                 }
 
-                // 3. 构建对手列表
+                // 3. Build the opponent list
                 var rivals = new List<(long playerId, long defenseBattlePower, List<(long characterId, string? guid)> characters, long rank)>();
                 foreach (var rival in pvpInfoResp.MatchingRivalList)
                 {
@@ -64,7 +64,7 @@ public partial class ArenaPvpHandler : IGameActionHandler
                     ));
                 }
 
-                // 4. 选择目标 (复用 LegendLeague 的简单选择逻辑)
+                // 4. Pick a target (reusing the simple selection logic of LegendLeague)
                 var target = SelectTarget(battleLeague, rivals);
                 if (target.playerId == 0)
                 {
@@ -73,7 +73,7 @@ public partial class ArenaPvpHandler : IGameActionHandler
                     break;
                 }
 
-                // 5. 开始战斗
+                // 5. Start the battle
                 var startResp = await nm.SendRequest<PvpStartRequest, PvpStartResponse>(new PvpStartRequest
                 {
                     RivalPlayerId = target.playerId,
@@ -85,7 +85,7 @@ public partial class ArenaPvpHandler : IGameActionHandler
                 
                 await _jobLogger.LogAsync(userId, Text.T("ArenaBattleResult", rivalName, target.rank, (isWin ? Text.T("CommonVictory") : Text.T("CommonDefeat"))));
                 
-                // 延迟
+                // Delay
                 await Task.Delay(Random.Shared.Next(1000, 3000));
             }
             catch (Exception ex)
@@ -103,7 +103,7 @@ public partial class ArenaPvpHandler : IGameActionHandler
     {
         var filtered = rivals.Where(r => !option.ExcludePlayerIds.Contains(r.playerId)).ToList();
 
-        // 角色过滤
+        // Character filter
         if (option.CharacterFilters.Count > 0)
         {
             var toRemove = new HashSet<long>();
@@ -125,7 +125,7 @@ public partial class ArenaPvpHandler : IGameActionHandler
 
         if (filtered.Count == 0) return (0, 0);
 
-        // 排序策略
+        // Sorting strategy
         var selected = option.SelectStrategy switch
         {
             TargetSelectStrategy.LowestBattlePower => filtered.OrderBy(r => r.defenseBattlePower).First(),

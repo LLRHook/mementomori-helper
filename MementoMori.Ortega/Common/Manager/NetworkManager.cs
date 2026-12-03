@@ -144,7 +144,7 @@ namespace Ortega.Common.Manager
 // 					{
 // 						int num = 0;
 // 						Type type;
-// 						string text = string.Format("{0}重複", type);
+// 						string text = string.Format("{0} duplicate", type);
 // 						int num2 = 0;
 // 						text.FieldGetter(num2, num, callbackError);
 // 						return;
@@ -161,7 +161,7 @@ namespace Ortega.Common.Manager
 // 					}
 // 					int num3 = 0;
 // 					Type type2;
-// 					string text2 = string.Format("{0}重複", type2);
+// 					string text2 = string.Format("{0} duplicate", type2);
 // 					int num4 = 0;
 // 					text2.FieldGetter(num4, num3, callbackError);
 // 				}

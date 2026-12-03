@@ -49,7 +49,7 @@ namespace MementoMori.Ortega.Share.Data.Interface
 
 		bool IsInTime(DateTime localDateTime)
 		{
-			// 元の IL は復元できなかったため、EndDateTime との比較で再実装
+			// The original IL could not be recovered, so this is reimplemented as a comparison with EndDateTime
 			return string.IsNullOrEmpty(EndDateTime) || localDateTime <= EndDateTime.ToDateTime();
 		}
 	}

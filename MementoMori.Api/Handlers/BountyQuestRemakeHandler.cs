@@ -5,7 +5,7 @@ using MementoMori.Ortega.Share.Data.ApiInterface.BountyQuest;
 namespace MementoMori.Api.Handlers;
 
 /// <summary>
-/// 手动刷新悬赏任务 (manual tool, old RemakeBountyRequest): rerolls the list once when something is still undispatched.
+/// Manually refresh bounty quests (manual tool, old RemakeBountyRequest): rerolls the list once when something is still undispatched.
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]

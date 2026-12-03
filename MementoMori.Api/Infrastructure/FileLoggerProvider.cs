@@ -1,7 +1,7 @@
 namespace MementoMori.Api.Infrastructure;
 
 /// <summary>
-/// 日志写到 logs/app-yyyyMMdd.log (相对工作目录 = 数据目录), 容器重建/窗口关了也还在, 保留 14 天
+/// Logs are written to logs/app-yyyyMMdd.log (relative to the working directory = data directory), so they survive container rebuilds and closed windows; kept for 14 days
 /// </summary>
 public sealed class FileLoggerProvider : ILoggerProvider
 {
@@ -22,7 +22,7 @@ public sealed class FileLoggerProvider : ILoggerProvider
 
     private void Write(string line)
     {
-        // ponytail: 每行开一次文件, 量大了再换成后台队列
+        // ponytail: one file open per line; switch to a background queue if volume grows
         lock (_lock)
         {
             try { File.AppendAllText(Path.Combine(_dir, $"app-{DateTime.Now:yyyyMMdd}.log"), line); }

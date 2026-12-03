@@ -6,7 +6,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { accountApi, type WorldInfo } from '@/api/account-service';
 
 /**
- * 同一个账号在多个世界各有一个角色: 选 bot 用哪一个 (切换后会重新登录, 之后也一直留在这个世界)
+ * The same account has one character per world: choose which one the bot uses (switching logs in again, and the bot stays in that world afterwards)
  */
 export function WorldSelect({ userId, currentWorldId, onSwitched }: { userId: number; currentWorldId?: number | null; onSwitched: () => void }) {
     const { t } = useTranslation();
@@ -14,7 +14,7 @@ export function WorldSelect({ userId, currentWorldId, onSwitched }: { userId: nu
     const [worlds, setWorlds] = useState<WorldInfo[] | null>(null);
     const [busy, setBusy] = useState(false);
 
-    // 打开下拉时才去拉列表 (要请求一次登录服务器)
+    // Only fetch the list when the dropdown opens (requires one request to the login server)
     const load = async (open: boolean) => {
         if (!open || worlds) return;
         try {

@@ -39,7 +39,7 @@ export function ConsumptionTab({ items, onUseItem }: ConsumptionTabProps) {
             try {
                 setLoading(true);
 
-                // 异步加载Master表
+                // Load the Master table asynchronously
                 const itemTable = await getTable<ItemMB>('ItemTable');
                 const treasureChestTable = await getTable<TreasureChestMB>('TreasureChestTable');
                 const characterTable = await getTable<CharacterMB>('CharacterTable');
@@ -50,7 +50,7 @@ export function ConsumptionTab({ items, onUseItem }: ConsumptionTabProps) {
                     CharacterTable: characterTable,
                 };
 
-                // 过滤和格式化数据
+                // Filter and format the data
                 const formattedItems = items
                     .filter((item) => CONSUMPTION_TYPES.includes(item.itemType) && item.itemCount > 0)
                     .map((item) => ({

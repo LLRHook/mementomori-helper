@@ -27,7 +27,7 @@ export function RoomCard({ room, myBattlePower, onJoin }: RoomCardProps) {
         <Card className={isFull ? 'opacity-60' : ''}>
             <CardContent className="py-3">
                 <div className="flex items-center justify-between">
-                    {/* 房间信息 */}
+                    {/* Room info */}
                     <div className="flex items-center gap-3">
                         <div className="flex items-center justify-center w-10 h-10 rounded-full bg-primary/10">
                             {hasPassword ? (
@@ -49,7 +49,7 @@ export function RoomCard({ room, myBattlePower, onJoin }: RoomCardProps) {
                         </div>
                     </div>
 
-                    {/* 条件标签 */}
+                    {/* Condition tags */}
                     <div className="flex items-center gap-2">
                         {hasPassword && (
                             <Badge variant="outline" className="text-xs">
@@ -78,7 +78,7 @@ export function RoomCard({ room, myBattlePower, onJoin }: RoomCardProps) {
                         )}
                     </div>
 
-                    {/* 加入按钮 */}
+                    {/* Join button */}
                     <Button
                         size="sm"
                         disabled={!canJoin}

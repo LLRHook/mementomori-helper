@@ -14,7 +14,7 @@ export interface DispatchResponse {
 
 export const bountyQuestService = {
     /**
-     * 自动派遣悬赏任务
+     * Auto-dispatch bounty quests
      * @param params 
      */
     async dispatch(params: { bountyQuestId?: number; bountyQuestType?: BountyQuestType }): Promise<DispatchResponse> {

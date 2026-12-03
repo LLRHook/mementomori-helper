@@ -18,13 +18,13 @@ interface LocalizationState {
     t: (key: string | undefined | null, params?: unknown[]) => string;
 }
 
-/** 支持的语言 (界面菜单和初始语言都以此为准), 第一个是默认语言 */
+/** Supported languages (the UI menu and the initial language both follow this); the first entry is the default */
 export const SUPPORTED_LANGUAGES = ['enUS', 'zhCN', 'zhTW', 'jaJP', 'koKR'] as const;
 
-/** 默认语言: 没有选择过、或存了个已经不支持的旧值时用它 */
+/** Default language: used when none was chosen, or when a stored old value is no longer supported */
 export const DEFAULT_LANGUAGE = 'enUS';
 
-/** 词条缺失时的兜底语言 (和默认语言是两回事) */
+/** Fallback language when a text entry is missing (not the same thing as the default language) */
 export const FALLBACK_LANGUAGE = 'enUS';
 
 function getInitialLanguage(): string {
@@ -33,14 +33,14 @@ function getInitialLanguage(): string {
 }
 
 /**
- * 同一语言只跑一次 sync。
- * setLanguage() 和 App 挂载 effect 会同时触发 sync, 没有缓存时原本会并发下载两份 (~4.8MB)。
+ * Run sync only once per language.
+ * setLanguage() and the App mount effect both trigger sync; with no cache they used to download two copies concurrently (~4.8MB).
  */
 const inFlightSyncs = new Map<string, Promise<void>>();
 
 /**
- * 取第一个非空值。
- * 游戏文本里有些语言 (或某些条目) 是空字符串, 直接 ?? 会命中空串, 界面就白了。
+ * Take the first non-empty value.
+ * Some languages (or some entries) in the game text are empty strings; using ?? directly would hit the empty string and leave the UI blank.
  */
 function pickFirst(...candidates: (string | undefined | null)[]): string | undefined {
     for (const value of candidates) {
@@ -50,29 +50,29 @@ function pickFirst(...candidates: (string | undefined | null)[]): string | undef
 }
 
 /**
- * 构造翻译函数。
+ * Build the translation function.
  *
- * 每次语言或字典变化都会重新生成一个新引用, 和 react-i18next 的做法一致:
- * 组件只要订阅了 `t` (useLocalizationStore(s => s.t) / useTranslation()), 就会随之重渲染;
- * useMemo / useEffect 依赖 `t` 也会自动失效, 不用到处补 language。
+ * A new reference is generated on every language or dictionary change, same as react-i18next:
+ * any component that subscribes to `t` (useLocalizationStore(s => s.t) / useTranslation()) re-renders with it;
+ * useMemo / useEffect dependencies on `t` also invalidate automatically, so there is no need to patch in language everywhere.
  *
- * 函数内部仍读最新的 get(), 所以旧引用被调用时返回的也是当前语言。
+ * The function still reads the latest get() internally, so an old reference called later also returns the current language.
  */
 const buildT = (get: () => LocalizationState) =>
     (key: string | undefined | null, params?: unknown[]): string => {
         if (!key) return '';
         const { resources, currentLanguage } = get();
 
-        // 依次尝试: 服务端词典 -> 内置词典 -> 内置英文词典 -> key
-        // 空字符串视为缺失 (游戏文本里部分语言有空条目), 不然界面会显示空白
+        // Try in order: server dictionary -> built-in dictionary -> built-in English dictionary -> key
+        // Treat empty strings as missing (some languages have empty entries in the game text), otherwise the UI would show blank
         let text =
             pickFirst(resources?.[key], localTranslations[currentLanguage]?.[key], localTranslations[FALLBACK_LANGUAGE]?.[key]) ??
             key;
 
-        // 处理 C# 风格的占位符 {0}, {0:D2}, etc.
+        // Handle C#-style placeholders {0}, {0:D2}, etc.
         if (params && params.length > 0) {
             params.forEach((param, index) => {
-                // 1. 处理带格式的占位符，如 {0:D2}
+                // 1. Handle formatted placeholders such as {0:D2}
                 const formattedRegex = new RegExp(`\\{${index}:([^}]+)\\}`, 'g');
                 text = text.replace(formattedRegex, (_, format) => {
                     const value = String(param);
@@ -85,7 +85,7 @@ const buildT = (get: () => LocalizationState) =>
                     return value;
                 });
 
-                // 2. 处理基本占位符 {0}
+                // 2. Handle basic placeholders {0}
                 const basicPlaceholder = `{${index}}`;
                 text = text.replaceAll(basicPlaceholder, String(param));
             });
@@ -105,19 +105,19 @@ export const useLocalizationStore = create<LocalizationState>((set, get) => ({
 
     setLanguage: async (lang: string) => {
         localStorage.setItem('app_lang', lang);
-        // t 换新引用 -> 所有订阅 t 的组件重渲染, 依赖 t 的 memo/effect 重算
+        // New t reference -> every component subscribed to t re-renders; memos/effects depending on t recompute
         set({ currentLanguage: lang, t: buildT(get) });
         await get().sync(lang);
     },
 
     fetchResources: async (lang: string) => {
-        // 如果已经有资源且语言匹配，且不是强制刷新，可以跳过 (这里简化为先查 DB)
+        // If resources already exist, the language matches, and this is not a forced refresh, we could skip (simplified here to checking the DB first)
         set({ isLoading: true });
         try {
-            // 1. 尝试从 IndexedDB 获取
+            // 1. Try to get from IndexedDB
             const cached = await db.getTranslationRecord(lang);
             if (cached && Object.keys(cached.resources).length > 0) {
-                // 读库期间可能又切了语言, 只有仍是当前语言才写回
+                // The language may have switched again while reading the DB; write back only if it is still the current language
                 if (get().currentLanguage === lang) {
                     set({
                         resources: cached.resources,
@@ -128,12 +128,12 @@ export const useLocalizationStore = create<LocalizationState>((set, get) => ({
                 }
                 set({ isLoading: false });
 
-                // 后台静默检查更新
+                // Silently check for updates in the background
                 get().sync(lang);
                 return;
             }
 
-            // 2. 如果没有缓存，从 API 获取
+            // 2. If there is no cache, fetch from the API
             await get().sync(lang);
         } catch (error) {
             console.error('Failed to fetch localization resources:', error);
@@ -152,22 +152,22 @@ export const useLocalizationStore = create<LocalizationState>((set, get) => ({
             set({ isSyncing: true });
 
             try {
-                // 1. 获取服务器 manifest
+                // 1. Get the server manifest
                 const manifest = await localizationApi.getManifest(targetLang);
 
-                // 2. 获取本地缓存
+                // 2. Get the local cache
                 const localRecord = await db.translations.get(targetLang);
 
-                // 3. 如果 hash 不一致或本地无数据，则同步
+                // 3. Sync if the hashes differ or there is no local data
                 if (!localRecord || localRecord.hash !== manifest.hash) {
                     console.log(`Syncing localization resources for: ${targetLang}...`);
                     const resources = await localizationApi.getResources(targetLang);
 
-                    // 4. 保存到 IndexedDB
+                    // 4. Save to IndexedDB
                     await db.saveTranslations(targetLang, resources, manifest.hash);
 
-                    // 5. 更新状态: 只有它仍是当前语言才写回。
-                    //    否则先发出的旧语言请求会在晚到后覆盖新语言 (切太快的根因)
+                    // 5. Update state: write back only if it is still the current language.
+                    //    Otherwise an earlier request for the old language would overwrite the new language when it arrives late (the root cause of switching too fast)
                     if (get().currentLanguage === targetLang) {
                         set({
                             resources,
@@ -178,7 +178,7 @@ export const useLocalizationStore = create<LocalizationState>((set, get) => ({
                     }
                 } else if (get().currentLanguage === targetLang && localRecord.resources
                     && Object.keys(localRecord.resources).length > 0) {
-                    // hash 相同说明缓存就是最新的, 直接回填内存, 不必再走网络
+                    // Same hash means the cache is up to date; fill memory straight back, no network needed
                     set({
                         resources: localRecord.resources,
                         hash: localRecord.hash,

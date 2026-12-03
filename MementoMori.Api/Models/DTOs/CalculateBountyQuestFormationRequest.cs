@@ -3,17 +3,17 @@ using MementoMori.Ortega.Share.Enums;
 namespace MementoMori.Api.Models.DTOs;
 
 /// <summary>
-/// 计算/派遣悬赏任务请求
+/// Calculate/dispatch bounty quest request
 /// </summary>
 public class CalculateBountyQuestFormationRequest
 {
     /// <summary>
-    /// 悬赏任务ID（单体操作）
+    /// Bounty quest ID (single operation)
     /// </summary>
     public long? BountyQuestId { get; set; }
 
     /// <summary>
-    /// 悬赏任务类型（批量操作）
+    /// Bounty quest type (batch operation)
     /// </summary>
     public BountyQuestType? BountyQuestType { get; set; }
 }

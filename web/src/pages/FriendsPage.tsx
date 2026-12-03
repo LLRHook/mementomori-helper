@@ -30,14 +30,14 @@ import { AssetManager } from '@/lib/asset-manager';
 import { parseOrtegaError } from '@/lib/errorHandler';
 import { PlayerInfoDialog } from '@/components/player/PlayerInfoDialog';
 
-// 玩家信息扩展类型
+// Extended player info type
 interface FriendPlayerInfo extends PlayerInfo {
     giftSent?: boolean;
     giftReceived?: boolean;
     isNewFriend?: boolean;
 }
 
-// 好友统计数据
+// Friend statistics
 interface FriendStats {
     friendCount: number;
     maxFriends: number;
@@ -64,14 +64,14 @@ export function FriendsPage() {
 
     const getLanguageType = useCallback(() => LanguageType[currentLanguage as keyof typeof LanguageType] ?? LanguageType.zhCN, [currentLanguage]);
 
-    // 各类玩家列表
+    // Player lists by category
     const [friends, setFriends] = useState<FriendPlayerInfo[]>([]);
     const [pendingRequests, setPendingRequests] = useState<FriendPlayerInfo[]>([]);
     const [sentRequests, setSentRequests] = useState<FriendPlayerInfo[]>([]);
     const [recommendations, setRecommendations] = useState<FriendPlayerInfo[]>([]);
     const [blockedPlayers, setBlockedPlayers] = useState<FriendPlayerInfo[]>([]);
 
-    // 各tab加载状态
+    // Loading state of each tab
     const [loadingTabs, setLoadingTabs] = useState<Record<string, boolean>>({
         friends: false,
         requests: false,
@@ -79,7 +79,7 @@ export function FriendsPage() {
         blocked: false
     });
 
-    // 统计数据
+    // Statistics
     const [stats, setStats] = useState<FriendStats>({
         friendCount: 0,
         maxFriends: 50,
@@ -92,7 +92,7 @@ export function FriendsPage() {
         canReceiveCount: 0
     });
 
-    // 格式化上次登录时间
+    // Format last login time
     const formatLastLogin = (timestamp: number): string => {
         if (!timestamp) return t('[CharacterBloodTypeNone]');
         const now = timeManager.getServerNowMs();
@@ -113,7 +113,7 @@ export function FriendsPage() {
     const getPlayerNameText = (player: PlayerInfo) => player.playerName || player.npcNameKey || t('FRIENDS_UNKNOWN_PLAYER');
     const getRetryLaterText = () => t('FRIENDS_RETRY_LATER');
 
-    // 加载好友列表数据
+    // Load friend list data
     const loadFriendsData = useCallback(async () => {
         setLoadingTabs(prev => ({ ...prev, friends: true }));
         try {
@@ -149,7 +149,7 @@ export function FriendsPage() {
         }
     }, []);
 
-    // 加载待同意申请
+    // Load incoming requests awaiting approval
     const loadPendingRequests = useCallback(async () => {
         setLoadingTabs(prev => ({ ...prev, requests: true }));
         try {
@@ -166,7 +166,7 @@ export function FriendsPage() {
         }
     }, []);
 
-    // 加载已发出申请
+    // Load sent requests
     const loadSentRequests = useCallback(async () => {
         setLoadingTabs(prev => ({ ...prev, applying: true }));
         try {
@@ -190,7 +190,7 @@ export function FriendsPage() {
         }
     }, []);
 
-    // 加载屏蔽列表
+    // Load block list
     const loadBlockedPlayers = useCallback(async () => {
         setLoadingTabs(prev => ({ ...prev, blocked: true }));
         try {
@@ -211,7 +211,7 @@ export function FriendsPage() {
         }
     }, []);
 
-    // Tab切换时加载对应数据
+    // Load the matching data when switching tabs
     useEffect(() => {
         switch (activeTab) {
             case 'friends':
@@ -229,7 +229,7 @@ export function FriendsPage() {
         }
     }, [activeTab, loadFriendsData, loadPendingRequests, loadSentRequests, loadBlockedPlayers]);
 
-    // 搜索好友
+    // Search friends
     const handleSearch = async () => {
         if (!searchId.trim()) {
             toast({ title: t('[ClientErrorMessage300009]'), variant: 'destructive' });
@@ -260,18 +260,18 @@ export function FriendsPage() {
         }
     };
 
-    // 申请添加好友
+    // Send a friend request
     const handleApplyFriend = async (targetPlayerId: number) => {
         setActionLoading(targetPlayerId);
         try {
             await ortegaApi.friend.applyFriend({ targetPlayerId, isApply: true });
             toast({ title: t('FRIENDS_APPLY_SENT') });
-            // 如果是搜索结果，清空搜索
+            // If this was a search result, clear the search
             if (searchedPlayer?.playerId === targetPlayerId) {
                 setSearchedPlayer(null);
                 setSearchId('');
             }
-            // 刷新当前tab数据
+            // Refresh current tab data
             refreshCurrentTab();
         } catch (error) {
             console.error('Apply friend failed:', error);
@@ -281,7 +281,7 @@ export function FriendsPage() {
         }
     };
 
-    // 批量申请推荐好友
+    // Bulk-request recommended friends
     const handleBulkApply = async () => {
         if (recommendations.length === 0) return;
 
@@ -300,7 +300,7 @@ export function FriendsPage() {
         }
     };
 
-    // 回复好友申请
+    // Reply to a friend request
     const handleReplyFriend = async (targetPlayerId: number, isApproval: boolean) => {
         setActionLoading(`${isApproval ? 'approve' : 'reject'}-${targetPlayerId}`);
         try {
@@ -316,7 +316,7 @@ export function FriendsPage() {
         }
     };
 
-    // 批量回复好友申请
+    // Bulk-reply to friend requests
     const handleReplyAll = async (isApproval: boolean) => {
         if (pendingRequests.length === 0) return;
 
@@ -333,7 +333,7 @@ export function FriendsPage() {
         }
     };
 
-    // 删除好友
+    // Delete friend
     const handleRemoveFriend = async (targetPlayerId: number) => {
         setActionLoading(`remove-${targetPlayerId}`);
         try {
@@ -348,7 +348,7 @@ export function FriendsPage() {
         }
     };
 
-    // 取消所有申请
+    // Cancel all requests
     const handleCancelAllApply = async () => {
         if (sentRequests.length === 0) return;
 
@@ -365,7 +365,7 @@ export function FriendsPage() {
         }
     };
 
-    // 赠送友情点数
+    // Send friend points
     const handleSendFriendPoint = async (targetPlayerId: number) => {
         setActionLoading(`send-${targetPlayerId}`);
         try {
@@ -380,7 +380,7 @@ export function FriendsPage() {
         }
     };
 
-    // 批量赠送/领取友情点数
+    // Bulk send/claim friend points
     const handleBulkTransferPoints = async (isReceive: boolean) => {
         setActionLoading(isReceive ? 'bulk-receive' : 'bulk-send');
         try {
@@ -395,7 +395,7 @@ export function FriendsPage() {
         }
     };
 
-    // 领取单个好友的友情点数
+    // Claim friend points from a single friend
     const handleReceiveFriendPoint = async (sendPlayerId: number) => {
         setActionLoading(`receive-${sendPlayerId}`);
         try {
@@ -410,7 +410,7 @@ export function FriendsPage() {
         }
     };
 
-    // 屏蔽/解除屏蔽玩家
+    // Block/unblock player
     const handleUpdateBlock = async (targetPlayerId: number, isBlock: boolean) => {
         setActionLoading(`${isBlock ? 'block' : 'unblock'}-${targetPlayerId}`);
         try {
@@ -425,7 +425,7 @@ export function FriendsPage() {
         }
     };
 
-    // 玩家头像组件
+    // Player avatar component
     const PlayerAvatar = ({ player, size = 'md' }: { player: PlayerInfo; size?: 'sm' | 'md' | 'lg' }) => {
         const sizeClasses = {
             sm: 'w-14 h-14',
@@ -444,7 +444,7 @@ export function FriendsPage() {
                     alt={player.playerName || 'Player'}
                     className={`rounded-lg object-cover ${sizeClasses[size]}`}
                     onError={(e) => {
-                        // 图片加载失败时显示默认头像
+                        // Show the default avatar when the image fails to load
                         (e.target as HTMLImageElement).style.display = 'none';
                         const parent = (e.target as HTMLImageElement).parentElement;
                         if (parent) {
@@ -468,7 +468,7 @@ export function FriendsPage() {
         );
     };
 
-    // 通用玩家卡片组件
+    // Generic player card component
     interface FriendCardProps {
         player: PlayerInfo;
         topLeft?: React.ReactNode;
@@ -485,7 +485,7 @@ export function FriendsPage() {
                 setPlayerDialogOpen(true);
             }}
         >
-            {/* 顶部栏 */}
+            {/* Top bar */}
             <div className="flex items-center justify-between px-4 py-2 bg-muted/50 border-b">
                 <span className="text-xs text-muted-foreground truncate max-w-[60%]">
                     {topLeft || (getGuildNameText(player.guildName))}
@@ -495,12 +495,12 @@ export function FriendsPage() {
 
             <CardContent className="p-4">
                 <div className="flex items-start gap-4">
-                    {/* 左侧头像 */}
+                    {/* Left avatar */}
                     <div className="shrink-0">
                         <PlayerAvatar player={player} size="md" />
                     </div>
 
-                    {/* 中间信息 */}
+                    {/* Middle info */}
                     <div className="flex-1 min-w-0">
                         <div className="font-semibold text-base mb-2 truncate">
                             {getPlayerNameText(player)}
@@ -519,7 +519,7 @@ export function FriendsPage() {
                         </div>
                     </div>
 
-                    {/* 右侧操作按钮 */}
+                    {/* Right action buttons */}
                     {actions && (
                         <div
                             className="shrink-0 flex flex-col gap-2"
@@ -530,7 +530,7 @@ export function FriendsPage() {
                     )}
                 </div>
 
-                {/* 底部个性签名 */}
+                {/* Bottom profile comment */}
                 {player.comment && (
                     <div className="mt-3 pt-3 border-t text-xs text-muted-foreground truncate">
                         {player.comment}
@@ -540,10 +540,10 @@ export function FriendsPage() {
         </Card>
     );
 
-    // 当前tab的加载状态
+    // Loading state of the current tab
     const isTabLoading = loadingTabs[activeTab] ?? false;
 
-    // 刷新当前tab数据
+    // Refresh current tab data
     const refreshCurrentTab = () => {
         switch (activeTab) {
             case 'friends':
@@ -568,7 +568,7 @@ export function FriendsPage() {
                 onOpenChange={setPlayerDialogOpen}
                 player={playerDialogTarget}
             />
-            {/* 统计卡片 */}
+            {/* Stats cards */}
             <div className="grid gap-6 md:grid-cols-3">
                 <Card>
                     <CardHeader>
@@ -664,7 +664,7 @@ export function FriendsPage() {
                     </TabsTrigger>
                 </TabsList>
 
-                {/* 好友列表 */}
+                {/* Friend list */}
                 <TabsContent value="friends" className="space-y-4">
                     <div className="flex items-center justify-between">
                         <div className="text-sm text-muted-foreground">
@@ -716,7 +716,7 @@ export function FriendsPage() {
                                     topRight={formatLastLogin(friend.lastLoginTime)}
                                     actions={
                                         <>
-                                            {/* 赠送/领取 合一按钮 */}
+                                            {/* Combined send/claim button */}
                                             {friend.giftReceived ? (
                                                 <Button
                                                     size="icon"
@@ -749,7 +749,7 @@ export function FriendsPage() {
                                                     <Check className="h-5 w-5 text-green-600" />
                                                 </div>
                                             )}
-                                            {/* 删除按钮 */}
+                                            {/* Delete button */}
                                             <Button
                                                 size="icon"
                                                 variant="ghost"
@@ -785,7 +785,7 @@ export function FriendsPage() {
                     )}
                 </TabsContent>
 
-                {/* 待同意列表 */}
+                {/* Awaiting-approval list */}
                 <TabsContent value="requests" className="space-y-4">
                     {loadingTabs.requests ? (
                         <div className="flex items-center justify-center py-20">
@@ -880,7 +880,7 @@ export function FriendsPage() {
                     )}
                 </TabsContent>
 
-                {/* 申请中列表 */}
+                {/* Pending sent requests list */}
                 <TabsContent value="applying" className="space-y-4">
                     {loadingTabs.applying ? (
                         <div className="flex items-center justify-center py-20">
@@ -929,7 +929,7 @@ export function FriendsPage() {
                     )}
                 </TabsContent>
 
-                {/* 添加好友 */}
+                {/* Add friend */}
                 <TabsContent value="search" className="space-y-6">
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between">
@@ -1034,7 +1034,7 @@ export function FriendsPage() {
                     </Card>
                 </TabsContent>
 
-                {/* 屏蔽列表 */}
+                {/* Block list */}
                 <TabsContent value="blocked" className="space-y-4">
                     <div className="flex items-center justify-between">
                         <div className="text-sm text-muted-foreground">

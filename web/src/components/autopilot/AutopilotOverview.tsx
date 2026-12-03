@@ -53,7 +53,7 @@ function MetricChart({ snapshots }: { snapshots: ProgressSnapshot[] }) {
     const { t } = useTranslation();
     const [metric, setMetric] = useState<Metric>('link');
     const m = METRICS.find((x) => x.key === metric)!;
-    // 旧快照没有战力 (记成 0), 画战力时跳过
+    // Old snapshots have no combat power (recorded as 0); skip it when drawing the power curve
     const points = snapshots.filter((s) => metric !== 'power' || s.power > 0).slice(-72);
     const W = 600, H = 180, P = 8;
     const values = points.map(m.value);
@@ -94,7 +94,7 @@ function MetricChart({ snapshots }: { snapshots: ProgressSnapshot[] }) {
 }
 
 /**
- * Home 页面顶部: autopilot 状态, 24h 变化, 主队, 曲线, 最近成长记录
+ * Top of the Home page: autopilot status, 24h changes, main party, charts, latest growth records
  */
 export function AutopilotOverview() {
     const { t } = useTranslation();
@@ -112,7 +112,7 @@ export function AutopilotOverview() {
             setSnapshots(s);
             setEvents(e);
         } catch {
-            setOverview(null); // 没登录时不显示
+            setOverview(null); // Hide when not logged in
         }
     }, [userId]);
 

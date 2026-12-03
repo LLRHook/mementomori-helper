@@ -9,8 +9,8 @@ export interface LocalizationManifest {
 
 export const localizationApi = {
     /**
-     * 获取指定语言的本地化资源
-     * @param lang 语言代码，如 'zhCN', 'jaJP', 'enUS'（默认 enUS）
+     * Get the localization resources for a given language
+     * @param lang Language code, e.g. 'zhCN', 'jaJP', 'enUS' (default enUS)
      */
     getResources: async (lang: string = 'enUS'): Promise<Record<string, string>> => {
         const response = await axiosInstance.get<Record<string, string>>(`/api/localization/resources`, {
@@ -20,8 +20,8 @@ export const localizationApi = {
     },
 
     /**
-     * 获取指定语言资源的 manifest (包含 hash 用于版本检查)
-     * @param lang 语言代码
+     * Get the manifest of a given language's resources (includes a hash for version checks)
+     * @param lang Language code
      */
     getManifest: async (lang: string = 'enUS'): Promise<LocalizationManifest> => {
         const response = await axiosInstance.get<LocalizationManifest>(`/api/localization/manifest`, {

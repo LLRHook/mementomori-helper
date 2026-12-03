@@ -8,7 +8,7 @@ using MementoMori.Ortega.Share.Extensions;
 namespace MementoMori.Api.Handlers;
 
 /// <summary>
-/// 自动更换圣装目标处理器
+/// Auto change relic target handler
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
@@ -25,7 +25,7 @@ public partial class GachaRelicChangeHandler : IGameActionHandler
         var userId = context.AccountInfo.UserId;
         var nm = context.NetworkManager;
 
-        // 获取配置
+        // Get the config
         using var scope = _serviceProvider.CreateScope();
         var settingService = scope.ServiceProvider.GetRequiredService<PlayerSettingService>();
         var gachaConfig = await settingService.GetGachaSettingsAsync(userId);
@@ -39,17 +39,17 @@ public partial class GachaRelicChangeHandler : IGameActionHandler
 
         _logger.LogInformation("Checking gacha relic target for user {UserId}, target: {Target}", userId, targetRelicType);
 
-        // 1. 获取卡池列表 (使用 false 表示不使用 Auth API)
+        // 1. Get the banner list (false means do not use the Auth API)
         var listResp = await nm.SendRequest<GetListRequest, GetListResponse>(new GetListRequest());
         
-        // 2. 检查是否可以免费更换
+        // 2. Check whether a free change is possible
         if (!listResp.IsFreeChangeRelicGacha)
         {
             _logger.LogDebug("User {UserId} cannot change relic gacha for free right now.", userId);
             return;
         }
 
-        // 3. 找到目标卡池 (HolyAngel)
+        // 3. Find the target banner (HolyAngel)
         var gachaCaseInfo = listResp.GachaCaseInfoList?.FirstOrDefault(d => d.GachaGroupType == GachaGroupType.HolyAngel);
         if (gachaCaseInfo == null)
         {
@@ -57,14 +57,14 @@ public partial class GachaRelicChangeHandler : IGameActionHandler
             return;
         }
 
-        // 4. 检查是否需要更换
+        // 4. Check whether a change is needed
         if (gachaCaseInfo.GachaRelicType == targetRelicType)
         {
             _logger.LogDebug("User {UserId} already has the target relic type {Target} set.", userId, targetRelicType);
             return;
         }
 
-        // 5. 检查保底进度 (保护玩家保底)
+        // 5. Check the pity progress (protect the player's pity)
         if (gachaCaseInfo.GachaBonusDrawCount > 0)
         {
             _logger.LogInformation("User {UserId} has gacha bonus progress ({Count}/10), skipping auto-change to preserve progress.", 
@@ -73,7 +73,7 @@ public partial class GachaRelicChangeHandler : IGameActionHandler
             return;
         }
 
-        // 6. 执行更换
+        // 6. Perform the change
         try
         {
             await nm.SendRequest<ChangeGachaRelicRequest, ChangeGachaRelicResponse>(

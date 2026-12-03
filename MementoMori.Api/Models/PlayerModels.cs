@@ -3,7 +3,7 @@ using TypeGen.Core.TypeAnnotations;
 namespace MementoMori.Api.Models;
 
 /// <summary>
-/// 玩家世界信息
+/// Player world info
 /// </summary>
 [ExportTsClass]
 public class PlayerWorldDto
@@ -15,7 +15,7 @@ public class PlayerWorldDto
 }
 
 /// <summary>
-/// 玩家信息
+/// Player info
 /// </summary>
 [ExportTsClass]
 public class PlayerInfoDto

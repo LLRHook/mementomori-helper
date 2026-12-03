@@ -1,5 +1,5 @@
 /**
- * 将 PascalCase 字符串转换为 camelCase
+ * Convert a PascalCase string to camelCase
  * @example
  * pascalToCamelCase('BattleEndInfo') // => 'battleEndInfo'
  * pascalToCamelCase('HP') // => 'hp'
@@ -7,13 +7,13 @@
  */
 export function pascalToCamelCase(str: string): string {
     if (!str) return str;
-    // 首字母小写
+    // Lowercase the first letter
     return str.charAt(0).toLowerCase() + str.slice(1);
 }
 
 /**
- * 递归转换对象的所有 key 从 PascalCase 到 camelCase
- * 支持嵌套对象和数组
+ * Recursively convert all keys of an object from PascalCase to camelCase
+ * Supports nested objects and arrays
  * 
  * @example
  * const result = convertKeysToCamelCase({
@@ -23,22 +23,22 @@ export function pascalToCamelCase(str: string): string {
  * // => { battleEndInfo: { isWin: true }, playerList: [{ playerId: 1 }] }
  */
 export function convertKeysToCamelCase<T>(obj: unknown): T {
-    // 处理 null 和 undefined
+    // Handle null and undefined
     if (obj === null || obj === undefined) {
         return obj as T;
     }
 
-    // 处理数组
+    // Handle arrays
     if (Array.isArray(obj)) {
         return obj.map(item => convertKeysToCamelCase(item)) as T;
     }
 
-    // 处理原始类型
+    // Handle primitive types
     if (typeof obj !== 'object') {
         return obj as T;
     }
 
-    // 处理对象
+    // Handle objects
     const result: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(obj)) {
         const camelKey = pascalToCamelCase(key);

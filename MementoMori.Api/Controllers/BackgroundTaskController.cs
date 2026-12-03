@@ -5,8 +5,8 @@ using MementoMori.Api.Services;
 namespace MementoMori.Api.Controllers;
 
 /// <summary>
-/// 后台任务控制器
-/// 管理用户的长时间运行任务（自动刷主线、自动爬塔等）
+/// Background task controller
+/// Manages the user's long-running tasks (auto main-quest farming, auto tower climbing, etc.)
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
@@ -16,7 +16,7 @@ public partial class BackgroundTaskController : ControllerBase
     private readonly BackgroundTaskManager _taskManager;
 
     /// <summary>
-    /// 启动自动刷主线任务
+    /// Start the auto main-quest farming task
     /// </summary>
     [HttpPost("{userId}/auto-boss/start")]
     public async Task<ActionResult> StartAutoBoss(long userId, [FromBody] StartAutoBossRequest? request = null)
@@ -32,7 +32,7 @@ public partial class BackgroundTaskController : ControllerBase
     }
 
     /// <summary>
-    /// 停止自动刷主线任务
+    /// Stop the auto main-quest farming task
     /// </summary>
     [HttpPost("{userId}/auto-boss/stop")]
     public ActionResult StopAutoBoss(long userId)
@@ -48,7 +48,7 @@ public partial class BackgroundTaskController : ControllerBase
     }
 
     /// <summary>
-    /// 启动自动爬塔任务
+    /// Start the auto tower-climbing task
     /// </summary>
     [HttpPost("{userId}/auto-tower/start")]
     public async Task<ActionResult> StartAutoTower(long userId, [FromBody] StartAutoTowerRequest? request = null)
@@ -65,7 +65,7 @@ public partial class BackgroundTaskController : ControllerBase
     }
 
     /// <summary>
-    /// 停止自动爬塔任务
+    /// Stop the auto tower-climbing task
     /// </summary>
     [HttpPost("{userId}/auto-tower/stop")]
     public ActionResult StopAutoTower(long userId)
@@ -81,7 +81,7 @@ public partial class BackgroundTaskController : ControllerBase
     }
 
     /// <summary>
-    /// 获取后台任务状态
+    /// Get the background task status
     /// </summary>
     [HttpGet("{userId}/status")]
     public ActionResult<BackgroundTaskStatus> GetStatus(long userId)

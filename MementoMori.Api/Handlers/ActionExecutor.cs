@@ -5,7 +5,7 @@ using MementoMori.Api.Services;
 namespace MementoMori.Api.Handlers;
 
 /// <summary>
-/// 动作执行协调器
+/// Action execution coordinator
 /// </summary>
 [RegisterSingleton]
 [AutoConstructor]
@@ -16,7 +16,7 @@ public partial class ActionExecutor
     private readonly IServiceProvider _serviceProvider;
 
     /// <summary>
-    /// 按顺序执行一系列动作
+    /// Execute a series of actions in order
     /// </summary>
     public async Task ExecuteActionsAsync(AccountContext context, IEnumerable<IGameActionHandler> handlers)
     {
@@ -27,14 +27,14 @@ public partial class ActionExecutor
         {
             if (!context.AccountInfo.IsLoggedIn)
             {
-                // 没人在别处登录 (只是 NoSession, 比如游戏服务器出错把会话弄没了): 马上重新登录一次, 接着跑
+                // Nobody logged in elsewhere (just NoSession, e.g. a game server error dropped the session): log in again right away and carry on
                 if (!relogged && context.NetworkManager.LastSessionError == ErrorCode.CommonNoSession && await ReloginAsync(context))
                 {
                     relogged = true;
                 }
                 else
                 {
-                    // 有人在别处登录 (玩家在玩) 就别抢, 下次任务会重新登录
+                    // Someone logged in elsewhere (the player is playing): do not take over, the next job will log in again
                     await _jobLogger.LogAsync(userId, "Session lost (logged in on another device?), stopping this run. Next run logs back in.", "Warning");
                     break;
                 }
@@ -43,11 +43,11 @@ public partial class ActionExecutor
             try
             {
                 _logger.LogInformation("Starting action {ActionName} for user {UserId}", handler.ActionName, userId);
-                // await _jobLogger.LogAsync(userId, $"开始执行: {handler.ActionName}");
+                // await _jobLogger.LogAsync(userId, $"Starting: {handler.ActionName}");
                 
                 await handler.ExecuteAsync(context);
                 
-                // 动作之间的微小延迟，模拟真实操作节奏
+                // A small delay between actions, to mimic a realistic pace of play
                 await Task.Delay(TimeSpan.FromSeconds(2));
             }
             catch (Exception ex)

@@ -5,7 +5,7 @@ import { ActiveSkillMB } from '@/api/generated/activeSkillMB';
 import { PassiveSkillMB } from '@/api/generated/passiveSkillMB';
 
 /**
- * 获取主动技能名称
+ * Get the active skill name
  */
 export function useActiveSkillName(skillId: number | undefined) {
     const { t } = useTranslation();
@@ -36,7 +36,7 @@ export function useActiveSkillName(skillId: number | undefined) {
 }
 
 /**
- * 获取被动技能名称
+ * Get the passive skill name
  */
 export function usePassiveSkillName(skillId: number | undefined) {
     const { t } = useTranslation();
@@ -67,9 +67,9 @@ export function usePassiveSkillName(skillId: number | undefined) {
 }
 
 /**
- * 获取技能名称（主动或被动）
- * @param skillId 技能ID
- * @param isPassive 是否为被动技能
+ * Get the skill name (active or passive)
+ * @param skillId Skill ID
+ * @param isPassive Whether it is a passive skill
  */
 export function useSkillName(skillId: number | undefined, isPassive: boolean = false) {
     const activeResult = useActiveSkillName(!isPassive ? skillId : undefined);

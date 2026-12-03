@@ -15,14 +15,14 @@ namespace MementoMori.Api.Services
         private readonly ILogger<LocalizationService> _logger;
 
         /// <summary>
-        /// 缓存项: 源文件的修改时间 + 合并后的词典 + manifest。
+        /// Cache entry: source file modification time + merged dictionary + manifest.
         /// </summary>
         private sealed record Entry(long Stamp, IReadOnlyDictionary<string, string> Resources, LocalizationManifest Manifest);
 
         /// <summary>
-        /// 每个语言缓存一份。Master 数据由 MasterDataService 每小时覆盖一次,
-        /// 所以把源文件的修改时间当版本号: 文件一变就重新读, 进程重启也会重新读。
-        /// 最多 14 种语言 x ~30k 条, 内存上限是固定的。
+        /// One copy is cached per language. Master data is overwritten by MasterDataService once an hour,
+        /// so the source file's modification time is used as the version number: re-read as soon as the file changes, and also re-read after a process restart.
+        /// At most 14 languages x ~30k entries, so the memory ceiling is fixed.
         /// </summary>
         private static readonly ConcurrentDictionary<LanguageType, Entry> Cache = new();
 
@@ -39,8 +39,8 @@ namespace MementoMori.Api.Services
         }
 
         /// <summary>
-        /// Master 数据更新后由 MasterDataService 调用。即使文件时间戳没变 (例如同一秒内替换),
-        /// 下一次请求也会重新读一遍。
+        /// Master data: called by MasterDataService after an update. Even if the file timestamp did not change (e.g. replaced within the same second),
+        /// the next request will still re-read it.
         /// </summary>
         public static void Invalidate()
         {
@@ -58,7 +58,7 @@ namespace MementoMori.Api.Services
 
                 var entry = Build(lang, stamp);
 
-                // 读失败 (文件正在被覆盖, 或语言包不存在) 时不缓存, 下次请求再试
+                // Do not cache when the read fails (the file is being overwritten, or the language pack does not exist); retry on the next request
                 if (entry.Resources.Count > 0) Cache[lang] = entry;
 
                 return entry;
@@ -66,8 +66,8 @@ namespace MementoMori.Api.Services
         }
 
         /// <summary>
-        /// 语言自己的文件 + 英文文件 (合并兜底用) 里最新的修改时间。
-        /// 文件不存在时返回 0, 这样恢复文件后会自动重读。
+        /// The latest modification time among the language's own file + the English file (used as the merge fallback).
+        /// Returns 0 when the file does not exist, so it is re-read automatically once the file is restored.
         /// </summary>
         private static long GetStamp(LanguageType lang)
         {
@@ -93,7 +93,7 @@ namespace MementoMori.Api.Services
         {
             var resources = ReadAllOrNull(lang) ?? new Dictionary<string, string>();
 
-            // 部分语言的游戏文本有空条目或整段缺失, 用英文补上, 否则前端显示空白
+            // Some languages' game text has empty entries or whole missing sections; fill them in with English, otherwise the frontend shows blanks
             if (lang != LanguageType.enUS)
             {
                 var english = ReadAllOrNull(LanguageType.enUS);

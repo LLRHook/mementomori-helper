@@ -5,7 +5,7 @@ using MementoMori.Api.Infrastructure;
 namespace MementoMori.Api.Jobs;
 
 /// <summary>
-/// 自动时空洞窟任务
+/// Auto Local Raid job
 /// </summary>
 public class AutoLocalRaidJob : AccountJobBase
 {

@@ -9,8 +9,8 @@ import { buildCron, DAYS, parseCron, type Mode, type Parsed } from '@/lib/cron';
 const hhmm = (h: number, m: number) => `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 
 /**
- * 给普通人用的定时选择: 每小时第几分 / 每天几点 (可多个) / 每周哪天几点 / 自定义 cron
- * 时间是服务器时间 (和顶部的 Server Time 一样)
+ * Scheduler for regular users: minute of every hour / hour(s) of the day (multiple allowed) / day and time of the week / custom cron
+ * Times are server time (same as Server Time at the top)
  */
 export function CronPicker({ value, onChange, defaultValue }: { value: string; onChange: (cron: string) => void; defaultValue?: string }) {
     const { t } = useTranslation();
@@ -19,7 +19,7 @@ export function CronPicker({ value, onChange, defaultValue }: { value: string; o
 
     const setMode = (mode: Mode) => {
         if (mode === 'custom') return onChange(value);
-        // 从每小时/自定义切到每天/每周时给个合理的默认时间 (04:xx, 刷新后)
+        // When switching from hourly/custom to daily/weekly, give a sensible default time (04:xx, after the refresh)
         const hours = parsed.mode === 'hourly' || parsed.mode === 'custom' ? [4] : parsed.hours;
         onChange(buildCron({ ...parsed, mode, hours: mode === 'weekly' ? hours.slice(0, 1) : hours }));
     };
@@ -29,7 +29,7 @@ export function CronPicker({ value, onChange, defaultValue }: { value: string; o
         if (Number.isNaN(h) || Number.isNaN(m)) return;
         const hours = [...parsed.hours];
         hours[i] = h;
-        set({ hours, minute: m }); // 同一条 cron 只能有一个 "分", 所有时间共用
+        set({ hours, minute: m }); // One cron can only have one "minute", shared by all times
     };
 
     return (

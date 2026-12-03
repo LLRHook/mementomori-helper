@@ -5,7 +5,7 @@ using MementoMori.Api.Infrastructure;
 namespace MementoMori.Api.Jobs;
 
 /// <summary>
-/// 自动购买商店物品任务
+/// Auto-buy shop items job
 /// </summary>
 public class AutoBuyShopItemJob : AccountJobBase
 {

@@ -1,6 +1,6 @@
 /**
- * 时间管理器 - 处理服务器时间与本地时间的差异
- * 每个账户（userId）持有独立的实例
+ * Time manager - handles the difference between server time and local time
+ * Each account (userId) holds its own instance
  */
 export class TimeManager {
     private diffFromUtcMs: number = 0;
@@ -8,8 +8,8 @@ export class TimeManager {
     constructor() { }
 
     /**
-     * 设置时间偏移量
-     * @param diffFromUtc 格式如 "+09:00:00" 或 "-05:00:00"
+     * Set the time offset
+     * @param diffFromUtc Format such as "+09:00:00" or "-05:00:00"
      */
     public setDiffFromUtc(diffFromUtc: string) {
         if (!diffFromUtc) {
@@ -32,23 +32,23 @@ export class TimeManager {
     }
 
     /**
-     * 获取当前服务器毫秒时间戳
+     * Get the current server timestamp in milliseconds
      */
     public getServerNowMs(): number {
-        // 本地 UTC 时间 + 偏移量
+        // Local UTC time + offset
         const utcNow = Date.now() + (new Date().getTimezoneOffset() * 60 * 1000);
         return utcNow + this.diffFromUtcMs;
     }
 
     /**
-     * 获取当前服务器秒时间戳
+     * Get the current server timestamp in seconds
      */
     public getServerNowSeconds(): number {
         return Math.floor(this.getServerNowMs() / 1000);
     }
 
     /**
-     * 计算两个时间戳之间的间隔，并格式化为 hh:mm:ss
+     * Compute the interval between two timestamps and format it as hh:mm:ss
      */
     public formatTimeSpan(ms: number): string {
         if (ms <= 0) return "00:00:00";
@@ -64,12 +64,12 @@ export class TimeManager {
     }
 }
 
-/** 按 userId 缓存的实例注册表 */
+/** Registry of instances cached by userId */
 const registry = new Map<number, TimeManager>();
 
 /**
- * 获取指定账户的 TimeManager 实例
- * @param userId 账户 ID（number）
+ * Get the TimeManager instance for the given account
+ * @param userId Account ID (number)
  */
 export function getTimeManager(userId: number): TimeManager {
     if (!registry.has(userId)) {
@@ -79,7 +79,7 @@ export function getTimeManager(userId: number): TimeManager {
 }
 
 /**
- * 清除指定账户的 TimeManager 实例（账户登出时调用）
+ * Clear the TimeManager instance for the given account (called on account logout)
  */
 export function removeTimeManager(userId: number): void {
     registry.delete(userId);

@@ -5,7 +5,7 @@ using MementoMori.Api.Infrastructure;
 namespace MementoMori.Api.Jobs;
 
 /// <summary>
-/// 自动传奇竞技场对战任务
+/// Auto Legend League battle job
 /// </summary>
 public class LegendLeagueJob : AccountJobBase
 {

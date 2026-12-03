@@ -63,20 +63,20 @@ export function LocalRaidLobbyDialog({
     const [battleSimResult, setBattleSimResult] = useState<BattleSimulationResult | null>(null);
     const [showBattleResult, setShowBattleResult] = useState(false);
     const initializedRef = useRef(false);
-    // 标记房间操作（解散/离开）已由主动按钮路径处理，防止 handleWaitingRoomOpenChange 重复调用
+    // Marks that the room action (disband/leave) was already handled by an explicit button path, preventing handleWaitingRoomOpenChange from repeating it
     const roomActionDoneRef = useRef(false);
 
-    // 初始化 SignalR 连接
+    // Initialize SignalR connection
     const initConnection = useCallback(async () => {
         if (!open || initializedRef.current) return;
 
         initializedRef.current = true;
         setConnecting(true);
         try {
-            // 设置回调
+            // Set callbacks
             localRaidSignalRService.setCallbacks({
                 onRoomListReceived: (roomList: LocalRaidPartyInfo[]) => {
-                    // 过滤掉空房间（roomId 为空的对象）
+                    // Filter out empty rooms (objects with an empty roomId)
                     const validRooms = Array.isArray(roomList)
                         ? roomList.filter(room => room && room.roomId)
                         : [];
@@ -132,13 +132,13 @@ export function LocalRaidLobbyDialog({
                 },
             });
 
-            // 连接 SignalR（后端会自动创建 MagicOnion 会话）
+            // Connect SignalR (the backend automatically creates a MagicOnion session)
             await localRaidSignalRService.start();
 
-            // 获取当前状态
+            // Get the current state
             const state: LocalRaidSessionState = await localRaidSignalRService.getCurrentState();
 
-            // 如果已在房间中，显示等待界面
+            // If already in a room, show the waiting screen
             if (state.isInRoom && state.currentRoom) {
                 setCurrentRoom(state.currentRoom);
                 setShowWaitingRoom(true);
@@ -156,7 +156,7 @@ export function LocalRaidLobbyDialog({
         }
     }, [open, toast, t]);
 
-    // 刷新房间列表
+    // Refresh the room list
     const refreshRooms = useCallback(async () => {
         if (!quest) return;
         setLoading(true);
@@ -168,7 +168,7 @@ export function LocalRaidLobbyDialog({
         }
     }, [quest]);
 
-    // 随机加入
+    // Join randomly
     const joinRandomRoom = async () => {
         if (!quest) return;
         setLoading(true);
@@ -180,7 +180,7 @@ export function LocalRaidLobbyDialog({
         }
     };
 
-    // 加入指定房间
+    // Join a specific room
     const joinSpecificRoom = async () => {
         if (!joinRoomId.trim()) {
             toast({
@@ -201,12 +201,12 @@ export function LocalRaidLobbyDialog({
         }
     };
 
-    // 监听打开事件
+    // Listen for the open event
     useEffect(() => {
         if (open) {
             initConnection();
         } else {
-            // 关闭时断开连接
+            // Disconnect on close
             localRaidSignalRService.leaveSession();
             localRaidSignalRService.stop();
             setRooms([]);
@@ -218,14 +218,14 @@ export function LocalRaidLobbyDialog({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [open]);
 
-    // 连接成功后刷新房间列表
+    // Refresh the room list after connecting
     useEffect(() => {
         if (open && quest && !connecting && !showWaitingRoom) {
             refreshRooms();
         }
     }, [open, quest, connecting, showWaitingRoom, refreshRooms]);
 
-    // 处理加入房间
+    // Handle joining a room
     const handleJoinRoom = async (room: LocalRaidPartyInfo) => {
         setLoading(true);
         try {
@@ -239,7 +239,7 @@ export function LocalRaidLobbyDialog({
         }
     };
 
-    // 处理创建房间
+    // Handle creating a room
     const handleCreateRoom = async (params: CreateRoomParams) => {
         setLoading(true);
         try {
@@ -251,15 +251,15 @@ export function LocalRaidLobbyDialog({
         }
     };
 
-    // 处理等待房间开关
-    // 注意：此函数是关闭等待房间弹窗的「兜底」处理（如点击弹窗外部关闭）。
-    // 当用户通过按钮主动解散/离开时，onDisband/onLeave 路径会设置 roomActionDoneRef = true，
-    // 这里检测到后跳过重复的 SignalR 调用，避免对已解散的房间发送第二次解散请求。
+    // Handle toggling the waiting room
+    // Note: this function is the "fallback" handler for closing the waiting-room dialog (e.g. clicking outside the dialog).
+    // When the user disbands/leaves via a button, the onDisband/onLeave path sets roomActionDoneRef = true,
+    // and this function skips the duplicate SignalR call once it sees that, avoiding a second disband request to an already-disbanded room.
     const handleWaitingRoomOpenChange = (isOpen: boolean) => {
         setShowWaitingRoom(isOpen);
         if (!isOpen) {
             if (currentRoom && !roomActionDoneRef.current) {
-                // 兜底路径（如点击弹窗外部）：主动执行离开/解散
+                // Fallback path (e.g. clicking outside the dialog): actively leave/disband
                 const isLeader = currentRoom.leaderPlayerId === myPlayerId;
                 if (isLeader) {
                     localRaidSignalRService.disbandRoom();
@@ -267,18 +267,18 @@ export function LocalRaidLobbyDialog({
                     localRaidSignalRService.leaveRoom();
                 }
             }
-            // 无论哪条路径，关闭后重置状态
+            // Whichever path was taken, reset state after closing
             roomActionDoneRef.current = false;
             setCurrentRoom(null);
         }
     };
 
-    // 处理准备
+    // Handle ready
     const handleReady = async (isReady: boolean) => {
         await localRaidSignalRService.setReady(isReady);
     };
 
-    // 处理更新房间条件
+    // Handle updating room conditions
     const handleUpdateCondition = async (params: CreateRoomParams) => {
         await localRaidSignalRService.updateRoomCondition(params);
     };
@@ -308,7 +308,7 @@ export function LocalRaidLobbyDialog({
                         </div>
                     ) : (
                         <div className="flex-1 overflow-hidden flex flex-col space-y-4">
-                            {/* 操作栏 */}
+                            {/* Action bar */}
                             <div className="flex items-center gap-2">
                                 <Button
                                     variant="outline"
@@ -338,7 +338,7 @@ export function LocalRaidLobbyDialog({
                                 </Button>
                             </div>
 
-                            {/* 房间ID加入 */}
+                            {/* Join by room ID */}
                             <div className="flex items-center gap-2">
                                 <Input
                                     placeholder={t('LOCAL_RAID_ENTER_ROOM_ID_PLACEHOLDER')}
@@ -362,13 +362,13 @@ export function LocalRaidLobbyDialog({
                                 </Button>
                             </div>
 
-                            {/* 我的战力 */}
+                            {/* My combat power */}
                             <div className="flex items-center gap-2 text-sm text-muted-foreground">
                                 <Trophy className="h-4 w-4" />
                                 <span>{t('LOCAL_RAID_MY_POWER', [myBattlePower.toLocaleString()])}</span>
                             </div>
 
-                            {/* 房间列表 */}
+                            {/* Room list */}
                             <Tabs defaultValue="all" className="flex-1 overflow-hidden flex flex-col">
                                 <TabsList className="grid w-full grid-cols-2">
                                     <TabsTrigger value="all">{t('LOCAL_RAID_ALL_ROOMS', [String(rooms.length)])}</TabsTrigger>
@@ -406,7 +406,7 @@ export function LocalRaidLobbyDialog({
                 </DialogContent>
             </Dialog>
 
-            {/* 创建房间弹窗 */}
+            {/* Create room dialog */}
             <CreateRoomDialog
                 open={showCreateRoom}
                 onOpenChange={setShowCreateRoom}
@@ -415,7 +415,7 @@ export function LocalRaidLobbyDialog({
                 onCreate={handleCreateRoom}
             />
 
-            {/* 等待房间弹窗 */}
+            {/* Waiting room dialog */}
             <RoomWaitingDialog
                 open={showWaitingRoom}
                 onOpenChange={handleWaitingRoomOpenChange}
@@ -424,7 +424,7 @@ export function LocalRaidLobbyDialog({
                 onReady={handleReady}
                 onStartBattle={() => localRaidSignalRService.startBattle()}
                 onDisband={async () => {
-                    // 标记此次操作已由按钮路径处理，防止 handleWaitingRoomOpenChange 重复调用
+                    // Marks this action as handled by the button path, preventing handleWaitingRoomOpenChange from repeating it
                     roomActionDoneRef.current = true;
                     await localRaidSignalRService.disbandRoom();
                     setShowWaitingRoom(false);
@@ -432,7 +432,7 @@ export function LocalRaidLobbyDialog({
                 }}
                 onUpdateCondition={handleUpdateCondition}
             />
-            {/* 战斗结果弹窗 */}
+            {/* Battle result dialog */}
             <BattleLogModal
                 isOpen={showBattleResult}
                 onClose={() => {

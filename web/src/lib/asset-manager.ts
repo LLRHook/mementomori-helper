@@ -1,18 +1,18 @@
 /**
- * 游戏资源管理器 - 统一管理图标、图片等资源的URL生成
+ * Game asset manager - centralizes URL generation for icons, images and other assets
  *
- * 图标格式说明:
- * - _l: 1024*1024 (大图标)
- * - _m: 256*256 (中等图标)
- * - _s: 128*128 (小图标)
- * - _w: 256*152 (宽屏图标)
+ * Icon format notes:
+ * - _l: 1024*1024 (large icon)
+ * - _m: 256*256 (medium icon)
+ * - _s: 128*128 (small icon)
+ * - _w: 256*152 (wide icon)
  */
 
 import { CharacterRarityFlags } from '@/api/generated/characterRarityFlags';
 import { BASE_URL, BASE_URL_LOCAL } from '@/lib/asset-constants';
 import OrtegaAtlasManager from '@/lib/atlas-manager';
 
-/** 特殊头像解码掩码 (63个1，去掉最高位符号位) */
+/** Special avatar decode mask (63 ones, dropping the top sign bit) */
 const SPECIAL_ICON_MASK = 0x7FFFFFFFFFFFFFFFn;
 
 export type IconSize = 'l' | 'm' | 's' | 'w';
@@ -23,7 +23,7 @@ export interface IconOptions {
 }
 
 /**
- * 角色图标管理
+ * Character icon management
  */
 export class CharacterIconManager {
     static readonly NEED_FRAME_DECORATION_FLAGS =
@@ -33,20 +33,20 @@ export class CharacterIconManager {
         CharacterRarityFlags.URPlus;
 
     /**
-     * 解码特殊头像ID
-     * 大负数格式: 使用掩码 0x7FFFFFFFFFFFFFFF 解码出特殊头像ID
-     * @param mainCharacterIconId MainCharacterIconId (可能是普通角色ID或特殊头像编码，字符串类型保留完整精度)
-     * @returns 解码后的图标信息
+     * Decode a special avatar ID
+     * Large negative format: decode the special avatar ID using mask 0x7FFFFFFFFFFFFFFF
+     * @param mainCharacterIconId MainCharacterIconId (may be a regular character ID or a special avatar code; string type preserves full precision)
+     * @returns The decoded icon info
      */
     static decodeIconId(mainCharacterIconId: string | number): {
         isSpecialIcon: boolean;
         characterId: number;
         specialIconId?: number;
     } {
-        // 转换为 BigInt 处理
+        // Convert to BigInt for processing
         const iconIdBigInt = BigInt(mainCharacterIconId);
 
-        // 正数直接作为角色ID使用
+        // A positive number is used directly as the character ID
         if (iconIdBigInt > 0) {
             return {
                 isSpecialIcon: false,
@@ -54,22 +54,22 @@ export class CharacterIconManager {
             };
         }
 
-        // 处理大负数 (特殊头像编码)
-        // 使用掩码 0x7FFFFFFFFFFFFFFF 解码出特殊头像ID
+        // Handle large negative numbers (special avatar codes)
+        // Decode the special avatar ID using mask 0x7FFFFFFFFFFFFFFF
         const specialId = Number(iconIdBigInt & SPECIAL_ICON_MASK);
 
         return {
             isSpecialIcon: true,
-            characterId: specialId, // 临时使用，需要查询 SpecialIconItemMB 获取实际角色ID
+            characterId: specialId, // temporary; look up SpecialIconItemMB for the actual character ID
             specialIconId: specialId
         };
     }
 
     /**
-     * 获取角色图标URL
-     * @param characterId 角色ID (数字)
-     * @param options 图标选项
-     * @returns 完整的图标URL
+     * Get the character icon URL
+     * @param characterId Character ID (number)
+     * @param options Icon options
+     * @returns The full icon URL
      */
     static getUrl(characterId: number, options: IconOptions = {}): string {
         const { size = 'm' } = options;
@@ -78,10 +78,10 @@ export class CharacterIconManager {
     }
 
     /**
-     * 获取特殊头像图标URL
-     * 格式: CHR_{characterId}_00_em_001.png (后缀固定为001)
-     * @param characterId 基础角色ID (来自 SpecialIconItemMB.characterId)
-     * @returns 完整的图标URL
+     * Get the special avatar icon URL
+     * Format: CHR_{characterId}_00_em_001.png (suffix is fixed at 001)
+     * @param characterId Base character ID (from SpecialIconItemMB.characterId)
+     * @returns The full icon URL
      */
     static getSpecialIconUrl(characterId: number): string {
         const paddedCharId = characterId.toString().padStart(6, '0');
@@ -89,49 +89,49 @@ export class CharacterIconManager {
     }
 
     /**
-     * 获取角色头像URL (小尺寸，适合列表显示)
+     * Get the character avatar URL (small size, suited for list display)
      */
     static getAvatarUrl(characterId: number): string {
         return this.getUrl(characterId, { size: 's' });
     }
 
     /**
-     * 获取角色卡片URL (中等尺寸，适合卡片显示)
+     * Get the character card URL (medium size, suited for card display)
      */
     static getCardUrl(characterId: number): string {
         return this.getUrl(characterId, { size: 'm' });
     }
 
     /**
-     * 获取角色详情URL (大尺寸，适合详情页)
+     * Get the character detail URL (large size, suited for detail pages)
      */
     static getDetailUrl(characterId: number): string {
         return this.getUrl(characterId, { size: 'l' });
     }
 
     /**
-     * 获取角色宽屏图标URL (256*152，适合横幅)
+     * Get the character wide icon URL (256*152, suited for banners)
      */
     static getWideUrl(characterId: number): string {
         return this.getUrl(characterId, { size: 'w' });
     }
 
     /**
-     * 获取角色头像背景底板
+     * Get the character avatar background plate
      */
     static getFrameBackgroundUrl(): string {
         return OrtegaAtlasManager.getIconPlate();
     }
 
     /**
-     * 获取角色头像边框
+     * Get the character avatar frame
      */
     static getFrameUrl(rarity: CharacterRarityFlags): string {
         return OrtegaAtlasManager.getFrameCharacter(rarity);
     }
 
     /**
-     * 获取边框装饰
+     * Get the frame decoration
      */
     static getDecorationUrl(rarity: CharacterRarityFlags): string | null {
         if ((CharacterIconManager.NEED_FRAME_DECORATION_FLAGS & rarity) !== rarity) {
@@ -141,7 +141,7 @@ export class CharacterIconManager {
     }
 
     /**
-     * 获取角色元素图标
+     * Get the character element icon
      */
     static getElementUrl(elementType?: number | null): string | null {
         if (elementType === undefined || elementType === null) return null;
@@ -149,7 +149,7 @@ export class CharacterIconManager {
     }
 
     /**
-     * 获取稀有度滤镜
+     * Get the rarity filter
      */
     static getRarityFilter(rarity: CharacterRarityFlags): string {
         switch (rarity) {
@@ -173,7 +173,7 @@ export class CharacterIconManager {
     }
 
     /**
-     * 获取稀有星级数量
+     * Get the rarity star count
      */
     static getRarityStarCount(rarity: CharacterRarityFlags): number {
         switch (rarity) {
@@ -203,7 +203,7 @@ export class CharacterIconManager {
     }
 
     /**
-     * 获取稀有度星星图标
+     * Get the rarity star icon
      */
     static getRarityStarIconUrl(rarity?: CharacterRarityFlags | null): string {
         if (rarity && rarity >= CharacterRarityFlags.LRPlus6) {
@@ -214,12 +214,12 @@ export class CharacterIconManager {
 }
 
 /**
- * 装备图标管理
+ * Equipment icon management
  */
 export class EquipmentIconManager {
     /**
-     * 获取装备图标URL
-     * @param equipmentId 装备ID
+     * Get the equipment icon URL
+     * @param equipmentId Equipment ID
      */
     static getUrl(equipmentId: number): string {
         const paddedId = equipmentId.toString().padStart(6, '0');
@@ -228,12 +228,12 @@ export class EquipmentIconManager {
 }
 
 /**
- * 道具图标管理
+ * Item icon management
  */
 export class ItemIconManager {
     /**
-     * 获取道具图标URL
-     * @param itemId 道具ID
+     * Get the item icon URL
+     * @param itemId Item ID
      */
     static getUrl(itemId: number): string {
         const paddedId = itemId.toString().padStart(4, '0');
@@ -242,13 +242,13 @@ export class ItemIconManager {
 }
 
 /**
- * 遗物(圣遗物)图标管理
+ * Relic (holy relic) icon management
  */
 export class RelicIconManager {
     /**
-     * 获取遗物图标URL
-     * @param relicId 遗物ID
-     * @param options 图标选项
+     * Get the relic icon URL
+     * @param relicId Relic ID
+     * @param options Icon options
      */
     static getUrl(relicId: number, options: IconOptions = {}): string {
         const { size = 'm' } = options;
@@ -258,28 +258,28 @@ export class RelicIconManager {
 }
 
 /**
- * 宝石图标管理
+ * Gem icon management
  */
 export class SphereIconManager {
     /**
-     * 获取宝石图标URL
-     * @param categoryId 符石分类ID (2位)
-     * @param sphereLv 符石等级 (1-20+)
-     * @returns 图标URL，根据等级自动选择尺寸后缀
+     * Get the gem icon URL
+     * @param categoryId Sphere category ID (2 digits)
+     * @param sphereLv Sphere level (1-20+)
+     * @returns Icon URL; the size suffix is chosen automatically by level
      *
-     * URL格式: SPH_{categoryId}{suffix}.png
-     * - categoryId: 2位分类ID
-     * - suffix: 根据等级选择
-     *   - 等级1-5: 01 (128*128)
-     *   - 等级6-9: 02 (128*128)
-     *   - 等级10+: 03 (128*128)
-     *   - 00: 超小图标 (19*19)
+     * URL format: SPH_{categoryId}{suffix}.png
+     * - categoryId: 2-digit category ID
+     * - suffix: chosen by level
+     *   - Level 1-5: 01 (128*128)
+     *   - Level 6-9: 02 (128*128)
+     *   - Level 10+: 03 (128*128)
+     *   - 00: extra-small icon (19*19)
      */
     static getUrl(categoryId: number, sphereLv?: number): string {
         let suffix: string;
 
         if (sphereLv === undefined) {
-            // 默认使用中等尺寸 (等级1-5)
+            // Default to medium size (level 1-5)
             suffix = '01';
         } else if (sphereLv >= 10) {
             suffix = '03';
@@ -294,7 +294,7 @@ export class SphereIconManager {
     }
 
     /**
-     * 获取超小尺寸宝石图标 (19*19)
+     * Get the extra-small gem icon (19*19)
      */
     static getTinyUrl(categoryId: number): string {
         const paddedCategoryId = categoryId.toString().padStart(2, '0');
@@ -303,13 +303,13 @@ export class SphereIconManager {
 }
 
 /**
- * 技能图标管理
+ * Skill icon management
  */
 export class SkillIconManager {
     /**
-     * 获取技能图标URL (SKL格式)
-     * @param skillId 技能ID
-     * @param options 图标选项
+     * Get the skill icon URL (SKL format)
+     * @param skillId Skill ID
+     * @param options Icon options
      */
     static getUrl(skillId: number, options: IconOptions = {}): string {
         const { size = 'm' } = options;
@@ -318,9 +318,9 @@ export class SkillIconManager {
     }
 
     /**
-     * 获取技能图标URL (CSK格式，用于效果组图标)
-     * @param skillId 技能ID (如 39003)
-     * @returns CSK格式的图标URL (如 CSK_000039003.png)
+     * Get the skill icon URL (CSK format, for effect group icons)
+     * @param skillId Skill ID (e.g. 39003)
+     * @returns Icon URL in CSK format (e.g. CSK_000039003.png)
      */
     static getCskUrl(skillId: number): string {
         const paddedId = skillId.toString().padStart(9, '0');
@@ -329,12 +329,12 @@ export class SkillIconManager {
 }
 
 /**
- * 敌人图标管理
+ * Enemy icon management
  */
 export class EnemyIconManager {
     /**
-     * 获取敌人图标URL
-     * @param enemyId 敌人ID
+     * Get the enemy icon URL
+     * @param enemyId Enemy ID
      */
     static getUrl(enemyId: number): string {
         const paddedId = enemyId.toString().padStart(6, '0');
@@ -343,12 +343,12 @@ export class EnemyIconManager {
 }
 
 /**
- * MyPage图标管理
+ * MyPage icon management
  */
 export class MyPageIconManager {
     /**
-     * 获取MyPage图标URL
-     * @param imageId 图片ID
+     * Get the MyPage icon URL
+     * @param imageId Image ID
      */
     static getUrl(imageId: number): string {
         const paddedId = imageId.toString().padStart(6, '0');
@@ -357,7 +357,7 @@ export class MyPageIconManager {
 }
 
 /**
- * 统一的资源管理器入口
+ * Unified asset manager entry point
  */
 export const AssetManager = {
     character: CharacterIconManager,

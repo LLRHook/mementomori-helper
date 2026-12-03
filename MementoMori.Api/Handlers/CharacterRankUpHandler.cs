@@ -7,7 +7,7 @@ using MementoMori.Ortega.Share.Enums;
 namespace MementoMori.Api.Handlers;
 
 /// <summary>
-/// 角色升阶处理器
+/// Character rank-up handler
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
@@ -37,10 +37,10 @@ public partial class CharacterRankUpHandler : IGameActionHandler
 
             var rankUpCount = 0;
 
-            // R卡升阶 (需要3张)
+            // R card rank-up (needs 3 cards)
             rankUpCount += await RankUp(nm, CharacterRarityFlags.R, 3);
 
-            // SR卡升阶 (需要2张)
+            // SR card rank-up (needs 2 cards)
             rankUpCount += await RankUp(nm, CharacterRarityFlags.SR, 2);
 
             if (rankUpCount > 0)
@@ -54,7 +54,7 @@ public partial class CharacterRankUpHandler : IGameActionHandler
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "角色升阶失败 for user {UserId}", userId);
+            _logger.LogWarning(ex, "Character rank-up failed for user {UserId}", userId);
         }
     }
 
@@ -106,7 +106,7 @@ public partial class CharacterRankUpHandler : IGameActionHandler
             }
             catch (Exception)
             {
-                // 继续尝试其他角色
+                // Carry on with the other characters
             }
         }
 

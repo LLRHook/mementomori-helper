@@ -634,7 +634,7 @@ namespace MementoMori.Ortega.Common.Utils
         {
             // if ((ulong)((uint)2) != (ulong)4294967293L)
             // {
-            // 	if ("TreasureChestMBが見つかりません\u3000ID：{0}" == (ulong)17L)
+            // 	if ("TreasureChestMB not found\u3000ID: {0}" == (ulong)17L)
             // 	{
             // 		TreasureChestMB treasureChestMB;
             // 		if (treasureChestMB != 0)
@@ -646,7 +646,7 @@ namespace MementoMori.Ortega.Common.Utils
             // 		}
             // 		else
             // 		{
-            // 			string text = string.Format("TreasureChestMBが見つかりません\u3000ID：{0}", treasureChestMB);
+            // 			string text = string.Format("TreasureChestMB not found\u3000ID: {0}", treasureChestMB);
             // 		}
             // 	}
             // }

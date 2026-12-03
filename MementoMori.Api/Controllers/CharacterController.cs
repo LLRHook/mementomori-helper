@@ -15,7 +15,7 @@ public partial class CharacterController : ControllerBase
     private readonly ILogger<CharacterController> _logger;
 
     /// <summary>
-    /// 获取角色计算后的详细能力信息（与 Blazor Character.razor 使用逻辑一致）
+    /// Get the detailed calculated stats of a character (same logic as Blazor Character.razor)
     /// </summary>
     [HttpGet("{userCharacterGuid}/calculated-detail")]
     public async Task<ActionResult<CharacterDetailInfo>> GetCalculatedDetail(string userCharacterGuid)

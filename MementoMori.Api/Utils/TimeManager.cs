@@ -6,10 +6,10 @@ using MementoMori.Ortega.Share.Enums;
 namespace MementoMori.Api.Utils;
 
 /// <summary>
-/// 时间管理器 - 每个账户独立实例，处理时区差异。
+/// Time manager - an independent instance per account, handling time zone differences.
 ///
-/// 对外保留旧版 API（DiffFromUtc / ServerNow / IsInTime / SetTimeServerMb），
-/// 内部实现委托给 OrtegaTimeManager，便于平滑替换。
+/// Keeps the legacy API externally (DiffFromUtc / ServerNow / IsInTime / SetTimeServerMb),
+/// while the internal implementation is delegated to OrtegaTimeManager for a smooth replacement.
 /// </summary>
 public class TimeManager
 {

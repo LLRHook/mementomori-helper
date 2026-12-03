@@ -106,7 +106,7 @@ const navItems: { titleKey: string; href: string; icon: React.ElementType }[] = 
     }
 ];
 
-/** 桌面: 固定在左边; 手机 (<md): 点菜单按钮才滑出来, 点链接或背景关闭 */
+/** Desktop: fixed on the left; phone (<md): slides out only when the menu button is tapped, closes on link tap or backdrop tap */
 export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
     const { t } = useLocalizationStore();
     const location = useLocation();

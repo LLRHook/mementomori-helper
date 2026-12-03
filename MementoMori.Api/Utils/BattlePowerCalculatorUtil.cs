@@ -11,13 +11,13 @@ using MementoMori.Ortega.Share.Extensions;
 namespace MementoMori.Api.Utils;
 
 /// <summary>
-/// 战斗力计算工具类
-/// 迁移自 MementoMori.Ortega.Common.Utils.BattlePowerCalculatorUtil
+/// Battle power calculation utility class
+/// Migrated from MementoMori.Ortega.Common.Utils.BattlePowerCalculatorUtil
 /// </summary>
 public static class BattlePowerCalculatorUtil
 {
     /// <summary>
-    /// 根据角色ID获取基础战斗力
+    /// Get base battle power by character ID
     /// </summary>
     public static long GetCharacterBattlePower(long characterId)
     {
@@ -26,7 +26,7 @@ public static class BattlePowerCalculatorUtil
     }
 
     /// <summary>
-    /// 根据角色ID列表获取总战斗力
+    /// Get total battle power by character ID list
     /// </summary>
     public static long GetCharacterBattlePower(List<long> characterIds)
     {
@@ -41,7 +41,7 @@ public static class BattlePowerCalculatorUtil
     }
 
     /// <summary>
-    /// 根据用户角色GUID获取战斗力
+    /// Get battle power by user character GUID
     /// </summary>
     public static long GetUserCharacterBattlePower(NetworkManager nm, string userCharacterGuid, LockEquipmentDeckType lockEquipmentDeckType = LockEquipmentDeckType.None)
     {
@@ -51,7 +51,7 @@ public static class BattlePowerCalculatorUtil
     }
 
     /// <summary>
-    /// 根据用户角色DTO信息获取战斗力
+    /// Get battle power from user character DTO info
     /// </summary>
     public static long GetUserCharacterBattlePower(NetworkManager nm, UserCharacterDtoInfo userCharacterDtoInfo, LockEquipmentDeckType lockEquipmentDeckType = LockEquipmentDeckType.None)
     {
@@ -60,7 +60,7 @@ public static class BattlePowerCalculatorUtil
     }
 
     /// <summary>
-    /// 根据用户角色信息获取战斗力
+    /// Get battle power from user character info
     /// </summary>
     public static long GetUserCharacterBattlePower(NetworkManager nm, UserCharacterInfo userCharacterInfo, LockEquipmentDeckType lockEquipmentDeckType = LockEquipmentDeckType.None)
     {
@@ -70,7 +70,7 @@ public static class BattlePowerCalculatorUtil
     }
 
     /// <summary>
-    /// 计算角色战斗参数
+    /// Calculate character battle parameters
     /// </summary>
     public static ValueTuple<BaseParameter, BattleParameter> CalcCharacterBattleParameter(NetworkManager nm, string userCharacterGuid,
         LockEquipmentDeckType lockEquipmentDeckType = LockEquipmentDeckType.None)
@@ -81,7 +81,7 @@ public static class BattlePowerCalculatorUtil
     }
 
     /// <summary>
-    /// 计算角色战斗参数
+    /// Calculate character battle parameters
     /// </summary>
     public static ValueTuple<BaseParameter, BattleParameter> CalcCharacterBattleParameter(NetworkManager nm, UserCharacterInfo userCharacterInfo,
         LockEquipmentDeckType lockEquipmentDeckType = LockEquipmentDeckType.None)
@@ -96,7 +96,7 @@ public static class BattlePowerCalculatorUtil
     }
 
     /// <summary>
-    /// 获取用户卡组战斗力
+    /// Get battle power of the user's deck
     /// </summary>
     public static long GetUserDeckBattlePower(NetworkManager nm, DeckUseContentType deckUseContentType)
     {
@@ -112,7 +112,7 @@ public static class BattlePowerCalculatorUtil
     }
 
     /// <summary>
-    /// 获取角色列表的总战斗力
+    /// Get total battle power of a character list
     /// </summary>
     public static long GetUserCharactersBattlePower(NetworkManager nm, List<string> userCharacterGuids, LockEquipmentDeckType lockEquipmentDeckType = LockEquipmentDeckType.None)
     {

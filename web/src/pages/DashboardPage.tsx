@@ -46,7 +46,7 @@ export function DashboardPage() {
         let cancelled = false;
 
         async function fetchData() {
-            // 后端启动时还在自动登录账号, 这期间 getUserData 是空的 (缓存的, 很便宜), 轮询到有数据再取 mypage
+            // The backend is still auto-logging in accounts at startup, so getUserData is empty meanwhile (cached, very cheap); poll until data appears, then fetch mypage
             const userResponse = await untilReady(
                 () => ortegaApi.user.getUserData({}) as Promise<UserGetUserDataResponse>,
                 (r) => !!r?.userSyncData
@@ -72,7 +72,7 @@ export function DashboardPage() {
         return () => { cancelled = true; };
     }, []);
 
-    // 从 UserSyncData 派生实时数据
+    // Derive live data from UserSyncData
     const bossInfo = userData?.userBattleBossDtoInfo;
     const pvpInfo = userData?.userBattlePvpDtoInfo;
     const towerInfos = userData?.userTowerBattleDtoInfos || [];
@@ -137,7 +137,7 @@ export function DashboardPage() {
         }
     ];
 
-    // 重要提醒逻辑
+    // Important reminder logic
     const alerts = [];
     if (userData?.existVipDailyGift) {
         alerts.push({ type: 'success', message: t('DASHBOARD_ALERT_VIP_DAILY') });
@@ -148,7 +148,7 @@ export function DashboardPage() {
     const currentMinute = now.getMinutes();
     const currentTimeMinutes = currentHour * 60 + currentMinute;
 
-    // 幻影神殿活跃时段: 12:30-13:30, 19:30-20:30
+    // Phantom Temple active periods: 12:30-13:30, 19:30-20:30
     const isInPhantomTime = (currentTimeMinutes >= 12 * 60 + 30 && currentTimeMinutes <= 13 * 60 + 30) ||
         (currentTimeMinutes >= 19 * 60 + 30 && currentTimeMinutes <= 20 * 60 + 30);
 
@@ -158,7 +158,7 @@ export function DashboardPage() {
         alerts.push({ type: 'info', message: t('DASHBOARD_ALERT_PHANTOM_TEMPLE_TIME') });
     }
 
-    // 公会战备战期间提醒: 7:45～20:30
+    // Guild war preparation period reminder: 7:45-20:30
     const isInGvgPrepareTime = currentTimeMinutes >= 7 * 60 + 45 && currentTimeMinutes <= 20 * 60 + 30;
     if (isInGvgPrepareTime) {
         alerts.push({ type: 'warning', message: t('DASHBOARD_ALERT_GVG_PREPARE') });
@@ -185,7 +185,7 @@ export function DashboardPage() {
 
     const resourcesReal = [
         {
-            name: t('[ItemName4]'), // 钻石
+            name: t('[ItemName4]'), // Diamonds
             current: getUserItemCount(items, ItemType.CurrencyFree, 1, true),
             free: getUserItemCount(items, ItemType.CurrencyFree, 1),
             paid: getUserItemCount(items, ItemType.CurrencyPaid, 0),
@@ -193,50 +193,50 @@ export function DashboardPage() {
             color: 'text-blue-500'
         },
         {
-            name: t('[ItemName5]'), // 金币
+            name: t('[ItemName5]'), // Gold
             current: getUserItemCount(items, ItemType.Gold, 1),
             icon: <Coins className="h-5 w-5 text-yellow-500" />,
             color: 'text-yellow-500'
         },
         {
-            name: t('[ItemName9]'), // 友谊点
+            name: t('[ItemName9]'), // Friend points
             current: getUserItemCount(items, ItemType.FriendPoint, 1),
             icon: <Heart className="h-5 w-5 text-pink-500" />,
             color: 'text-pink-500'
         },
         {
-            name: t('[ItemName11]'), // 经验珠
+            name: t('[ItemName11]'), // Exp orbs
             current: getUserItemCount(items, ItemType.CharacterTrainingMaterial, 2),
             icon: <FlaskConical className="h-5 w-5 text-purple-500" />,
             color: 'text-purple-500'
         },
         {
-            name: t('[ItemName10]'), // 潜能果
+            name: t('[ItemName10]'), // Potential fruit
             current: getUserItemCount(items, ItemType.CharacterTrainingMaterial, 1),
             icon: <Package className="h-5 w-5 text-orange-500" />,
             color: 'text-orange-500'
         },
     ];
 
-    // 徽章通知区域数据
+    // Badge notification area data
     const notificationBadges = [
         {
             id: 'private-chat',
-            label: t('[CommonHeaderChatLabel]'), // 私聊
+            label: t('[CommonHeaderChatLabel]'), // Private chat
             visible: mypageData?.existNewPrivateChat ?? false,
             icon: MessageCircle,
             color: 'bg-blue-500'
         },
         {
             id: 'bounty-quest',
-            label: t('[CommonHeaderBountyQuestLabel]'), // 悬赏任务
+            label: t('[CommonHeaderBountyQuestLabel]'), // Bounty quests
             visible: mypageData?.existNotReceivedBountyQuestReward ?? false,
             icon: ScrollText,
             color: 'bg-amber-500'
         },
         {
             id: 'dungeon-battle',
-            label: t('[CommonHeaderDungeonBattleLabel]'), // 地牢战斗
+            label: t('[CommonHeaderDungeonBattleLabel]'), // Dungeon battle
             visible: (userData as unknown as UserGetUserDataResponse)?.isNotClearDungeonBattleMap ?? false,
             icon: MapPin,
             color: 'bg-purple-500'
@@ -246,7 +246,7 @@ export function DashboardPage() {
     const visibleBadges = notificationBadges.filter(b => b.visible);
     const mypageIconInfos = mypageData?.mypageInfo?.mypageIconInfos ?? [];
 
-    // 处理 MypageIconInfo 点击
+    // Handle MypageIconInfo click
     const handleMypageIconClick = (info: MypageIconInfo) => {
         const transferSpotType = info.transferDetailInfo?.transferSpotType;
         if (transferSpotType === TransferSpotType.MonthlyLoginBonus) {
@@ -254,10 +254,10 @@ export function DashboardPage() {
         } else if (transferSpotType === TransferSpotType.BookSort) {
             setBookSortOpen(true);
         }
-        // 可以在这里添加其他 TransferSpotType 的处理
+        // Handling of other TransferSpotType values can be added here
     };
 
-    // 判断是否可点击
+    // Check whether it is clickable
     const isClickableIcon = (info: MypageIconInfo): boolean => {
         const transferSpotType = info.transferDetailInfo?.transferSpotType;
         return transferSpotType === TransferSpotType.MonthlyLoginBonus || transferSpotType === TransferSpotType.BookSort;

@@ -47,15 +47,15 @@ export function GachaPage() {
     const [alertMessage, setAlertMessage] = useState('');
     const [nowMs, setNowMs] = useState(Date.now());
 
-    // 确认对话框状态
+    // Confirm dialog state
     const [confirmDrawOpen, setConfirmDrawOpen] = useState(false);
     const [selectedButtonId, setSelectedButtonId] = useState<number | null>(null);
 
-    // 结果对话框状态
+    // Result dialog state
     const [resultDrawOpen, setResultDrawOpen] = useState(false);
     const [drawResult, setDrawResult] = useState<GachaDrawResponse | null>(null);
 
-    // 详情对话框状态
+    // Detail dialog state
     const [detailOpen, setDetailOpen] = useState(false);
     const [selectedGachaCase, setSelectedGachaCase] = useState<GachaCaseInfo | null>(null);
     const [lotteryDetail, setLotteryDetail] = useState<GachaGetLotteryItemListResponse | null>(null);
@@ -76,7 +76,7 @@ export function GachaPage() {
 
             setGachaCaseInfos(gachaRes.gachaCaseInfoList || []);
 
-            // 加载 Master 数据
+            // Load Master data
             const [gachaCaseUiTable, gachaCaseTable] = await Promise.all([
                 getTable<GachaCaseUiMB>('GachaCaseUiTable'),
                 getTable<GachaCaseMB>('GachaCaseTable')
@@ -94,7 +94,7 @@ export function GachaPage() {
             });
             setGachaCaseMap(caseMap);
 
-            // 提取用户余额
+            // Extract user balance
             const syncData = userRes.userSyncData;
             if (syncData?.userItemDtoInfo) {
                 const balanceMap: Record<string, number> = {};
@@ -133,7 +133,7 @@ export function GachaPage() {
         return userBalance[key] || 0;
     };
 
-    // 2099/2100 之类的结束时间 = 常驻卡池, 不显示倒计时
+    // End times like 2099/2100 = permanent banner, no countdown shown
     const isPermanent = (endTime: number) => endTime <= 0 || endTime - nowMs > 3650 * 86400000;
     const formatRemainTime = (endTime: number) => {
         if (isPermanent(endTime)) return '';
@@ -175,7 +175,7 @@ export function GachaPage() {
             setDrawResult(drawRes);
             setGachaCaseInfos(drawRes.gachaCaseInfoList || []);
 
-            // 更新用户余额
+            // Update user balance
             if (drawRes.userSyncData?.userItemDtoInfo) {
                 const balanceMap: Record<string, number> = {};
                 drawRes.userSyncData.userItemDtoInfo.forEach(item => {
@@ -255,7 +255,7 @@ export function GachaPage() {
                 </Button>
             </div>
 
-            {/* 错误提示 */}
+            {/* Error message */}
             {alertMessage && (
                 <Alert variant="destructive">
                     <AlertCircle className="h-4 w-4" />
@@ -263,7 +263,7 @@ export function GachaPage() {
                 </Alert>
             )}
 
-            {/* 抽卡池列表 */}
+            {/* Gacha banner list */}
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
                 {gachaCaseInfos
                     .sort((a, b) => b.displayOrder - a.displayOrder)
@@ -306,7 +306,7 @@ export function GachaPage() {
                                 </CardHeader>
 
                                 <CardContent className="space-y-4">
-                                    {/* 显示持有的货币/道具 */}
+                                    {/* Show owned currency/items */}
                                     <div className="space-y-2">
                                         <div className="text-sm text-muted-foreground">{t('[CommonPossessionLabel]')}</div>
                                         <div className="flex flex-wrap gap-2">
@@ -326,7 +326,7 @@ export function GachaPage() {
                                         </div>
                                     </div>
 
-                                    {/* 抽卡按钮 */}
+                                    {/* Gacha button */}
                                     <div className="grid grid-cols-2 gap-2">
                                         {gachaCase.gachaButtonInfoList?.map((button) => {
                                             const count = getUserItemCount(
@@ -355,7 +355,7 @@ export function GachaPage() {
                     })}
             </div>
 
-            {/* 确认抽卡对话框 */}
+            {/* Gacha confirm dialog */}
             <Dialog open={confirmDrawOpen} onOpenChange={setConfirmDrawOpen}>
                 <DialogContent>
                     <DialogHeader>
@@ -389,7 +389,7 @@ export function GachaPage() {
                 </DialogContent>
             </Dialog>
 
-            {/* 抽卡结果对话框 */}
+            {/* Gacha result dialog */}
             <Dialog open={resultDrawOpen} onOpenChange={setResultDrawOpen}>
                 <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
                     <DialogHeader>
@@ -400,7 +400,7 @@ export function GachaPage() {
                     </DialogHeader>
                     {drawResult && (
                         <div className="space-y-4">
-                            {/* 主要奖励 */}
+                            {/* Main rewards */}
                             {drawResult.gachaRewardItemList && drawResult.gachaRewardItemList.length > 0 && (
                                 <div>
                                     <h3 className="font-semibold mb-2">{t('GACHA_OBTAINED')}</h3>
@@ -421,7 +421,7 @@ export function GachaPage() {
                                 </div>
                             )}
 
-                            {/* 额外奖励 */}
+                            {/* Bonus rewards */}
                             {drawResult.gachaRewardAddItemList && drawResult.gachaRewardAddItemList.length > 0 && (
                                 <div>
                                     <h3 className="font-semibold mb-2">{t('GACHA_BONUS')}</h3>
@@ -442,7 +442,7 @@ export function GachaPage() {
                                 </div>
                             )}
 
-                            {/* 次数奖励 */}
+                            {/* Pull-count bonus */}
                             {drawResult.bonusRewardItemList && drawResult.bonusRewardItemList.length > 0 && (
                                 <div>
                                     <h3 className="font-semibold mb-2">{t('[GachaBonusRewardLabel]')}</h3>
@@ -463,7 +463,7 @@ export function GachaPage() {
                                 </div>
                             )}
 
-                            {/* 角色解锁 */}
+                            {/* Character unlock */}
                             {drawResult.characterReleaseItemList && drawResult.characterReleaseItemList.length > 0 && (
                                 <div>
                                     <h3 className="font-semibold mb-2">{t('GACHA_NEW_CHARACTERS')}</h3>
@@ -493,7 +493,7 @@ export function GachaPage() {
                 </DialogContent>
             </Dialog>
 
-            {/* 详情对话框 */}
+            {/* Detail dialog */}
             <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
                 <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
                     <DialogHeader>
@@ -505,10 +505,10 @@ export function GachaPage() {
                         </div>
                     ) : (
                         <div className="space-y-4">
-                            {/* 活动时间和说明 */}
+                            {/* Event time and description */}
                             {selectedGachaCase && gachaCaseUiMap[selectedGachaCase.gachaCaseUiId] && gachaCaseMap[selectedGachaCase.gachaCaseId] && (
                                 <div className="space-y-3">
-                                    {/* Header - 活动时间 */}
+                                    {/* Header - event time */}
                                     <div className="p-4 bg-muted rounded-lg">
                                         <div
                                             className="text-sm whitespace-pre-wrap"
@@ -517,14 +517,14 @@ export function GachaPage() {
                                                     const caseMb = gachaCaseMap[selectedGachaCase.gachaCaseId];
                                                     const uiMb = gachaCaseUiMap[selectedGachaCase.gachaCaseUiId];
 
-                                                    // 解析时间（简化版，实际可能需要更复杂的处理）
+                                                    // Parse the time (simplified; real handling may need to be more complex)
                                                     const startTimeStr = caseMb.startTimeFixJST || '';
                                                     const endTimeStr = caseMb.endTimeFixJST || '';
                                                     const periodInfo = startTimeStr && endTimeStr
                                                         ? `${startTimeStr.replace(' ', ' ')} ~ ${endTimeStr.replace(' ', ' ')}`
                                                         : '';
 
-                                                    // 如果是角色卡池，获取 PickUp 角色名称作为第3个参数
+                                                    // If this is a character banner, use the PickUp character name as the 3rd parameter
                                                     const charName = (selectedGachaCase.gachaCategoryType === GachaCategoryType.Character && uiMb.pickUpCharacterId > 0)
                                                         ? getItemName(ItemType.Character, uiMb.pickUpCharacterId)
                                                         : '';
@@ -535,14 +535,14 @@ export function GachaPage() {
                                         />
                                     </div>
 
-                                    {/* Body - 详细说明 */}
+                                    {/* Body - detailed description */}
                                     <div className="p-4 border rounded-lg">
                                         <div
                                             className="text-sm whitespace-pre-wrap"
                                             dangerouslySetInnerHTML={{
                                                 __html: (() => {
                                                     const uiMb = gachaCaseUiMap[selectedGachaCase.gachaCaseUiId];
-                                                    // 如果是角色卡池，获取 PickUp 角色名称作为第2个参数
+                                                    // If this is a character banner, use the PickUp character name as the 2nd parameter
                                                     const charName = (selectedGachaCase.gachaCategoryType === GachaCategoryType.Character && uiMb.pickUpCharacterId > 0)
                                                         ? getItemName(ItemType.Character, uiMb.pickUpCharacterId)
                                                         : '';
@@ -552,7 +552,7 @@ export function GachaPage() {
                                         />
                                     </div>
 
-                                    {/* 固定额外奖励 */}
+                                    {/* Fixed bonus rewards */}
                                     {(() => {
                                         const uiMb = gachaCaseUiMap[selectedGachaCase.gachaCaseUiId];
                                         const addRewardItems = uiMb.addRewardItems;
@@ -578,10 +578,10 @@ export function GachaPage() {
                                 </div>
                             )}
 
-                            {/* 概率信息 */}
+                            {/* Probability info */}
                             {lotteryDetail && (
                                 <div className="space-y-4">
-                            {/* 次数奖励概率 */}
+                            {/* Pull-count bonus probabilities */}
                             {lotteryDetail.gachaBonusRateList && lotteryDetail.gachaBonusRateList.length > 0 && (
                                 <div>
                                     <h4 className="font-semibold mb-2">{t('[GachaBonusRewardLabel]')}</h4>
@@ -613,7 +613,7 @@ export function GachaPage() {
                                         </div>
                                     )}
 
-                                    {/* 稀有度概率 */}
+                                    {/* Rarity probabilities */}
                                     {lotteryDetail.gachaRarityRateList && lotteryDetail.gachaRarityRateList.length > 0 && (
                                         <div>
                                     <h4 className="font-semibold mb-2">{t('[GachaLotteryRatioLabel]')}</h4>
@@ -632,7 +632,7 @@ export function GachaPage() {
                                         </div>
                                     )}
 
-                                    {/* 单个物品概率 */}
+                                    {/* Per-item probabilities */}
                                     {lotteryDetail.gachaItemRateList && lotteryDetail.gachaItemRateList.length > 0 && (
                                         <div>
                                     <h4 className="font-semibold mb-2">{t('[GachaLotteryRatioLabelIndividual]')}</h4>
@@ -656,7 +656,7 @@ export function GachaPage() {
                                 </div>
                             )}
 
-                            {/* Footer - 注意事项 */}
+                            {/* Footer - notes */}
                             {selectedGachaCase && gachaCaseUiMap[selectedGachaCase.gachaCaseUiId]?.detailDialogNotesKey && (
                                 <div className="p-4 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900 rounded-lg">
                                     <div className="mb-2 font-semibold text-amber-900 dark:text-amber-100">

@@ -4,141 +4,141 @@ using TypeGen.Core.TypeAnnotations;
 namespace MementoMori.Api.Models;
 
 /// <summary>
-/// 开始自动刷主线请求
+/// Start auto main-stage farming request
 /// </summary>
 [ExportTsClass]
 public class StartAutoBossRequest
 {
     /// <summary>
-    /// 目标关卡ID（可选，0或不设置表示无限制）
+    /// Target stage ID (optional; 0 or unset means unlimited)
     /// </summary>
     public long? TargetQuestId { get; set; }
 }
 
 /// <summary>
-/// 开始自动爬塔请求
+/// Start auto tower climbing request
 /// </summary>
 [ExportTsClass]
 public class StartAutoTowerRequest
 {
     /// <summary>
-    /// 目标塔类型
+    /// Target tower type
     /// </summary>
     public TowerType TowerType { get; set; } = TowerType.Infinite;
 
     /// <summary>
-    /// 目标层数（可选，0或不设置表示无限制）
+    /// Target floor (optional; 0 or unset means unlimited)
     /// </summary>
     public long? TargetFloor { get; set; }
 }
 
 /// <summary>
-/// 后台任务状态
+/// Background task status
 /// </summary>
 [ExportTsClass]
 public class BackgroundTaskStatus
 {
     /// <summary>
-    /// 是否正在运行自动刷主线
+    /// Whether auto main-stage farming is running
     /// </summary>
     public bool IsAutoBossRunning { get; set; }
 
     /// <summary>
-    /// 是否正在运行自动爬塔
+    /// Whether auto tower climbing is running
     /// </summary>
     public bool IsAutoTowerRunning { get; set; }
 
     /// <summary>
-    /// 自动刷主线当前进度
+    /// Current progress of auto main-stage farming
     /// </summary>
     public AutoBossProgress? AutoBossProgress { get; set; }
 
     /// <summary>
-    /// 自动爬塔当前进度
+    /// Current progress of auto tower climbing
     /// </summary>
     public AutoTowerProgress? AutoTowerProgress { get; set; }
 }
 
 /// <summary>
-/// 自动刷主线进度
+/// Auto main-stage farming progress
 /// </summary>
 [ExportTsClass]
 public class AutoBossProgress
 {
     /// <summary>
-    /// 当前挑战的关卡ID
+    /// Currently challenged stage ID
     /// </summary>
     public long CurrentQuestId { get; set; }
 
     /// <summary>
-    /// 总挑战次数
+    /// Total challenge count
     /// </summary>
     public int TotalCount { get; set; }
 
     /// <summary>
-    /// 胜利次数
+    /// Win count
     /// </summary>
     public int WinCount { get; set; }
 
     /// <summary>
-    /// 错误次数
+    /// Error count
     /// </summary>
     public int ErrorCount { get; set; }
 
     /// <summary>
-    /// 是否已完成
+    /// Whether completed
     /// </summary>
     public bool IsCompleted { get; set; }
 
     /// <summary>
-    /// 最新日志消息
+    /// Latest log message
     /// </summary>
     public string? LastMessage { get; set; }
 }
 
 /// <summary>
-/// 自动爬塔进度
+/// Auto tower climbing progress
 /// </summary>
 [ExportTsClass]
 public class AutoTowerProgress
 {
     /// <summary>
-    /// 目标塔类型
+    /// Target tower type
     /// </summary>
     public TowerType TowerType { get; set; }
 
     /// <summary>
-    /// 当前挑战的层数
+    /// Floor currently being challenged
     /// </summary>
     public long CurrentFloor { get; set; }
 
     /// <summary>
-    /// 总挑战次数
+    /// Total challenge count
     /// </summary>
     public int TotalCount { get; set; }
 
     /// <summary>
-    /// 胜利次数
+    /// Win count
     /// </summary>
     public int WinCount { get; set; }
 
     /// <summary>
-    /// 错误次数
+    /// Error count
     /// </summary>
     public int ErrorCount { get; set; }
 
     /// <summary>
-    /// 今日已通关层数（元素塔用）
+    /// Floors cleared today (for elemental towers)
     /// </summary>
     public int TodayClearCount { get; set; }
 
     /// <summary>
-    /// 是否已完成
+    /// Whether completed
     /// </summary>
     public bool IsCompleted { get; set; }
 
     /// <summary>
-    /// 最新日志消息
+    /// Latest log message
     /// </summary>
     public string? LastMessage { get; set; }
 }

@@ -38,7 +38,7 @@ export function SocialSection({
     const { getItemName } = useItemName();
     const { t } = useTranslation();
 
-    // 自动初始化逻辑：如果奖励列表为空，自动填充推荐权重
+    // Auto-initialization: if the reward list is empty, fill in the recommended weights automatically
     React.useEffect(() => {
         if (!localRaid.rewardItems || localRaid.rewardItems.length === 0) {
             onUpdateLocalRaid({
@@ -338,7 +338,7 @@ export function SocialSection({
                         </div>
                         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                             {localRaidCommonRewards.map((defaultItem, idx) => {
-                                // 在 localRaid.rewardItems 中寻找匹配项，如果找不到，说明尚未保存过，此时显示 0 (或者可以在此处实现前端的自动回显)
+                                // Look up a match in localRaid.rewardItems; if none is found it has not been saved yet, so show 0 (or implement front-end auto-fill here)
                                 const currentItem = (localRaid.rewardItems || []).find(r => r.itemType === defaultItem.itemType && r.itemId === defaultItem.itemId);
                                 const currentWeight = currentItem?.weight ?? 0;
 
@@ -370,7 +370,7 @@ export function SocialSection({
                                                 onChange={(e) => {
                                                     const newWeight = parseFloat(e.target.value) || 0;
                                                     
-                                                    // 构造新的 rewardItems 列表，确保只包含这 5 项
+                                                    // Build a new rewardItems list, making sure it contains only these 5 entries
                                                     const newItems = localRaidCommonRewards.map(baseItem => {
                                                         const isTarget = baseItem.itemType === defaultItem.itemType && baseItem.itemId === defaultItem.itemId;
                                                         const existing = (localRaid.rewardItems || []).find(r => r.itemType === baseItem.itemType && r.itemId === baseItem.itemId);

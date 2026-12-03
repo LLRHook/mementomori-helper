@@ -29,7 +29,7 @@ export function ItemCard({ name, rarity, count, iconUrl, canUse, onUse }: ItemCa
         <Card className="hover:shadow-md transition-shadow">
             <CardContent className="p-4">
                 <div className="flex flex-col items-center gap-2">
-                    {/* 图标 */}
+                    {/* Icon */}
                     <div className="w-16 h-16 bg-gradient-to-br from-gray-100 to-gray-200 rounded-lg flex items-center justify-center overflow-hidden">
                         {iconUrl ? (
                             <img
@@ -47,12 +47,12 @@ export function ItemCard({ name, rarity, count, iconUrl, canUse, onUse }: ItemCa
                         )}
                     </div>
 
-                    {/* 名称 */}
+                    {/* Name */}
                     <h3 className="font-medium text-sm text-center line-clamp-2 min-h-[2.5rem]">
                         {name}
                     </h3>
 
-                    {/* 稀有度 */}
+                    {/* Rarity */}
                     {rarity && (
                         <Badge
                             variant="outline"
@@ -62,12 +62,12 @@ export function ItemCard({ name, rarity, count, iconUrl, canUse, onUse }: ItemCa
                         </Badge>
                     )}
 
-                    {/* 数量 */}
+                    {/* Quantity */}
                     <div className="text-lg font-bold text-primary">
                         ×{count.toLocaleString()}
                     </div>
 
-                    {/* 使用按钮 */}
+                    {/* Use button */}
                     {canUse && onUse && (
                         <Button
                             size="sm"

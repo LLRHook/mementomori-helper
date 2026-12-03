@@ -17,8 +17,8 @@ import {
 } from '@/api/generated';
 
 /**
- * 道具名称解析 Hook
- * 自动加载所需的 Master 数据表并提供解析函数
+ * Item name resolution hook
+ * Automatically loads the required Master tables and provides a resolver function
  */
 export function useItemName() {
     const { t } = useTranslation();
@@ -76,7 +76,7 @@ export function useItemName() {
     }, [getTable]);
 
     /**
-     * 获取道具名称
+     * Get the item name
      */
     const getItemName = useCallback((itemType: ItemType, itemId: number) => {
         if (isLoading) return t('COMMON_ITEM_LOADING', [itemId]);
@@ -86,7 +86,7 @@ export function useItemName() {
     return {
         getItemName,
         isLoading,
-        masterTables, // 暴露出去以便其他用途
-        t // 暴露 t 方便组件使用
+        masterTables, // exposed for other uses
+        t // expose t for convenient use in components
     };
 }

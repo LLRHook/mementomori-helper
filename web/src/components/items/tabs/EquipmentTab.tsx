@@ -30,7 +30,7 @@ interface SealedEquipmentItem {
     rarity: EquipmentRarityFlags;
 }
 
-// 获取装备槽位名称
+// Get the equipment slot name
 function getSlotTypeName(slotType: EquipmentSlotType): string {
     switch (slotType) {
         case EquipmentSlotType.Weapon:
@@ -50,7 +50,7 @@ function getSlotTypeName(slotType: EquipmentSlotType): string {
     }
 }
 
-// 获取稀有度名称
+// Get the rarity name
 function getRarityName(rarity: EquipmentRarityFlags): string {
     switch (rarity) {
         case EquipmentRarityFlags.LR:
@@ -78,7 +78,7 @@ function getRarityName(rarity: EquipmentRarityFlags): string {
     }
 }
 
-// 获取稀有度颜色样式
+// Get the rarity color style
 function getRarityColorClass(rarity: EquipmentRarityFlags): string {
     switch (rarity) {
         case EquipmentRarityFlags.LR:
@@ -100,7 +100,7 @@ function getRarityColorClass(rarity: EquipmentRarityFlags): string {
     }
 }
 
-// 获取稀有度渐变背景
+// Get the rarity gradient background
 function getRarityGradient(rarity: EquipmentRarityFlags): string {
     switch (rarity) {
         case EquipmentRarityFlags.LR:
@@ -122,14 +122,14 @@ function getRarityGradient(rarity: EquipmentRarityFlags): string {
     }
 }
 
-// 已解除封印装备卡片
+// Unsealed equipment card
 function UnsealedEquipmentCard({ item }: { item: UnsealedEquipmentItem }) {
     const { t } = useTranslation();
     const equip = item.equipment;
     const master = item.masterData;
     const rarityName = getRarityName(item.rarity);
 
-    // 已解锁的宝石槽数量
+    // Number of unlocked gem slots
     const unlockedSpheres = equip.sphereUnlockedCount || 0;
     const sphereIds = [equip.sphereId1, equip.sphereId2, equip.sphereId3, equip.sphereId4].filter(id => id > 0);
 
@@ -140,7 +140,7 @@ function UnsealedEquipmentCard({ item }: { item: UnsealedEquipmentItem }) {
         )}
         style={{ borderColor: item.rarity >= EquipmentRarityFlags.SSR ? undefined : undefined }}>
             <div className={cn("flex flex-row items-stretch min-w-[280px] flex-1 bg-gradient-to-r", getRarityGradient(item.rarity))}>
-                {/* 左侧：图标和基本信息 */}
+                {/* Left: icon and basic info */}
                 <div className="flex flex-col items-center justify-center p-4 min-w-[100px] border-r border-black/5">
                     <div className="w-16 h-16 rounded-lg bg-white/80 shadow-sm flex items-center justify-center mb-2 overflow-hidden">
                         {master ? (
@@ -166,10 +166,10 @@ function UnsealedEquipmentCard({ item }: { item: UnsealedEquipmentItem }) {
                     )}
                 </div>
 
-                {/* 右侧：详细信息 */}
+                {/* Right: details */}
                 <CardContent className="flex-1 p-4 flex flex-col justify-between">
                     <div>
-                        {/* 名称和装备类型 */}
+                        {/* Name and equipment type */}
                         <div className="flex items-center gap-2 mb-1">
                             <h3 className="font-bold text-gray-900 line-clamp-1">{item.name}</h3>
                         </div>
@@ -179,7 +179,7 @@ function UnsealedEquipmentCard({ item }: { item: UnsealedEquipmentItem }) {
                             </p>
                         )}
 
-                        {/* 强化等级 */}
+                        {/* Enhancement level */}
                         {equip.reinforcementLv > 0 && (
                             <div className="flex items-center gap-1 text-sm text-orange-600 font-medium mb-1">
                                 <Sparkles className="w-3.5 h-3.5" />
@@ -187,7 +187,7 @@ function UnsealedEquipmentCard({ item }: { item: UnsealedEquipmentItem }) {
                             </div>
                         )}
 
-                        {/* 宝石槽信息 */}
+                        {/* Gem slot info */}
                         {unlockedSpheres > 0 && (
                             <div className="flex items-center gap-1.5 mt-2">
                                 <span className="text-xs text-muted-foreground">{t('ITEMS_SPHERES_LABEL')}</span>
@@ -218,7 +218,7 @@ function UnsealedEquipmentCard({ item }: { item: UnsealedEquipmentItem }) {
                             </div>
                         )}
 
-                        {/* 圣遗物等级 */}
+                        {/* Relic level */}
                         {(equip.legendSacredTreasureLv > 0 || equip.matchlessSacredTreasureLv > 0) && (
                             <div className="flex gap-3 mt-2">
                                 {equip.legendSacredTreasureLv > 0 && (
@@ -240,7 +240,7 @@ function UnsealedEquipmentCard({ item }: { item: UnsealedEquipmentItem }) {
     );
 }
 
-// 未解除封印装备卡片
+// Sealed equipment card
 function SealedEquipmentCard({ item }: { item: SealedEquipmentItem }) {
     const { t } = useTranslation();
     const master = item.masterData;
@@ -251,7 +251,7 @@ function SealedEquipmentCard({ item }: { item: SealedEquipmentItem }) {
             "overflow-hidden hover:shadow-md transition-all duration-200 border-2 border-gray-200"
         )}>
             <div className="flex flex-row items-stretch min-w-[220px] flex-1 bg-gradient-to-r from-gray-50 to-gray-100">
-                {/* 左侧：图标 */}
+                {/* Left: icon */}
                 <div className="flex flex-col items-center justify-center p-4 min-w-[80px] border-r border-black/5">
                     <div className="w-12 h-12 rounded-lg bg-white/80 shadow-sm flex items-center justify-center overflow-hidden">
                         {master ? (
@@ -272,7 +272,7 @@ function SealedEquipmentCard({ item }: { item: SealedEquipmentItem }) {
                     </div>
                 </div>
 
-                {/* 右侧：信息 */}
+                {/* Right: info */}
                 <CardContent className="flex-1 p-4 flex flex-col justify-center">
                     <div className="flex items-center gap-2 mb-1">
                         {rarityName && (
@@ -320,13 +320,13 @@ export function EquipmentTab({ items, userEquipments }: EquipmentTabProps) {
         loadEquipmentData();
     }, [getTable]);
 
-    // 分离已解除和未解除的装备
+    // Separate unsealed and sealed equipment
     const { unsealedItems, sealedItems } = useMemo(() => {
         if (!equipmentTable) return { unsealedItems: [], sealedItems: [] };
 
         const masterTables = { EquipmentTable: Array.from(equipmentTable.values()) };
 
-        // 已解除封印的装备：来自 UserEquipmentDtoInfo，未装备在角色上
+        // Unsealed equipment: from UserEquipmentDtoInfo, not equipped on any character
         const unsealed: UnsealedEquipmentItem[] = userEquipments
             .filter((equip) => !equip.characterGuid || equip.characterGuid === '')
             .map((equip) => {
@@ -341,7 +341,7 @@ export function EquipmentTab({ items, userEquipments }: EquipmentTabProps) {
             })
             .sort((a, b) => b.rarity - a.rarity || (b.equipment.reinforcementLv - a.equipment.reinforcementLv));
 
-        // 未解除封印的装备：来自 UserItemDtoInfo，ItemType.Equipment
+        // Sealed equipment: from UserItemDtoInfo, ItemType.Equipment
         const sealed: SealedEquipmentItem[] = items
             .filter((item) => item.itemType === ItemType.Equipment && item.itemCount > 0)
             .map((item) => {
@@ -380,7 +380,7 @@ export function EquipmentTab({ items, userEquipments }: EquipmentTabProps) {
 
     return (
         <div className="space-y-8">
-            {/* 已解除封印的装备 */}
+            {/* Unsealed equipment */}
             {unsealedItems.length > 0 && (
                 <div>
                     <div className="flex items-center gap-2 mb-4">
@@ -396,7 +396,7 @@ export function EquipmentTab({ items, userEquipments }: EquipmentTabProps) {
                 </div>
             )}
 
-            {/* 未解除封印的装备 */}
+            {/* Sealed equipment */}
             {sealedItems.length > 0 && (
                 <div>
                     <div className="flex items-center gap-2 mb-4">

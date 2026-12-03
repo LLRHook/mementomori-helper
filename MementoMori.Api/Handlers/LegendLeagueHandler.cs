@@ -13,7 +13,7 @@ using MementoMori.Ortega.Share.Data.Battle;
 namespace MementoMori.Api.Handlers;
 
 /// <summary>
-/// 传奇竞技场自动对战处理器
+/// Legend League auto-battle handler
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
@@ -30,7 +30,7 @@ public partial class LegendLeagueHandler : IGameActionHandler
         var userId = context.AccountInfo.UserId;
         var nm = context.NetworkManager;
 
-        // 获取配置
+        // Get the config
         using var scope = _serviceProvider.CreateScope();
         var settingService = scope.ServiceProvider.GetRequiredService<PlayerSettingService>();
         var legendLeague = await settingService.GetLegendLeagueSettingsAsync(userId);
@@ -38,13 +38,13 @@ public partial class LegendLeagueHandler : IGameActionHandler
         await _jobLogger.LogAsync(userId, Text.T("LegendChecking"));
 
         var characterDetailInfoDict = new Dictionary<long, List<(string? guid, CharacterDetailInfo? details)>>();
-        int count = 10; // 限制单次任务最多打10次，防止死循环
+        int count = 10; // limit each job to at most 10 fights, to prevent an endless loop
 
         while (count-- > 0)
         {
             try
             {
-                // 1. 获取竞技场信息
+                // 1. Get the arena info
                 var leagueInfoResp = await nm.SendRequest<GetLegendLeagueInfoRequest, GetLegendLeagueInfoResponse>(new GetLegendLeagueInfoRequest());
 
                 if (!leagueInfoResp.IsInTimeCanChallenge)
@@ -54,7 +54,7 @@ public partial class LegendLeagueHandler : IGameActionHandler
                     return;
                 }
 
-                // 2. 检查次数
+                // 2. Check the remaining attempts
                 if (nm.UserSyncData.UserBattleLegendLeagueDtoInfo != null && 
                     nm.UserSyncData.UserBattleLegendLeagueDtoInfo.LegendLeagueTodayCount >= 2) // OrtegaConst.BattlePvp.MaxLegendLeagueBattleFreeCount = 2
                 {
@@ -63,7 +63,7 @@ public partial class LegendLeagueHandler : IGameActionHandler
                     return;
                 }
 
-                // 3. 构建对手列表
+                // 3. Build the opponent list
                 var rivals = new List<(long playerId, long defenseBattlePower, List<(long characterId, string? guid)> characters)>();
                 foreach (var rival in leagueInfoResp.MatchingRivalList)
                 {
@@ -74,7 +74,7 @@ public partial class LegendLeagueHandler : IGameActionHandler
                     ));
                 }
 
-                // 4. 选择目标
+                // 4. Pick a target
                 var targetPlayerId = await SelectTargetAsync(nm, legendLeague, rivals, characterDetailInfoDict);
                 if (targetPlayerId == 0)
                 {
@@ -83,7 +83,7 @@ public partial class LegendLeagueHandler : IGameActionHandler
                     break;
                 }
 
-                // 5. 开始战斗
+                // 5. Start the battle
                 var startResp = await nm.SendRequest<LegendLeagueStartRequest, LegendLeagueStartResponse>(
                     new LegendLeagueStartRequest { RivalPlayerId = targetPlayerId });
 
@@ -92,7 +92,7 @@ public partial class LegendLeagueHandler : IGameActionHandler
                 
                 await _jobLogger.LogAsync(userId, Text.T("LegendBattleResult", rivalName, (isWin ? Text.T("CommonVictory") : Text.T("CommonDefeat")), startResp.GetPoint));
                 
-                // 稍微延迟
+                // Short delay
                 await Task.Delay(Random.Shared.Next(1000, 3000));
             }
             catch (Exception ex)
@@ -112,7 +112,7 @@ public partial class LegendLeagueHandler : IGameActionHandler
     {
         var filtered = rivals.Where(r => !option.ExcludePlayerIds.Contains(r.playerId)).ToList();
 
-        // 角色过滤逻辑
+        // Character filter logic
         if (option.CharacterFilters.Count > 0)
         {
             var toRemove = new HashSet<long>();
@@ -128,14 +128,14 @@ public partial class LegendLeagueHandler : IGameActionHandler
                         }
                     }
                 }
-                // PropertyMoreThanSelf 逻辑较复杂且涉及大量详情请求，暂时不实现，仅做基础过滤
+                // The PropertyMoreThanSelf logic is complex and involves many detail requests; not implemented for now, only basic filtering
             }
             filtered.RemoveAll(r => toRemove.Contains(r.playerId));
         }
 
         if (filtered.Count == 0) return 0;
 
-        // 根据策略排序
+        // Sort according to the strategy
         return option.SelectStrategy switch
         {
             TargetSelectStrategy.LowestBattlePower => filtered.OrderBy(r => r.defenseBattlePower).First().playerId,

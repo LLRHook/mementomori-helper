@@ -10,7 +10,7 @@ using MementoMori.Ortega.Share.Master.Data;
 namespace MementoMori.Api.Handlers;
 
 /// <summary>
-/// 圣装/魔装继承 (manual tool, not in the daily/hourly lists). Port of the old MementoMori/Funcs/EquipmentInheritance.cs:
+/// Holy/Magic equipment inheritance (manual tool, not in the daily/hourly lists). Port of the old MementoMori/Funcs/EquipmentInheritance.cs:
 /// every unequipped S gear at Legend (or Matchless) lv 1 passes its level to a D gear of the same slot. Missing D gear is
 /// taken out of the inventory by briefly equipping it on a character that can wear it, then putting the old piece back.
 /// ponytail: the old Matchless loop also bulk-smelted S/A/B/C gear (CastMany) to make more; dropped, it eats unused gear

@@ -10,7 +10,7 @@ using MementoMori.Ortega.Share.Enums;
 namespace MementoMori.Api.Handlers;
 
 /// <summary>
-/// 无限塔快速战斗处理器
+/// Infinite Tower quick battle handler
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
@@ -47,7 +47,7 @@ public partial class InfiniteTowerHandler : IGameActionHandler
                 return;
             }
 
-            // 检查是否有快速战斗资格
+            // Check whether quick battle is available
             var isBossBattleQuickAvailable = IsBossBattleQuickAvailable(nm.UserSyncData);
             if (!isBossBattleQuickAvailable)
             {
@@ -55,7 +55,7 @@ public partial class InfiniteTowerHandler : IGameActionHandler
                     Masters.OpenContentTable.GetByOpenCommandType(OpenCommandType.BossBattleQuick).OpenContentValue;
             }
 
-            // 每天 3 次免费, 只用剩下的 (以前固定传 3, 当天打过就报错)
+            // 3 free per day, only use what is left (previously a fixed 3 was sent, which errored if it had already been played that day)
             var remaining = 3 - tower.TodayBattleCount;
             if (remaining <= 0)
             {
@@ -76,7 +76,7 @@ public partial class InfiniteTowerHandler : IGameActionHandler
             }
             else
             {
-                // 非快速模式，执行3次普通战斗
+                // Non-quick mode: run 3 normal battles
                 for (var i = 0; i < remaining; i++)
                 {
                     var bossQuickResponse = await nm.SendRequest<StartRequest, StartResponse>(
@@ -95,7 +95,7 @@ public partial class InfiniteTowerHandler : IGameActionHandler
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "无限塔战斗失败 for user {UserId}", userId);
+            _logger.LogWarning(ex, "Infinite Tower battle failed for user {UserId}", userId);
         }
     }
 }

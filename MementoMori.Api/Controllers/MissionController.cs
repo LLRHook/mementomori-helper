@@ -14,9 +14,9 @@ public partial class MissionController : ControllerBase
     private readonly MissionService _missionService;
 
     /// <summary>
-    /// 获取任务信息
+    /// Get mission info
     /// </summary>
-    /// <param name="missionGroupTypes">任务组类型列表（可选，为空则获取所有）</param>
+    /// <param name="missionGroupTypes">List of mission group types (optional; if empty, get all)</param>
     [HttpGet("info")]
     public async Task<ActionResult<ApiGetMissionInfoResponse>> GetMissionInfo(
         [FromQuery] List<MissionGroupType>? missionGroupTypes = null)
@@ -26,7 +26,7 @@ public partial class MissionController : ControllerBase
             // Get user ID from HttpContext (set by middleware)
             var userId = (long)HttpContext.Items["UserId"]!;
             
-            // 如果未指定类型，默认获取主要任务类型
+            // If no type is specified, get the main mission types by default
             var types = missionGroupTypes ?? new List<MissionGroupType>
             {
                 MissionGroupType.Daily,
@@ -55,7 +55,7 @@ public partial class MissionController : ControllerBase
     }
 
     /// <summary>
-    /// 领取任务奖励
+    /// Claim mission rewards
     /// </summary>
     [HttpPost("claim")]
     public async Task<ActionResult<ApiClaimMissionResponse>> ClaimMissionRewards(
@@ -99,7 +99,7 @@ public partial class MissionController : ControllerBase
     }
 
     /// <summary>
-    /// 领取活跃度/功勋奖励
+    /// Claim activity/merit rewards
     /// </summary>
     [HttpPost("claim-activity")]
     public async Task<ActionResult<ApiClaimActivityRewardResponse>> ClaimActivityReward(

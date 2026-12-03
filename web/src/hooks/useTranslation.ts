@@ -3,7 +3,7 @@ import { useLocalizationStore } from '@/store/localization-store';
 
 /**
  * useTranslation Hook
- * 统一封装 useLocalizationStore，为现有组件提供兼容接口
+ * Unified wrapper around useLocalizationStore, providing a compatible interface for existing components
  */
 export function useTranslation() {
     const t = useLocalizationStore(state => state.t);

@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace MementoMori.Common.CustConverters;
 
 /// <summary>
-/// 将 long/ulong 序列化为字符串的自定义转换器
+/// Custom converter that serializes long/ulong as strings
 /// </summary>
 public class LongToStringConverter : JsonConverter<long>
 {

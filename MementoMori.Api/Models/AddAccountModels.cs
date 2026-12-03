@@ -3,7 +3,7 @@ using TypeGen.Core.TypeAnnotations;
 namespace MementoMori.Api.Models;
 
 /// <summary>
-/// 添加账号请求 - 方式1：直接使用 ClientKey
+/// Add account request - option 1: directly use ClientKey
 /// </summary>
 [ExportTsClass]
 public class AddAccountWithClientKeyRequest
@@ -14,7 +14,7 @@ public class AddAccountWithClientKeyRequest
 }
 
 /// <summary>
-/// 添加账号请求 - 方式2：使用密码（引继码）
+/// Add account request - option 2: use a password (transfer code)
 /// </summary>
 [ExportTsClass]
 public class AddAccountWithPasswordRequest
@@ -25,7 +25,7 @@ public class AddAccountWithPasswordRequest
 }
 
 /// <summary>
-/// 获取 ClientKey 响应
+/// Get ClientKey response
 /// </summary>
 [ExportTsClass]
 public class GetClientKeyResponse

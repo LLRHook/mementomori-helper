@@ -5,7 +5,7 @@ using MementoMori.Ortega.Share.Data.ApiInterface.BountyQuest;
 namespace MementoMori.Api.Handlers;
 
 /// <summary>
-/// 悬赏任务奖励领取处理器
+/// Bounty quest reward claim handler
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
@@ -22,7 +22,7 @@ public partial class BountyQuestRewardHandler : IGameActionHandler
         var nm = context.NetworkManager;
         var timeManager = context.TimeManager;
 
-        // 检查悬赏任务功能是否已解锁
+        // Check whether the bounty quest feature is unlocked
         var userSyncData = nm.UserSyncData;
         var openContentMb = OpenContentTable.GetByOpenCommandType(OpenCommandType.BountyQuest);
         var isAvailable = userSyncData?.UserBattleBossDtoInfo?.BossClearMaxQuestId >= openContentMb.OpenContentValue;
@@ -34,11 +34,11 @@ public partial class BountyQuestRewardHandler : IGameActionHandler
 
         await _jobLogger.LogAsync(userId, Text.T("BountyRewardStarting"));
 
-        // 获取悬赏任务列表
+        // Get the bounty quest list
         var getListResponse = await nm.SendRequest<GetListRequest, GetListResponse>(
             new GetListRequest());
 
-        // 找出已完成且未领取奖励的任务
+        // Find the quests that are completed and whose rewards are not yet claimed
         var serverNow = timeManager.ServerNow;
         var currentTimestamp = new DateTimeOffset(serverNow).ToUnixTimeMilliseconds();
 
@@ -49,7 +49,7 @@ public partial class BountyQuestRewardHandler : IGameActionHandler
 
         if (questIds.Count > 0)
         {
-            // 一个一个领: 一次领多个 (Claim All) 要等级解锁, 没解锁会报 142019 (master #118 的修复)
+            // Claim one by one: claiming several at once (Claim All) needs a level unlock and reports 142019 if locked (the fix for master #118)
             foreach (var questId in questIds)
             {
                 RewardResponse rewardResponse;
@@ -65,7 +65,7 @@ public partial class BountyQuestRewardHandler : IGameActionHandler
                 }
                 catch (NetworkManager.ApiErrorException e) when (e.ErrorCode != ErrorCode.CommonNoSession && e.ErrorCode != ErrorCode.CommonLoggedInAnotherDevice)
                 {
-                    // 单个任务领不了 (BountyQuestInvalidRewardBountyQuest 等) 不影响其他的
+                    // A single quest that cannot be claimed (BountyQuestInvalidRewardBountyQuest etc.) does not affect the others
                     _logger.LogWarning("Bounty quest {QuestId} claim skipped: {Error}", questId, e.Message);
                     continue;
                 }
@@ -74,7 +74,7 @@ public partial class BountyQuestRewardHandler : IGameActionHandler
                     await _jobLogger.LogAsync(userId, Text.T("BountyRewardItem", item.ItemType, item.ItemCount));
             }
 
-            // 刷新任务列表
+            // Refresh the quest list
             await nm.SendRequest<GetListRequest, GetListResponse>(new GetListRequest());
             
             await _jobLogger.LogAsync(userId, Text.T("BountyRewardsClaimed", questIds.Count));
@@ -84,7 +84,7 @@ public partial class BountyQuestRewardHandler : IGameActionHandler
             await _jobLogger.LogAsync(userId, Text.T("BountyNoRewards"));
         }
 
-        // 最后获取一次任务列表更新状态
+        // Finally fetch the quest list once more to update the state
         await nm.SendRequest<GetListRequest, GetListResponse>(new GetListRequest());
     }
 }

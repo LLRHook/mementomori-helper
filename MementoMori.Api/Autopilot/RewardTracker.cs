@@ -19,8 +19,8 @@ using StarsGuidance = MementoMori.Ortega.Share.Data.ApiInterface.StarsGuidanceTr
 namespace MementoMori.Api.Autopilot;
 
 /// <summary>
-/// 监听所有游戏响应, 把领到的奖励和好友操作记进成长记录
-/// (不管是定时任务还是界面上手动点的都会记)
+/// Listens to all game responses and records claimed rewards and friend actions in the growth log
+/// (recorded whether triggered by a scheduled task or clicked manually in the UI)
 /// </summary>
 public class RewardTracker : IHostedService
 {
@@ -78,7 +78,7 @@ public class RewardTracker : IHostedService
         };
         if (entry is not { } e) return;
 
-        // 不阻塞请求线程
+        // do not block the request thread
         _ = Task.Run(async () =>
         {
             try { await _tracker.TrackAsync(userId, e.Item1, e.Item2); }
@@ -86,7 +86,7 @@ public class RewardTracker : IHostedService
         });
     }
 
-    // "登录奖励: 金币 ×1,000, 钻石 ×20"
+    // "Login reward: Gold ×1,000, Diamonds ×20"
     private static (GrowthKind, string)? Rewards(string source, params IEnumerable<IUserItem>?[] lists)
     {
         var items = lists.Where(l => l != null).SelectMany(l => l!).Where(i => i is {ItemCount: > 0})

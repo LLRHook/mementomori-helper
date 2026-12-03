@@ -37,13 +37,13 @@ export function MonthlyLoginBonusDialog({ open, onOpenChange }: MonthlyLoginBonu
     const { t } = useTranslation();
     const { getItemName, isLoading: isItemNameLoading } = useItemName();
 
-    // 获取当前月份的 Master 数据
+    // Get the Master data for the current month
     const { data: monthlyBonusMb, loading: loadingMb } = useMasterData<MonthlyLoginBonusMB>(
         'MonthlyLoginBonusTable',
         info?.monthlyLoginBonusId
     );
 
-    // 获取奖励列表 Master 数据
+    // Get the reward list Master data
     const { data: rewardListMb, loading: loadingRewardList } = useMasterData<MonthlyLoginBonusRewardListMB>(
         'MonthlyLoginBonusRewardListTable',
         monthlyBonusMb?.rewardListId
@@ -60,7 +60,7 @@ export function MonthlyLoginBonusDialog({ open, onOpenChange }: MonthlyLoginBonu
         }
     }, [open]);
 
-    // 数据加载完成后，默认选中今天（如果今天未领取）
+    // After data loads, select today by default (if today's reward has not been claimed)
     useEffect(() => {
         if (info && !loading) {
             const currentDay = new Date().getDate();
@@ -94,14 +94,14 @@ export function MonthlyLoginBonusDialog({ open, onOpenChange }: MonthlyLoginBonu
         try {
             const response = await ortegaApi.loginBonus.receiveDailyLoginBonus({ receiveDay: day }) as LoginBonusReceiveDailyLoginBonusResponse;
 
-            // 构建奖励文本
+            // Build the reward text
             const rewardText = response.rewardItemList
                 .map(item => `${getItemName(item.itemType, item.itemId)}×${item.itemCount.toLocaleString()}`)
                 .join(', ');
 
             setReceiveSuccess({ day, items: rewardText });
 
-            // 3秒后清除成功提示
+            // Clear the success message after 3 seconds
             setTimeout(() => setReceiveSuccess(null), 3000);
         } catch (err) {
             console.error('Failed to receive daily login bonus:', err);
@@ -109,7 +109,7 @@ export function MonthlyLoginBonusDialog({ open, onOpenChange }: MonthlyLoginBonu
             setTimeout(() => setError(null), 3000);
         }
 
-        // 无论成功失败都刷新数据并重置状态
+        // Whether it succeeded or failed, refresh data and reset state
         try {
             await fetchMonthlyLoginBonusInfo();
         } catch (refreshErr) {
@@ -122,7 +122,7 @@ export function MonthlyLoginBonusDialog({ open, onOpenChange }: MonthlyLoginBonu
     const isReceivedDaily = (day: number) => info?.receivedDailyRewardDayList?.includes(day) ?? false;
     const isReceivedCount = (dayCount: number) => info?.receivedLoginCountRewardDayList?.includes(dayCount) ?? false;
 
-    // 根据实际日期计算今天是这个月的第几天
+    // Compute which day of the month today is from the actual date
     const today = new Date().getDate();
 
     const isAllLoading = loading || loadingMb || loadingRewardList || isItemNameLoading;
@@ -160,7 +160,7 @@ export function MonthlyLoginBonusDialog({ open, onOpenChange }: MonthlyLoginBonu
                     </div>
                 ) : (
                     <div className="space-y-6">
-                        {/* 每日签到 */}
+                        {/* Daily check-in */}
                         <div>
                             <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
                                 {rewardListMb?.dailyRewardList?.map((reward: LoginDailyRewardInfo) => {
@@ -220,7 +220,7 @@ export function MonthlyLoginBonusDialog({ open, onOpenChange }: MonthlyLoginBonu
                             )}
                         </div>
 
-                        {/* 累计签到 */}
+                        {/* Cumulative check-in */}
                         <div>
                             <h4 className="text-sm font-medium text-muted-foreground mb-3">{t('LOGIN_BONUS_CUMULATIVE_TITLE')}</h4>
                             <div className="grid grid-cols-4 gap-3">
@@ -240,7 +240,7 @@ export function MonthlyLoginBonusDialog({ open, onOpenChange }: MonthlyLoginBonu
                                                         : "bg-card border-border opacity-60"
                                             )}
                                         >
-                                            {/* 天数标识 */}
+                                            {/* Day-count label */}
                                             <div className={cn(
                                                 "w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold mb-2",
                                                 received
@@ -252,7 +252,7 @@ export function MonthlyLoginBonusDialog({ open, onOpenChange }: MonthlyLoginBonu
                                                 {t('LOGIN_BONUS_DAYS', [String(reward.dayCount)])}
                                             </div>
 
-                                            {/* 奖励列表 */}
+                                            {/* Reward list */}
                                             <div className="flex flex-col gap-1 w-full">
                                                 {reward.rewardItemList.map((item, idx) => (
                                                     <div key={idx} className="text-xs">
@@ -262,7 +262,7 @@ export function MonthlyLoginBonusDialog({ open, onOpenChange }: MonthlyLoginBonu
                                                 ))}
                                             </div>
 
-                                            {/* 状态 */}
+                                            {/* Status */}
                                             <div className="mt-2 pt-2 border-t w-full">
                                                 {received ? (
                                                     <div className="flex items-center justify-center gap-1 text-green-600 text-xs">

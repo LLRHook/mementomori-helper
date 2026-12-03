@@ -4,7 +4,7 @@ using MementoMori.Ortega.Share.Data.ApiInterface.User;
 namespace MementoMori.Api.Services;
 
 /// <summary>
-/// 账户服务 - 简化版，使用 AccountManager
+/// Account service - simplified version, uses AccountManager
 /// </summary>
 [RegisterScoped]
 [AutoConstructor]
@@ -30,13 +30,13 @@ public partial class AccountService
     }
 
     /// <summary>
-    /// 添加账号 - 使用密码（引继码）
+    /// Add an account - using a password (transfer code)
     /// </summary>
     public async Task<GetClientKeyResponse> AddAccountWithPasswordAsync(long userId, string password, string name)
     {
         try
         {
-            // 获取 ClientKey
+            // Get ClientKey
             var clientKey = await _credentialService.GetClientKeyAsync(userId, password);
             
             if (string.IsNullOrEmpty(clientKey))
@@ -48,7 +48,7 @@ public partial class AccountService
                 };
             }
 
-            // 添加账号
+            // Add the account
             _accountManager.AddAccount(userId, clientKey, name);
             await _settingService.InitializeDefaultSettingsAsync(userId);
 
@@ -77,7 +77,7 @@ public partial class AccountService
 
     public record WorldInfo(long WorldId, long PlayerId, string Name, long PlayerRank, long LastLoginTime, bool Current);
 
-    /// <summary>这个账号在每个世界的角色 (同一个引继码可以在多个世界各有一个角色)</summary>
+    /// <summary>This account's characters in each world (the same transfer code can have one character in each of several worlds)</summary>
     public async Task<List<WorldInfo>> GetWorldsAsync(long userId)
     {
         var context = await _accountManager.GetOrCreateAsync(userId);
@@ -90,12 +90,12 @@ public partial class AccountService
             .ToList();
     }
 
-    /// <summary>换到另一个世界的角色并重新登录 (之后自动登录也会留在这个世界)</summary>
+    /// <summary>Switch to the character in another world and log in again (later automatic logins will also stay in this world)</summary>
     public async Task<SimpleLoginResponse> SwitchWorldAsync(long userId, long worldId)
     {
         var context = await _accountManager.GetOrCreateAsync(userId);
         _accountManager.UpdateLoginStatus(userId, false);
-        context.AccountInfo.CurrentWorldId = worldId; // LoginAsync 会优先选它, 登录成功后写进数据库
+        context.AccountInfo.CurrentWorldId = worldId; // LoginAsync prefers it; written to the database after a successful login
         return await LoginAsync(userId, context.AccountInfo.ClientKey);
     }
 
@@ -103,11 +103,11 @@ public partial class AccountService
     {
         try
         {
-            // 1. 获取账户上下文（包含专属 NetworkManager）
+            // 1. Get the account context (including its dedicated NetworkManager)
             var context = await _accountManager.GetOrCreateAsync(userId);
             var nm = context.NetworkManager;
 
-            // 2. 获取玩家数据列表（这会同时在 NetworkManager 内部缓存 LoginRequest）
+            // 2. Get the player data list (this also caches LoginRequest inside NetworkManager)
             var loginRequest = new MementoMori.Ortega.Share.Data.ApiInterface.Auth.LoginRequest
             {
                 UserId = userId,
@@ -126,30 +126,30 @@ public partial class AccountService
                 };
             }
 
-            // 3. 选择最近登录的世界
-            // 留在上次用的世界; 没有就选等级最高的角色. 以前选 "最近登录" 的世界,
-            // 玩家在别的世界开个新号 (或用游戏客户端登录过) 就会被切到那个 2 级的新号上
+            // 3. Pick the most recently logged-in world
+            // Stay in the world used last time; if none, pick the highest-level character. It used to pick the "most recently logged in" world,
+            // so if the player started a new account in another world (or logged in via the game client), it would switch to that level-2 new account
             var latestWorld = playerDataList.FirstOrDefault(p => p.WorldId == context.AccountInfo.CurrentWorldId)
                               ?? playerDataList.OrderByDescending(p => p.PlayerRank).ThenByDescending(p => p.LastLoginTime).First();
             
-            // 4. 执行真正登录流程（发送 LoginPlayerRequest，建立 Session）
+            // 4. Run the actual login flow (send LoginPlayerRequest, establish the Session)
             _logger.LogInformation("Attempting full login for user {UserId} on World {WorldId}", userId, latestWorld.WorldId);
             await nm.LoginAsync(latestWorld.WorldId);
 
-            // 4.1 同步 TimeServer 到账户级 TimeManager
+            // 4.1 Sync TimeServer to the account-level TimeManager
             if (nm.TimeServerMb != null)
             {
                 context.TimeManager.SetTimeServerMb(nm.TimeServerMb);
             }
 
-            // 4.2 获取用户数据（参考原始 Blazor 版本的 AuthLogin 流程）
+            // 4.2 Get the user data (following the AuthLogin flow of the original Blazor version)
             _logger.LogInformation("Fetching user data for user {UserId}", userId);
             await nm.SendRequest<GetUserDataRequest, GetUserDataResponse>(new GetUserDataRequest());
 
-            // 5. 更新本地账号登录状态
+            // 5. Update the local account login status
             _accountManager.UpdateLoginStatus(userId, true, latestWorld.WorldId);
 
-            // 6. 注册/刷新定时任务
+            // 6. Register/refresh scheduled jobs
             await _jobManager.RegisterJobsAsync(userId);
             await _growthTracker.SnapshotAsync(userId, context.NetworkManager.UserSyncData);
             

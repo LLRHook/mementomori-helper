@@ -49,19 +49,19 @@ export function BattlePage() {
     const [isLoading, setIsLoading] = useState(true);
     const [currentTime, setCurrentTime] = useState(Date.now());
 
-    // 自动刷主线状态
+    // Auto main-story farming status
     const [taskStatus, setTaskStatus] = useState<BackgroundTaskStatus | null>(null);
     const [targetQuestId, setTargetQuestId] = useState<string>('0');
     const [bossLogs, setBossLogs] = useState<string[]>([]);
     const jobHubRef = useRef<HubConnection | null>(null);
     const logEndRef = useRef<HTMLDivElement>(null);
 
-    // 日志自动滚动到底部
+    // Auto-scroll the log to the bottom
     useEffect(() => {
         logEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }, [bossLogs]);
 
-    // 加载 Master 数据
+    // Load Master data
     const { data: questTable } = useMasterTable<QuestMB>('QuestTable');
     const { data: chapterTable } = useMasterTable<ChapterMB>('ChapterTable');
 
@@ -91,12 +91,12 @@ export function BattlePage() {
 
     useEffect(() => {
         loadUserData();
-        // 每分钟更新一次当前时间，用于计算挂机收益
+        // Update the current time every minute, used to calculate idle income
         const timer = setInterval(() => setCurrentTime(Date.now()), 60000);
         return () => clearInterval(timer);
     }, []);
 
-    // 获取后台任务状态
+    // Fetch background task status
     const fetchTaskStatus = async () => {
         if (!currentAccountId) return;
         try {
@@ -107,7 +107,7 @@ export function BattlePage() {
         }
     };
 
-    // SignalR 连接用于接收日志
+    // SignalR connection used to receive logs
     useEffect(() => {
         if (!currentAccountId) return;
 
@@ -130,12 +130,12 @@ export function BattlePage() {
 
     useEffect(() => {
         fetchTaskStatus();
-        // 每5秒刷新一次状态
+        // Refresh status every 5 seconds
         const interval = setInterval(fetchTaskStatus, 5000);
         return () => clearInterval(interval);
     }, [currentAccountId]);
 
-    // 开始自动刷主线
+    // Start auto main-story farming
     const handleStartAutoBoss = async () => {
         if (!currentAccountId) return;
         try {
@@ -149,7 +149,7 @@ export function BattlePage() {
         }
     };
 
-    // 停止自动刷主线
+    // Stop auto main-story farming
     const handleStopAutoBoss = async () => {
         if (!currentAccountId) return;
         try {
@@ -162,22 +162,22 @@ export function BattlePage() {
         }
     };
 
-    // 计算逻辑
+    // Calculation logic
     const maxQuestId = userData?.userBattleBossDtoInfo?.bossClearMaxQuestId || 0;
 
-    // 当前正在挂机的关卡（通常是已通关的最大关卡）
+    // Stage currently being idled (usually the highest cleared stage)
     const currentQuest = useMemo(() => {
         if (!questTable) return null;
         return questTable.find(q => q.id === maxQuestId) || questTable[0];
     }, [questTable, maxQuestId]);
 
-    // 下一个要挑战的关卡
+    // Next stage to challenge
     const nextQuest = useMemo(() => {
         if (!questTable) return null;
         return questTable.find(q => q.id === maxQuestId + 1);
     }, [questTable, maxQuestId]);
 
-    // 自动战斗时长计算
+    // Auto-battle duration calculation
     const autoBattleStats = useMemo(() => {
         if (!userData || !currentQuest) return { timeStr: t('[CommonMinuteFormat]', [0]), minutes: 0, gold: 0, exp: 0, progress: 0 };
 
@@ -193,11 +193,11 @@ export function BattlePage() {
             minutes: diffMinutes,
             gold: diffMinutes * (currentQuest.goldPerMinute || 0),
             exp: diffMinutes * (currentQuest.minPlayerExp || 0),
-            progress: Math.min(100, (diffMinutes / (24 * 60)) * 100) // 假设24小时满溢
+            progress: Math.min(100, (diffMinutes / (24 * 60)) * 100) // Assume the cap is reached at 24 hours
         };
     }, [userData, currentQuest, currentTime, t]);
 
-    // 领民数据汇总
+    // Citizen data summary
     const citizenStats = useMemo(() => {
         if (!questTable || !chapterTable) return { total: 0, byRegion: [] };
 
@@ -207,7 +207,7 @@ export function BattlePage() {
             return {
                 name: t(chapter.territoryNameKey) || t('BATTLE_CHAPTER', [chapter.id]),
                 count: population,
-                bonus: t('BATTLE_INCOME_BONUS', [Math.floor(population / 100)]) // 模拟加成逻辑
+                bonus: t('BATTLE_INCOME_BONUS', [Math.floor(population / 100)]) // Simulated bonus logic
             };
         }).filter(s => s.count > 0);
 
@@ -215,11 +215,11 @@ export function BattlePage() {
         return { total, byRegion: stats };
     }, [questTable, chapterTable, maxQuestId, t]);
 
-    // 自动刷主线目标关卡选项（显示未来50个关卡）
+    // Auto main-story target stage options (shows the next 50 stages)
     const targetQuestOptions = useMemo(() => {
         if (!questTable || questTable.length === 0) return [];
 
-        // 解析 Memo 格式 "章节-关卡号" 用于排序
+        // Parse the Memo format "chapter-stage number" for sorting
         const parseMemo = (memo: string): [number, number] => {
             if (!memo) return [0, 0];
             const parts = memo.split('-');
@@ -232,7 +232,7 @@ export function BattlePage() {
         return [...questTable]
             .filter(q => q.baseBattlePower > 0 && q.id > maxQuestId)
             .sort((a, b) => {
-                // 先按 chapterId 排序，再按 Memo 中的关卡号排序
+                // Sort by chapterId first, then by the stage number in Memo
                 if (a.chapterId !== b.chapterId) {
                     return a.chapterId - b.chapterId;
                 }
@@ -247,7 +247,7 @@ export function BattlePage() {
             }));
     }, [questTable, maxQuestId, t]);
 
-    // 关卡列表显示逻辑（当前关卡前后5关）
+    // Stage list display logic (5 stages before and after the current stage)
     const displayStages = useMemo(() => {
         if (!questTable || questTable.length === 0) return [];
 
@@ -258,7 +258,7 @@ export function BattlePage() {
         const end = Math.min(sortedQuests.length, centerIndex + 3);
 
         return sortedQuests.slice(start, end).map(q => {
-            // 优先使用 Memo 字段（格式如 "8-96"）
+            // Prefer the Memo field (format like "8-96")
             const displayName = q.memo || t('BATTLE_STAGE', [q.id]);
 
             return {
@@ -271,12 +271,12 @@ export function BattlePage() {
         });
     }, [questTable, maxQuestId, t]);
 
-    // 操作处理
+    // Action handlers
     const handleClaimReward = async () => {
         try {
             await ortegaApi.battle.rewardAutoBattle({});
             toast({ title: t('BATTLE_CLAIM_SUCCESS'), description: t('BATTLE_CLAIM_SUCCESS_DESC') });
-            loadUserData(); // 刷新数据
+            loadUserData(); // Refresh data
         } catch (error) {
             console.error('Claim reward failed:', error);
             toast({ title: t('BATTLE_CLAIM_FAILED'), description: t('BATTLE_API_ERROR'), variant: 'destructive' });
@@ -285,7 +285,7 @@ export function BattlePage() {
 
     const handleQuickBattle = async () => {
         try {
-            // 判断使用免费次数还是消耗钻石
+            // Decide whether to use free attempts or spend diamonds
             const useFree = battleAutoData && battleAutoData.quickTodayUseCurrencyCount < 1;
             await ortegaApi.battle.quick({
                 questQuickExecuteType: useFree ? QuestQuickExecuteType.Currency : QuestQuickExecuteType.Currency,
@@ -327,9 +327,9 @@ export function BattlePage() {
 
     return (
         <div className="space-y-6">
-            {/* 主要功能区 */}
+            {/* Main feature area */}
             <div className="grid gap-6 md:grid-cols-3">
-                {/* 自动战斗 */}
+                {/* Auto battle */}
                 <Card className="hover:shadow-lg transition-shadow">
                     <CardHeader>
                         <div className="flex items-center gap-3">
@@ -375,7 +375,7 @@ export function BattlePage() {
                     </CardContent>
                 </Card>
 
-                {/* 高速战斗 */}
+                {/* Fast battle */}
                 <Card className="hover:shadow-lg transition-shadow">
                     <CardHeader>
                         <div className="flex items-center gap-3">
@@ -429,7 +429,7 @@ export function BattlePage() {
                     </CardContent>
                 </Card>
 
-                {/* 挑战首领 */}
+                {/* Challenge boss */}
                 <Card className="hover:shadow-lg transition-shadow">
                     <CardHeader>
                         <div className="flex items-center gap-3">
@@ -486,7 +486,7 @@ export function BattlePage() {
                 </Card>
             </div>
 
-            {/* 关卡列表与领民数据 */}
+            {/* Stage list and citizen data */}
             <Tabs defaultValue="stages" className="space-y-4">
                 <TabsList className="grid w-full grid-cols-4">
                     <TabsTrigger value="stages">{t('BATTLE_TAB_STAGES')}</TabsTrigger>
@@ -495,7 +495,7 @@ export function BattlePage() {
                     <TabsTrigger value="citizens">{t('[DialogAutoBattleStatisticsTabPopulation]')}</TabsTrigger>
                 </TabsList>
 
-                {/* 关卡进度 */}
+                {/* Stage progress */}
                 <TabsContent value="stages" className="space-y-4">
                     <div className="grid gap-4">
                         {displayStages.map((stage) => (
@@ -565,10 +565,10 @@ export function BattlePage() {
                     </div>
                 </TabsContent>
 
-                {/* 自动刷主线 */}
+                {/* Auto main-story farming */}
                 <TabsContent value="autoboss" className="space-y-4">
                     <div className="grid gap-6 md:grid-cols-2">
-                        {/* 控制面板 */}
+                        {/* Control panel */}
                         <Card>
                             <CardHeader>
                                 <CardTitle className="flex items-center gap-2">
@@ -634,7 +634,7 @@ export function BattlePage() {
                                     </Button>
                                 </div>
 
-                                {/* 状态显示 */}
+                                {/* Status display */}
                                 {taskStatus?.autoBossProgress && (
                                     <div className="mt-4 p-3 bg-muted rounded-lg space-y-2">
                                         <div className="flex items-center justify-between text-sm">
@@ -667,7 +667,7 @@ export function BattlePage() {
                             </CardContent>
                         </Card>
 
-                        {/* 日志面板 */}
+                        {/* Log panel */}
                         <Card>
                             <CardHeader>
                                 <CardTitle className="flex items-center gap-2">
@@ -697,7 +697,7 @@ export function BattlePage() {
                     </div>
                 </TabsContent>
 
-                {/* 战斗数据 */}
+                {/* Battle data */}
                 <TabsContent value="stats" className="space-y-4">
                     <Card>
                         <CardHeader>
@@ -748,7 +748,7 @@ export function BattlePage() {
                     </Card>
                 </TabsContent>
 
-                {/* 领民数据 */}
+                {/* Citizen data */}
                 <TabsContent value="citizens" className="space-y-4">
                     <Card>
                         <CardHeader>

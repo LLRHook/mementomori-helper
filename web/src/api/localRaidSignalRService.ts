@@ -3,11 +3,11 @@ import { LocalRaidPartyInfo } from '@/api/generated';
 import { useAccountStore } from '@/store/accountStore';
 import { API_BASE } from '@/lib/base-path';
 
-// 重新导出类型
+// Re-export types
 export type { LocalRaidPartyInfo } from '@/api/generated';
 
 /**
- * LocalRaid 会话状态
+ * LocalRaid session state
  */
 export interface LocalRaidSessionState {
     isConnected: boolean;
@@ -16,7 +16,7 @@ export interface LocalRaidSessionState {
 }
 
 /**
- * LocalRaid 会话信息
+ * LocalRaid session info
  */
 export interface LocalRaidSessionInfo {
     userId: number;
@@ -26,7 +26,7 @@ export interface LocalRaidSessionInfo {
 }
 
 /**
- * LocalRaid 错误信息
+ * LocalRaid error info
  */
 export interface LocalRaidError {
     errorCode: number;
@@ -34,7 +34,7 @@ export interface LocalRaidError {
 }
 
 /**
- * 邀请信息
+ * Invite info
  */
 export interface LocalRaidInviteInfo {
     invitePlayerId: number;
@@ -47,7 +47,7 @@ export interface LocalRaidInviteInfo {
 }
 
 /**
- * 创建房间请求参数
+ * Create-room request parameters
  */
 export interface CreateRoomParams {
     conditionsType: number;
@@ -58,7 +58,7 @@ export interface CreateRoomParams {
 }
 
 /**
- * 加入房间请求参数
+ * Join-room request parameters
  */
 export interface JoinRoomParams {
     roomId: string;
@@ -66,7 +66,7 @@ export interface JoinRoomParams {
 }
 
 /**
- * 事件回调接口
+ * Event callback interface
  */
 export interface LocalRaidCallbacks {
     onSessionJoined?: (info: LocalRaidSessionInfo) => void;
@@ -88,8 +88,8 @@ export interface LocalRaidCallbacks {
 }
 
 /**
- * LocalRaid SignalR 服务
- * 处理 Web 前端与后端的实时通信
+ * LocalRaid SignalR service
+ * Handles real-time communication between the web frontend and the backend
  */
 class LocalRaidSignalRService {
     private connection: signalR.HubConnection | null = null;
@@ -104,21 +104,21 @@ class LocalRaidSignalRService {
     }
 
     /**
-     * 设置事件回调
+     * Set event callbacks
      */
     setCallbacks(callbacks: LocalRaidCallbacks) {
         this.callbacks = { ...this.callbacks, ...callbacks };
     }
 
     /**
-     * 启动连接
+     * Start the connection
      */
     async start(): Promise<void> {
         if (this.connection && this.isConnected) {
             return;
         }
 
-        // 获取当前用户 ID
+        // Get the current user ID
         const currentAccountId = useAccountStore.getState().currentAccountId;
         if (!currentAccountId) {
             throw new Error('No account selected');
@@ -143,7 +143,7 @@ class LocalRaidSignalRService {
         try {
             await this.connection.start();
             
-            // 等待连接就绪
+            // Wait for the connection to be ready
             let retries = 10;
             while (this.connection.state !== signalR.HubConnectionState.Connected && retries-- > 0) {
                 await new Promise(resolve => setTimeout(resolve, 100));
@@ -164,7 +164,7 @@ class LocalRaidSignalRService {
     }
 
     /**
-     * 停止连接
+     * Stop the connection
      */
     async stop(): Promise<void> {
         if (this.connection) {
@@ -176,12 +176,12 @@ class LocalRaidSignalRService {
     }
 
     /**
-     * 设置 SignalR 事件处理器
+     * Set up SignalR event handlers
      */
     private setupHandlers(): void {
         if (!this.connection) return;
 
-        // 连接事件
+        // Connection events
         this.connection.onclose(() => {
             this.isConnected = false;
             this.callbacks.onConnectionStateChanged?.(false);
@@ -195,76 +195,76 @@ class LocalRaidSignalRService {
             console.log('LocalRaid SignalR Reconnected');
         });
 
-        // 房间列表
+        // Room list
         this.connection.on('OnRoomListReceived', (rooms: LocalRaidPartyInfo[]) => {
             this.callbacks.onRoomListReceived?.(rooms);
         });
 
-        // 加入房间
+        // Join room
         this.connection.on('OnRoomJoined', (room: LocalRaidPartyInfo) => {
             this.callbacks.onRoomJoined?.(room);
         });
 
-        // 房间更新
+        // Room update
         this.connection.on('OnRoomUpdated', (room: LocalRaidPartyInfo) => {
             this.callbacks.onRoomUpdated?.(room);
         });
 
-        // 离开房间
+        // Leave room
         this.connection.on('OnLeaveRoom', () => {
             this.callbacks.onRoomLeft?.();
         });
 
-        // 房间解散
+        // Room disbanded
         this.connection.on('OnRoomDisbanded', () => {
             this.callbacks.onRoomDisbanded?.();
         });
 
-        // 房间锁定
+        // Room locked
         this.connection.on('OnRoomLocked', () => {
             this.callbacks.onRoomLocked?.();
         });
 
-        // 战斗开始
+        // Battle started
         this.connection.on('OnBattleStarted', () => {
             this.callbacks.onBattleStarted?.();
         });
 
-        // 准备战斗
+        // Prepare for battle
         this.connection.on('OnReadyBattle', () => {
             this.callbacks.onReadyBattle?.();
         });
 
-        // 被邀请
+        // Invited
         this.connection.on('OnInvited', (invite: LocalRaidInviteInfo) => {
             this.callbacks.onInvited?.(invite);
         });
 
-        // 邀请被拒绝
+        // Invitation rejected
         this.connection.on('OnInviteRefused', (response: unknown) => {
             this.callbacks.onInviteRefused?.(response);
         });
 
-        // 被拒绝
+        // Rejected
         this.connection.on('OnRefused', () => {
             this.callbacks.onRefused?.();
         });
 
-        // 错误
+        // Error
         this.connection.on('OnError', (error: LocalRaidError) => {
             this.callbacks.onError?.(error);
         });
 
-        // 队伍人数更新
+        // Party size update
         this.connection.on('OnPartyCountUpdated', (counts: Record<number, number>) => {
             this.callbacks.onPartyCountUpdated?.(counts);
         });
     }
 
-    // ==================== Hub 方法调用 ====================
+    // ==================== Hub method calls ====================
 
     /**
-     * 加入 LocalRaid 会话
+     * Join a LocalRaid session
      */
     async joinSession(): Promise<LocalRaidSessionInfo> {
         await this.ensureConnection();
@@ -272,14 +272,14 @@ class LocalRaidSignalRService {
     }
 
     /**
-     * 离开 LocalRaid 会话
+     * Leave a LocalRaid session
      */
     async leaveSession(): Promise<void> {
         await this.connection?.invoke('LeaveSession');
     }
 
     /**
-     * 获取当前会话状态
+     * Get the current session state
      */
     async getCurrentState(): Promise<LocalRaidSessionState> {
         await this.ensureConnection();
@@ -287,7 +287,7 @@ class LocalRaidSignalRService {
     }
 
     /**
-     * 获取房间列表
+     * Get the room list
      */
     async getRoomList(questId: number): Promise<void> {
         await this.ensureConnection();
@@ -295,7 +295,7 @@ class LocalRaidSignalRService {
     }
 
     /**
-     * 创建房间
+     * Create a room
      */
     async createRoom(params: CreateRoomParams): Promise<void> {
         await this.ensureConnection();
@@ -303,7 +303,7 @@ class LocalRaidSignalRService {
     }
 
     /**
-     * 加入房间
+     * Join room
      */
     async joinRoom(params: JoinRoomParams): Promise<void> {
         await this.ensureConnection();
@@ -311,7 +311,7 @@ class LocalRaidSignalRService {
     }
 
     /**
-     * 随机加入房间
+     * Join a random room
      */
     async joinRandomRoom(questId: number): Promise<void> {
         await this.ensureConnection();
@@ -319,7 +319,7 @@ class LocalRaidSignalRService {
     }
 
     /**
-     * 设置准备状态
+     * Set the ready state
      */
     async setReady(isReady: boolean): Promise<void> {
         await this.ensureConnection();
@@ -327,7 +327,7 @@ class LocalRaidSignalRService {
     }
 
     /**
-     * 开始战斗
+     * Start the battle
      */
     async startBattle(): Promise<void> {
         await this.ensureConnection();
@@ -335,16 +335,16 @@ class LocalRaidSignalRService {
     }
 
     /**
-     * 离开房间
+     * Leave room
      */
     async leaveRoom(): Promise<void> {
-        console.log('离开房间');
+        console.log('Leave room');
         await this.ensureConnection();
         await this.connection!.invoke('LeaveRoom');
     }
 
     /**
-     * 更新房间条件
+     * Update room conditions
      */
     async updateRoomCondition(params: {
         conditionsType: number;
@@ -356,7 +356,7 @@ class LocalRaidSignalRService {
     }
 
     /**
-     * 邀请好友
+     * Invite a friend
      */
     async inviteFriend(friendPlayerId: number): Promise<void> {
         await this.ensureConnection();
@@ -364,16 +364,16 @@ class LocalRaidSignalRService {
     }
 
     /**
-     * 解散房间
+     * Disband room
      */
     async disbandRoom(): Promise<void> {
-        console.log('解散房间');
+        console.log('Disband room');
         await this.ensureConnection();
         await this.connection!.invoke('DisbandRoom');
     }
 
     /**
-     * 确保连接已建立
+     * Ensure the connection is established
      */
     private async ensureConnection(): Promise<void> {
         if (!this.connection || !this.isConnected) {

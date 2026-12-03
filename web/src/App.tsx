@@ -36,8 +36,8 @@ function App() {
     fetchResources(currentLanguage);
     syncMasterData();
 
-    // 清理旧的 translation 存储 (localStorage)
-    // 之前使用 useTranslationStore 时 persist 存储的名称是 'mementomori-translation'
+    // Clean up the old translation store (localStorage)
+    // The persisted store name used by the earlier useTranslationStore was 'mementomori-translation'
     if (localStorage.getItem('mementomori-translation')) {
       console.log('Cleaning up legacy translation storage...');
       localStorage.removeItem('mementomori-translation');
@@ -85,10 +85,10 @@ function App() {
       </svg>
       <BrowserRouter basename={BASE_PATH || undefined}>
         <Routes>
-          {/* 账号管理页面 - 独立页面，不使用 MainLayout */}
+          {/* Account management page - standalone page, does not use MainLayout */}
           <Route path="/accounts" element={<AccountsPage />} />
 
-          {/* 主应用 - 使用 MainLayout */}
+          {/* Main app - uses MainLayout */}
           <Route element={<MainLayout />}>
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/characters" element={<CharactersPage />} />
@@ -112,9 +112,9 @@ function App() {
             <Route path="/settings" element={<SettingsPage />} />
           </Route>
 
-          {/* 默认重定向到 Dashboard */}
+          {/* Redirect to Dashboard by default */}
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
-          {/* 捕获所有未定义的路由并重定向到 Dashboard */}
+          {/* Catch all undefined routes and redirect to Dashboard */}
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
         <Toaster />

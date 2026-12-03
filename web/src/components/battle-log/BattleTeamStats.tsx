@@ -19,12 +19,12 @@ export function BattleTeamStats({
     groupType
 }: BattleTeamStatsProps) {
     const { t } = useTranslation();
-    // 计算团队统计
+    // Calculate team stats
     const totalDamage = characters.reduce((sum, c) => sum + c.totalGiveDamage, 0);
     const totalHeal = characters.reduce((sum, c) => sum + c.totalHpRecovery, 0);
     const totalTaken = characters.reduce((sum, c) => sum + c.totalReceiveDamage, 0);
 
-    // 计算用于进度条的最大值 (本队最大值)
+    // Calculate the max value for progress bars (the team's max)
     const maxDamage = Math.max(...characters.map(c => c.totalGiveDamage), 1);
     const maxHeal = Math.max(...characters.map(c => c.totalHpRecovery), 1);
     const maxTaken = Math.max(...characters.map(c => c.totalReceiveDamage), 1);
@@ -33,7 +33,7 @@ export function BattleTeamStats({
 
     return (
         <div className="flex-1 min-w-0">
-            {/* 队伍头部 */}
+            {/* Team header */}
             <div className={cn(
                 "flex items-center justify-between p-3 rounded-t-lg",
                 isAttacker
@@ -53,7 +53,7 @@ export function BattleTeamStats({
                 </div>
             </div>
 
-            {/* 团队统计 */}
+            {/* Team stats */}
             <div className={cn(
                 "grid grid-cols-3 gap-2 p-2 border-x border-b rounded-b-lg",
                 isAttacker
@@ -83,7 +83,7 @@ export function BattleTeamStats({
                 </div>
             </div>
 
-            {/* 角色列表 */}
+            {/* Character list */}
             <div className="mt-3 space-y-2">
                 {characters.map((character, index) => (
                     <BattleCharacterRow

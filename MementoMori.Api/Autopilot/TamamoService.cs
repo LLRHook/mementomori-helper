@@ -13,8 +13,8 @@ using static MementoMori.Api.Autopilot.AutopilotExtensions;
 namespace MementoMori.Api.Autopilot;
 
 /// <summary>
-/// tamamo.dev 的全服通关队伍 (作者给的 API key, 放在配置 Tamamo:ApiKey, 不进 git).
-/// 结果按关卡缓存, 不让每个客户端每次都去请求
+/// Server-wide clear teams from tamamo.dev (API key provided by the author, kept in config Tamamo:ApiKey, never committed to git).
+/// Results are cached per stage so that not every client requests them every time
 /// </summary>
 [RegisterSingleton]
 [AutoConstructor]
@@ -39,7 +39,7 @@ public partial class TamamoService
         public string ApiKey { get; set; } = "";
     }
 
-    /// <summary>用户自己在页面填的 key, 没有就用服务器配置的 (Tamamo:ApiKey / .env)</summary>
+    /// <summary>The key the user entered on the page; if none, use the server-configured one (Tamamo:ApiKey / .env)</summary>
     public async Task<string?> GetKeyAsync(long userId)
     {
         var mine = (await _settings.GetSettingAsync<TamamoSettings>(userId, SettingKey))?.ApiKey;
@@ -56,7 +56,7 @@ public partial class TamamoService
     public record StageTeams(string Stage, string? DataStage, long Stuck, List<TeamSuggestion> Teams, TeamSuggestion? Lowest, string Link,
         string? UsageStage = null, List<UsageEntry>? Usage = null);
 
-    /// <summary>当前关卡的通关队伍; 这关没数据就用后面最近的有数据的关卡</summary>
+    /// <summary>Clear teams for the current stage; if this stage has no data, use the nearest later stage that does</summary>
     public async Task<StageTeams?> GetQuestTeamsAsync(string key, long questId, string stageName, IEnumerable<UserCharacterDtoInfo> owned, bool refresh)
     {
         await _lock.WaitAsync();
@@ -69,7 +69,7 @@ public partial class TamamoService
             }
             if (refresh || _usage == null || DateTime.Now - _usage.Value.at > IndexTtl)
             {
-                // 一次拿全部主线关卡的角色使用次数 (type=0), 跟索引一样 6 小时一次
+                // Fetch character usage counts for all main-quest stages at once (type=0), every 6 hours like the index
                 try { _usage = (DateTime.Now, (JObject) (await GetAsync(key, "getClearPartyUseCharacter?type=0"))["Stages"]!); }
                 catch (HttpRequestException) { }
             }
@@ -84,7 +84,7 @@ public partial class TamamoService
             var searchId = (string) source["SearchId"]!;
             if (refresh || !_parties.TryGetValue(searchId, out var cached) || DateTime.Now - cached.at > PartyTtl)
             {
-                // tamamo 账号的 authtoken 目前不能调这个接口 (只有 API key 可以), 拿不到就只显示使用次数, 不缓存
+                // The authtoken of a tamamo account currently cannot call this endpoint (only an API key can); if unavailable, show only usage counts and do not cache
                 try
                 {
                     var list = (await GetAsync(key, $"getClearPartyList?id={Uri.EscapeDataString(searchId)}"))["result"]!.ToObject<List<ClearParty>>()!;
@@ -99,7 +99,7 @@ public partial class TamamoService
             TeamCharacter Char(long id) => new(id, CharName(id), ownedRarity.GetValueOrDefault(id), _tiers.GetTier(id), ownedIds.Contains(id));
             List<TeamCharacter> Chars(ClearParty p) => p.ClearPartyCharacterInfos
                 .Select(c => new TeamCharacter(c.CharacterId, CharName(c.CharacterId), c.RarityFlags, _tiers.GetTier(c.CharacterId), ownedIds.Contains(c.CharacterId))).ToList();
-            // 同一组角色 (不管站位) 算一种队伍, 按通关次数排
+            // The same set of characters (regardless of positions) counts as one team, sorted by clear count
             var teams = cached.list.Where(p => p.ClearPartyCharacterInfos?.Count > 0)
                 .GroupBy(p => string.Join(",", p.ClearPartyCharacterInfos.Select(c => c.CharacterId).OrderBy(i => i)))
                 .OrderByDescending(g => g.Count()).ThenBy(g => g.Min(p => p.DeckBattlePower))
@@ -107,7 +107,7 @@ public partial class TamamoService
                 .Select(g => new TeamSuggestion(Chars(g.First()), g.Count(), g.Min(p => p.DeckBattlePower)))
                 .ToList();
             var lowest = cached.list.Where(p => p.ClearPartyCharacterInfos?.Count > 0).MinBy(p => p.DeckBattlePower);
-            // 使用次数: 当前关卡或后面最近的有数据的关卡, 前 10
+            // Usage counts: current stage or the nearest later stage with data, top 10
             var usageStage = _usage?.stages.Properties().Where(p => p.Value.HasValues && StageKey(p.Name) >= StageKey(stageName))
                 .MinBy(p => StageKey(p.Name));
             var usage = usageStage?.Value.Children<JProperty>().OrderByDescending(p => (int) p.Value).Take(10)
@@ -121,7 +121,7 @@ public partial class TamamoService
         }
     }
 
-    /// <summary>"6-5" → 6005, 排序用</summary>
+    /// <summary>"6-5" → 6005, for sorting</summary>
     private static int StageKey(string stage)
     {
         var parts = stage.Split('-');
@@ -129,8 +129,8 @@ public partial class TamamoService
     }
 
     /// <summary>
-    /// 把一次主线通关上传到 tamamo (作者的 postClearParty), 补上 tamamo 拿不到的关卡; 用户在 Autopilot 里打开才传.
-    /// 失败只记日志, 不影响推图
+    /// Upload a main-quest clear to tamamo (the author's postClearParty), filling in stages tamamo cannot get; only uploads if the user enables it in Autopilot.
+    /// Failures are only logged and do not affect quest pushing
     /// </summary>
     public async Task UploadQuestClearAsync(string? key, UserSyncData data, long worldId, long questId, BattleSimulationResult sim, DateTime? clearedAtUtc = null)
     {
@@ -143,7 +143,7 @@ public partial class TamamoService
             ["IsLevelLink"] = data.IsLevelLinkMember(c.CharacterGuid), ["Position"] = c.DefaultPosition.DeckIndex,
             ["BaseParameter"] = JObject.FromObject(c.DefaultBaseParameter), ["BattleParameter"] = JObject.FromObject(c.DefaultBattleParameter),
             ["BattlePower"] = power[c.CharacterGuid],
-            // 装备里的 PlayerId/CreateAt 对通关没用, 不传
+            // PlayerId/CreateAt in the equipment are useless for clears, so they are not sent
             ["UserEquipmentDtoInfos"] = new JArray(c.EquipmentDtoInfos.Select(e =>
             {
                 var o = JObject.FromObject(e);
@@ -160,14 +160,14 @@ public partial class TamamoService
             ["DeckBattlePower"] = power.Values.Sum(), ["ClearPartyCharacterInfos"] = new JArray(party),
         };
         await PostAsync(key, "postClearParty", body);
-        // 完整战斗记录 (BattleSimulationResult) 单独传, tamamo 用它显示 "バトルレポート"
+        // The full battle record (BattleSimulationResult) is uploaded separately; tamamo uses it to show its "Battle Report"
         await PostAsync(key, "postBattleReport", JObject.FromObject(sim));
     }
 
     private static async Task PostAsync(string? key, string path, JObject body)
     {
         using var req = new HttpRequestMessage(HttpMethod.Post, path) {Content = new StringContent(body.ToString(Newtonsoft.Json.Formatting.None), System.Text.Encoding.UTF8, "application/json")};
-        // 作者说上传不需要 key; 有的话还是带上
+        // The author says uploading needs no key; send it anyway if we have one
         if (key != null)
         {
             req.Headers.TryAddWithoutValidation("Authorization", $"ApiKey {key}");
@@ -181,12 +181,12 @@ public partial class TamamoService
     private async Task<JToken> GetAsync(string key, string path)
     {
         using var req = new HttpRequestMessage(HttpMethod.Get, path);
-        // 填的可能是: 账号菜单 "Issue Dedicated Key" 发的专用 key (X-Api-Auth-Token), 登录的 authtoken (X-Auth-Token),
-        // 或作者给的 API key (Authorization: ApiKey); 三个头都带, 哪个有效用哪个
+        // What was entered may be: the dedicated key issued by the account menu "Issue Dedicated Key" (X-Api-Auth-Token), the login authtoken (X-Auth-Token),
+        // or the API key given by the author (Authorization: ApiKey); send all three headers and use whichever is valid
         req.Headers.TryAddWithoutValidation("Authorization", $"ApiKey {key}");
         req.Headers.TryAddWithoutValidation("X-Auth-Token", key);
         req.Headers.TryAddWithoutValidation("X-Api-Auth-Token", key);
-        // 没有 User-Agent 会 400; 顺便让作者知道是谁在请求
+        // Without a User-Agent it returns 400; it also lets the author know who is making the requests
         req.Headers.TryAddWithoutValidation("User-Agent", "MementoMori-Helper (+https://github.com/maplehugs/mementomori-helper)");
         using var resp = await Http.SendAsync(req);
         resp.EnsureSuccessStatusCode();

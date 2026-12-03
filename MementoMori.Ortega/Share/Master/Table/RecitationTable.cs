@@ -17,7 +17,7 @@ namespace MementoMori.Ortega.Share.Master.Table
 			// 		goto IL_25;
 			// 	}
 			// }
-			// string text = "StartTimeFixJSTの値が正しくありません。\u3000StartTimeFixJST：" + num;
+			// string text = "StartTimeFixJST value is invalid.\u3000StartTimeFixJST: " + num;
 			// IL_25:
 			// num++;
 			// throw new NullReferenceException();

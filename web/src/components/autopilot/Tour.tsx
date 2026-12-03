@@ -4,7 +4,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 
 export type TourStep = { target: string; title: string; body: string };
 
-// 版本号变了就再弹一次 (有新的会花东西/改东西的功能时 +1)
+// Bump the version to show the tour again (+1 when there are new features that spend or change things)
 const KEY = 'autopilot-tour-v3';
 
 function seen() {
@@ -12,8 +12,8 @@ function seen() {
 }
 
 /**
- * 像游戏新手引导: 压暗页面, 高亮 [data-tour=target] 的元素, 旁边一张卡片 下一步/跳过. 只弹一次
- * ponytail: 手写, 不用引导库; 目标元素不在页面上就跳过那一步
+ * Like a game tutorial: dims the page, highlights the [data-tour=target] element, with a card beside it (Next/Skip). Shown only once
+ * ponytail: hand-written, no tour library; if the target element is not on the page, that step is skipped
  */
 export function Tour({ steps }: { steps: TourStep[] }) {
     const { t } = useTranslation();
@@ -22,7 +22,7 @@ export function Tour({ steps }: { steps: TourStep[] }) {
     const step = i >= 0 ? steps[i] : undefined;
 
     const close = () => {
-        try { localStorage.setItem(KEY, '1'); } catch { /* 隐私模式: 下次再弹 */ }
+        try { localStorage.setItem(KEY, '1'); } catch { /* private mode: show again next time */ }
         setI(-1);
     };
     const next = () => (i + 1 < steps.length ? setI(i + 1) : close());
@@ -49,14 +49,14 @@ export function Tour({ steps }: { steps: TourStep[] }) {
 
     if (!step || !box) return null;
     const pad = 6;
-    // 卡片放在高亮框下面, 放不下就放上面
+    // Put the card below the highlight box, or above it if there is no room
     const below = box.bottom + 200 < window.innerHeight;
     const cardTop = below ? box.bottom + pad + 12 : Math.max(16, box.top - pad - 12 - 180);
     const cardLeft = Math.min(Math.max(16, box.left), window.innerWidth - 16 - Math.min(360, window.innerWidth - 32));
 
     return (
         <div className="fixed inset-0 z-[100]" role="dialog" aria-modal="true" aria-labelledby="tour-title">
-            {/* 大阴影挖出高亮框 = 压暗其余部分 */}
+            {/* Large shadow cuts out the highlight box = dims everything else */}
             <div className="pointer-events-none absolute rounded-lg ring-2 ring-primary transition-all duration-200"
                  style={{ top: box.top - pad, left: box.left - pad, width: box.width + pad * 2, height: box.height + pad * 2, boxShadow: '0 0 0 9999px rgb(0 0 0 / 0.6)' }} />
             <div className="absolute w-[min(360px,calc(100vw-32px))] space-y-3 rounded-xl border bg-card p-4 text-card-foreground shadow-xl"

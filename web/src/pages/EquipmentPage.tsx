@@ -27,7 +27,7 @@ export function EquipmentPage() {
     const { t } = useTranslation();
     const getTable = useMasterStore(state => state.getTable);
 
-    // 状态
+    // State
     const [loading, setLoading] = useState(false);
     const [userEquipments, setUserEquipments] = useState<UserEquipmentDtoInfo[]>([]);
     const [equipmentMasterMap, setEquipmentMasterMap] = useState<Record<number, EquipmentMB>>({});
@@ -35,7 +35,7 @@ export function EquipmentPage() {
     const [characterNameMap, setCharacterNameMap] = useState<Record<string, string>>({});
     const [sphereMasterMap, setSphereMasterMap] = useState<Record<number, SphereMB>>({});
 
-    // 筛选状态
+    // Filter state
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedSlot, setSelectedSlot] = useState<EquipmentSlotType | 'all'>('all');
     const [selectedRarities, setSelectedRarities] = useState<EquipmentRarityFlags[]>([]);
@@ -43,23 +43,23 @@ export function EquipmentPage() {
     const [setFilter, setSetFilter] = useState<string | 'all'>('all');
     const [sortBy, setSortBy] = useState<'level' | 'rarity' | 'enhance' | 'power'>('power');
 
-    // 获取数据
+    // Fetch data
     useEffect(() => {
         if (!currentAccountId) return;
 
         const fetchData = async () => {
             setLoading(true);
             try {
-                // 1. 获取用户装备和角色信息
+                // 1. Fetch user equipment and character info
                 const userData = await ortegaApi.user.getUserData({});
                 const equipments = userData.userSyncData?.userEquipmentDtoInfos || [];
                 setUserEquipments(equipments);
 
-                // 构建角色 Guid 到名称的映射
+                // Build a map from character Guid to name
                 const chars = userData.userSyncData?.userCharacterDtoInfos || [];
                 const charNameMap: Record<string, string> = {};
                 
-                // 获取 CharacterMaster 来获取名称
+                // Fetch CharacterMaster to get names
                 const charMasterTable = await getTable<CharacterMB>('CharacterTable');
                 const charMasterMap: Record<number, CharacterMB> = {};
                 charMasterTable.forEach(m => { charMasterMap[m.id] = m; });
@@ -72,7 +72,7 @@ export function EquipmentPage() {
                 });
                 setCharacterNameMap(charNameMap);
 
-                // 2. 获取 Master 数据
+                // 2. Fetch Master data
                 const eqMasterTable = await getTable<EquipmentMB>('EquipmentTable');
                 const eqMasterMap: Record<number, EquipmentMB> = {};
                 eqMasterTable.forEach((m) => {
@@ -87,7 +87,7 @@ export function EquipmentPage() {
                 });
                 setSetMasterMap(setMap);
 
-                // 3. 获取符石 Master 数据
+                // 3. Fetch rune Master data
                 const sphereTable = await getTable<SphereMB>('SphereTable');
                 const sphereMap: Record<number, SphereMB> = {};
                 sphereTable.forEach((m) => {
@@ -105,13 +105,13 @@ export function EquipmentPage() {
         fetchData();
     }, [currentAccountId, getTable, t]);
 
-    // 合并数据并计算
+    // Merge data and calculate
     const allEquipments: UIEquipment[] = useMemo(() => {
         return userEquipments.map(eq => {
             const master = equipmentMasterMap[eq.equipmentId];
             const setMaster = master?.equipmentSetId ? setMasterMap[master.equipmentSetId] : undefined;
 
-            // 获取每个插槽的符石 categoryId
+            // Get the rune categoryId of each slot
             const sphereCategoryIds = [
                 eq.sphereId1 ? sphereMasterMap[eq.sphereId1]?.categoryId : undefined,
                 eq.sphereId2 ? sphereMasterMap[eq.sphereId2]?.categoryId : undefined,
@@ -134,25 +134,25 @@ export function EquipmentPage() {
         });
     }, [userEquipments, equipmentMasterMap, setMasterMap, sphereMasterMap, characterNameMap, t]);
 
-    // 筛选和排序装备
+    // Filter and sort equipment
     const filteredAndSortedEquipment = useMemo(() => {
         const filtered = allEquipments.filter(eq => {
-            // 搜索筛选
+            // Search filter
             if (searchQuery && !eq.name.toLowerCase().includes(searchQuery.toLowerCase())) {
                 return false;
             }
 
-            // 部位筛选
+            // Slot filter
             if (selectedSlot !== 'all' && eq.slotType !== selectedSlot) {
                 return false;
             }
 
-            // 稀有度筛选
+            // Rarity filter
             if (selectedRarities.length > 0 && !selectedRarities.includes(eq.rarity)) {
                 return false;
             }
 
-            // 装备状态筛选
+            // Equipped status filter
             if (equippedFilter === 'equipped' && !eq.characterGuid) {
                 return false;
             }
@@ -160,7 +160,7 @@ export function EquipmentPage() {
                 return false;
             }
 
-            // 套装筛选
+            // Set filter
             if (setFilter !== 'all') {
                 if (setFilter === 'none' && eq.setName) {
                     return false;
@@ -173,11 +173,11 @@ export function EquipmentPage() {
             return true;
         });
 
-        // 排序
+        // Sort
         return sortEquipment(filtered, sortBy);
     }, [allEquipments, searchQuery, selectedSlot, selectedRarities, equippedFilter, setFilter, sortBy]);
 
-    // 重置所有筛选
+    // Reset all filters
     const handleReset = () => {
         setSearchQuery('');
         setSelectedSlot('all');
@@ -186,21 +186,21 @@ export function EquipmentPage() {
         setSetFilter('all');
     };
 
-    // 装备操作处理
+    // Equipment action handlers
     const handleViewDetails = (equipment: UIEquipment) => {
-        console.log('查看装备详情:', equipment);
+        console.log('View equipment details:', equipment);
     };
 
     const handleEnhance = (equipment: UIEquipment) => {
-        console.log('强化装备:', equipment);
+        console.log('Enhance equipment:', equipment);
     };
 
     const handleEquip = (equipment: UIEquipment) => {
-        console.log('装备:', equipment);
+        console.log('Equip:', equipment);
     };
 
     const handleUnequip = (equipment: UIEquipment) => {
-        console.log('卸下装备:', equipment);
+        console.log('Unequip:', equipment);
     };
 
     if (!currentAccountId) {
@@ -222,7 +222,7 @@ export function EquipmentPage() {
 
     return (
         <div className="space-y-6">
-            {/* 筛选器 */}
+            {/* Filters */}
             <EquipmentFilters
                 searchQuery={searchQuery}
                 onSearchChange={setSearchQuery}
@@ -239,7 +239,7 @@ export function EquipmentPage() {
                 onReset={handleReset}
             />
 
-            {/* 装备网格 */}
+            {/* Equipment grid */}
             {filteredAndSortedEquipment.length > 0 ? (
                 <div className="grid gap-4 grid-cols-1 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 3xl:grid-cols-6">
                     {filteredAndSortedEquipment.map((equipment) => (

@@ -25,7 +25,7 @@ interface BattleReplayModalProps {
 }
 
 /**
- * 伤害数字组件
+ * Damage number component
  */
 function DamageNumber({ value, isCrit }: { value: number; isCrit: boolean }) {
     const isHeal = value > 0;
@@ -69,13 +69,13 @@ export function BattleReplayModal({
         prevTurn
     } = useBattleReplay(battleData);
 
-    // 关闭时重置
+    // Reset on close
     const handleClose = useCallback(() => {
         reset();
         onClose();
     }, [reset, onClose]);
 
-    // 键盘快捷键支持
+    // Keyboard shortcut support
     useEffect(() => {
         if (!isOpen) return;
 
@@ -93,20 +93,20 @@ export function BattleReplayModal({
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, [isOpen, prev, next]);
 
-    // 点击日志事件跳转
+    // Click a log event to jump to it
     const handleEventClick = useCallback((index: number) => {
         goTo(index);
     }, [goTo]);
 
     if (!battleData) return null;
 
-    // 分组角色
+    // Group characters
     const attackerChars = Array.from(characters.values())
         .filter(c => c.groupType === BattleFieldCharacterGroupType.Attacker);
     const defenderChars = Array.from(characters.values())
         .filter(c => c.groupType === BattleFieldCharacterGroupType.Receiver);
 
-    // 获取当前行动角色（通过 sourceGuid 查找）
+    // Get the current acting character (looked up via sourceGuid)
     const actingCharacter = currentEvent?.sourceGuid 
         ? Array.from(characters.values()).find(c => c.guid === currentEvent.sourceGuid)
         : null;
@@ -117,13 +117,13 @@ export function BattleReplayModal({
                 <TooltipProvider>
                 <DialogHeader className="px-6 pr-14 pt-3 pb-3 border-b bg-muted/30">
                     <div className="flex items-center gap-6">
-                        {/* 标题 */}
+                        {/* Title */}
                         <div className="flex items-center gap-2 flex-shrink-0">
                             <Swords className="w-5 h-5 text-primary" />
                             <DialogTitle className="text-base">{t('BATTLE_REPLAY_TITLE')}</DialogTitle>
                         </div>
 
-                        {/* 回合信息 */}
+                        {/* Turn info */}
                         <div className="flex items-center gap-1 px-3 py-1 bg-background rounded-md border">
                             <Button
                                 variant="ghost"
@@ -150,17 +150,17 @@ export function BattleReplayModal({
                             </Button>
                         </div>
 
-                        {/* 当前事件 */}
+                        {/* Current event */}
                         {currentEvent && (
                             <span className="text-xs px-2 py-1 bg-primary/10 text-primary rounded">
                                 {getEventLabel(currentEvent, t)}
                             </span>
                         )}
 
-                        {/* 弹性间隔 */}
+                        {/* Flexible spacer */}
                         <div className="flex-1" />
 
-                        {/* 步进控制 */}
+                        {/* Step controls */}
                         <div className="flex items-center gap-1 px-3 py-1 bg-background rounded-md border">
                             <Button
                                 variant="ghost"
@@ -187,7 +187,7 @@ export function BattleReplayModal({
                             </Button>
                         </div>
 
-                        {/* 重置按钮 */}
+                        {/* Reset button */}
                         <Button
                             variant="outline"
                             size="icon"
@@ -200,9 +200,9 @@ export function BattleReplayModal({
                     </div>
                 </DialogHeader>
 
-                {/* 战斗区域 */}
+                {/* Battle area */}
                 <div className="flex gap-4 px-6 py-4 min-h-[400px]">
-                    {/* 我方队伍 */}
+                    {/* Ally team */}
                     <div className="w-[320px] space-y-2 flex-shrink-0">
                         <div className="text-xs font-medium text-blue-600 dark:text-blue-400 mb-2">
                             {t('BATTLE_REPLAY_ALLY_TEAM')}
@@ -216,9 +216,9 @@ export function BattleReplayModal({
                         ))}
                     </div>
 
-                    {/* 中央战斗日志区域 */}
+                    {/* Central battle log area */}
                     <div className="flex-1 relative bg-gradient-to-b from-muted/30 to-muted/50 rounded-lg h-150 flex flex-col overflow-hidden">
-                        {/* 标题栏 */}
+                        {/* Title bar */}
                         <div className="px-3 py-2 border-b border-border/50 bg-muted/30 flex items-center justify-between">
                             <span className="text-xs font-medium text-muted-foreground">{t('BATTLE_REPLAY_BATTLE_LOG')}</span>
                             <span className="text-xs text-muted-foreground">
@@ -226,17 +226,17 @@ export function BattleReplayModal({
                             </span>
                         </div>
                         
-                        {/* 日志面板 */}
+                        {/* Log panel */}
                         <BattleLogPanel
                             snapshots={snapshots}
                             currentIndex={currentIndex}
                             onEventClick={handleEventClick}
                         />
 
-                        {/* 伤害数字浮动层 */}
+                        {/* Floating damage number layer */}
                         <div className="absolute inset-0 pointer-events-none overflow-hidden">
                             {activeDamageEvents
-                                .filter(event => event.value !== 0) // 过滤 Miss (value=0)
+                                .filter(event => event.value !== 0) // Filter out Miss (value=0)
                                 .map(event => {
                                     const targetChar = Array.from(characters.values()).find(
                                         c => c.guid === event.targetGuid && c.groupType === event.targetGroupType
@@ -266,7 +266,7 @@ export function BattleReplayModal({
                         </div>
                     </div>
 
-                    {/* 敌方队伍 */}
+                    {/* Enemy team */}
                     <div className="w-[320px] space-y-2 flex-shrink-0">
                         <div className="text-xs font-medium text-red-600 dark:text-red-400 mb-2 text-right">
                             {t('BATTLE_REPLAY_ENEMY_TEAM')}
@@ -281,7 +281,7 @@ export function BattleReplayModal({
                     </div>
                 </div>
 
-                {/* 添加动画样式 */}
+                {/* Add animation styles */}
                 <style>{`
                     @keyframes floatUp {
                         0% {
@@ -304,7 +304,7 @@ export function BattleReplayModal({
 }
 
 /**
- * 获取事件标签
+ * Get the event label
  */
 function getEventLabel(event: { type: string; skillId?: number }, t: (key: string, args?: string[]) => string): string {
     switch (event.type) {

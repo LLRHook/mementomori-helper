@@ -50,21 +50,21 @@ export function RoomWaitingDialog({
     const [isReady, setIsReady] = useState(false);
     const [loading, setLoading] = useState(false);
 
-    // 判断是否是房主 - 通过比较 leaderPlayerId
+    // Determine whether this is the room leader - by comparing leaderPlayerId
     const isLeader = room?.leaderPlayerId === myPlayerId;
 
-    // 全体就绪：房主默认就绪，其他成员需点准备
+    // Everyone ready: the leader is ready by default; other members must press Ready
     const allReady = room?.localRaidBattleLogPlayerInfoList?.every(
         (member) => member.isLeader || member.isReady
     ) ?? false;
 
-    // 成员数量
+    // Member count
     const memberCount = room?.localRaidBattleLogPlayerInfoList?.length || 0;
 
-    // 房间满员（最多3人）
+    // Room full (max 3)
     const isFull = memberCount >= 3;
 
-    // 处理准备按钮
+    // Handle the ready button
     const handleReady = async () => {
         if (isLeader) return;
         setLoading(true);
@@ -76,7 +76,7 @@ export function RoomWaitingDialog({
         }
     };
 
-    // 处理开始战斗
+    // Handle starting the battle
     const handleStartBattle = async () => {
         setLoading(true);
         try {
@@ -86,7 +86,7 @@ export function RoomWaitingDialog({
         }
     };
 
-    // 处理离开/解散
+    // Handle leave/disband
     const handleLeave = async () => {
         setLoading(true);
         try {
@@ -99,7 +99,7 @@ export function RoomWaitingDialog({
         }
     };
 
-    // 重置准备状态 - 从房间成员列表中找到自己的状态
+    // Reset ready state - find our own state in the room member list
     useEffect(() => {
         if (room && myPlayerId) {
             const myInfo = room.localRaidBattleLogPlayerInfoList?.find(
@@ -125,7 +125,7 @@ export function RoomWaitingDialog({
                 </DialogHeader>
 
                 <div className="space-y-4">
-                    {/* 房间状态 */}
+                    {/* Room status */}
                     <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
                         <div className="flex items-center gap-2">
                             <Users className="h-4 w-4" />
@@ -153,7 +153,7 @@ export function RoomWaitingDialog({
                         </div>
                     </div>
 
-                    {/* 总战力 */}
+                    {/* Total combat power */}
                     <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
                         <div className="flex items-center gap-2">
                             <Trophy className="h-4 w-4" />
@@ -164,7 +164,7 @@ export function RoomWaitingDialog({
                         </span>
                     </div>
 
-                    {/* 成员列表 */}
+                    {/* Member list */}
                     <div className="space-y-2">
                         <h4 className="text-sm font-medium">{t('ROOM_WAITING_MEMBERS')}</h4>
                         {room.localRaidBattleLogPlayerInfoList?.map((member, index) => (
@@ -216,10 +216,10 @@ export function RoomWaitingDialog({
                         ))}
                     </div>
 
-                    {/* 操作按钮 */}
+                    {/* Action buttons */}
                     <div className="flex gap-2 pt-2">
                         {isLeader ? (
-                            // 房主操作
+                            // Leader actions
                             <>
                                 <Button
                                     variant="outline"
@@ -244,7 +244,7 @@ export function RoomWaitingDialog({
                                 </Button>
                             </>
                         ) : (
-                            // 成员操作
+                            // Member actions
                             <>
                                 <Button
                                     variant="outline"
@@ -274,7 +274,7 @@ export function RoomWaitingDialog({
                         )}
                     </div>
 
-                    {/* 提示 */}
+                    {/* Hint */}
                     {isLeader && !allReady && (
                         <p className="text-xs text-muted-foreground text-center">
                             {t('ROOM_WAITING_WAIT_ALL_READY')}

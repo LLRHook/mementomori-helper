@@ -3,12 +3,12 @@
 public enum CharacterFilterStrategy
 {
     /// <summary>
-    /// 不包含这个角色
+    /// Does not include this character
     /// </summary>
     Character,
 
     /// <summary>
-    /// 这个角色的属性比自己的角色的高
+    /// This character's stats are higher than the player's own character
     /// </summary>
     PropertyMoreThanSelf
 }

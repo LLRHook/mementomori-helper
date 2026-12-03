@@ -12,7 +12,7 @@ export interface EffectGroupInfo {
 }
 
 /**
- * 获取效果组的名称和图标信息
+ * Get the name and icon info of an effect group
  */
 export function useEffectGroupName(effectGroupId: number): EffectGroupInfo {
     const getRecord = useMasterStore(state => state.getRecord);
@@ -51,7 +51,7 @@ export function useEffectGroupName(effectGroupId: number): EffectGroupInfo {
 }
 
 /**
- * 批量获取效果组信息
+ * Get effect group info in batch
  */
 export function useEffectGroupNames(effectGroupIds: number[]): Map<number, EffectGroupInfo> {
     const getRecord = useMasterStore(state => state.getRecord);

@@ -9,7 +9,7 @@ using MementoMori.Ortega.Share.Enums;
 namespace MementoMori.Api.Handlers;
 
 /// <summary>
-/// 自动使用道具处理器
+/// Auto use items handler
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
@@ -37,10 +37,10 @@ public partial class AutoUseItemsHandler : IGameActionHandler
                 return;
             }
 
-            // 道具类型设置界面上没有, 一直是空的 → 以前一个箱子都不开; 开关 AutoUseItems 就够了
+            // The item type setting is not in the UI and was always empty → previously no chest was ever opened; the AutoUseItems switch is enough
 
             var openedCount = 0;
-            var maxIterations = 20; // 防止无限循环
+            var maxIterations = 20; // prevent an infinite loop
             var iterations = 0;
 
             while (iterations < maxIterations)
@@ -90,7 +90,7 @@ public partial class AutoUseItemsHandler : IGameActionHandler
                     }
                     catch (Exception ex)
                     {
-                        _logger.LogWarning(ex, "打开宝箱失败 {ChestId} for user {UserId}", treasureChestMb.Id, userId);
+                        _logger.LogWarning(ex, "Failed to open chest {ChestId} for user {UserId}", treasureChestMb.Id, userId);
                     }
                 }
 
@@ -108,7 +108,7 @@ public partial class AutoUseItemsHandler : IGameActionHandler
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "自动使用道具失败 for user {UserId}", userId);
+            _logger.LogWarning(ex, "Failed to auto-use items for user {UserId}", userId);
         }
     }
 }

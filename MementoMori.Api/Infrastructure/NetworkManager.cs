@@ -17,8 +17,8 @@ using MementoMori.Ortega.Share.Master.Data;
 namespace MementoMori.Api.Infrastructure;
 
 /// <summary>
-/// 网络管理器 - 完整版
-/// 迁移自 MementoMori.MementoNetworkManager
+/// Network manager - full version
+/// Migrated from MementoMori.MementoNetworkManager
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
@@ -36,7 +36,7 @@ public partial class NetworkManager : IDisposable
     // HTTP Clients
     public MeMoriHttpClientHandler MoriHttpClientHandler { get; private set; } = null!;
     private HttpClient _httpClient = null!;
-    private HttpClient _unityHttpClient = null!; // 用于下载 Master 数据
+    private HttpClient _unityHttpClient = null!; // Used to download Master data
 
     // API URLs
     private Uri _authApiUrl = null!;
@@ -45,13 +45,13 @@ public partial class NetworkManager : IDisposable
 
     public event Action<string>? GameApiHostUpdated;
 
-    /// <summary>会话失效 (别处登录/过期), 下次任务会重新登录</summary>
+    /// <summary>Session lost (logged in elsewhere / expired); the next job will log in again</summary>
     public event Action? SessionLost;
 
-    /// <summary>最近一次会话失效的原因: CommonLoggedInAnotherDevice = 有人在别处登录, CommonNoSession = 会话自己没了</summary>
+    /// <summary>Reason for the most recent session loss: CommonLoggedInAnotherDevice = someone logged in elsewhere, CommonNoSession = the session itself is gone</summary>
     public ErrorCode? LastSessionError { get; private set; }
 
-    /// <summary>每个成功的响应 (userId, request, response), 用于记录奖励/好友等成长记录</summary>
+    /// <summary>Every successful response (userId, request, response), used to record growth records such as rewards/friends</summary>
     public static event Action<long, object, object>? ResponseReceived;
 
     // State
@@ -61,7 +61,7 @@ public partial class NetworkManager : IDisposable
     public LanguageType LanguageType => ParseLanguageType(CultureInfo);
 
     /// <summary>
-    /// 当前登录世界对应的 TimeServer 配置
+    /// TimeServer config for the currently logged-in world
     /// </summary>
     public TimeServerMB? TimeServerMb { get; private set; }
 
@@ -69,12 +69,12 @@ public partial class NetworkManager : IDisposable
     private string? _authTokenOfMagicOnion;
 
     /// <summary>
-    /// MagicOnion 的 gRPC Channel
+    /// MagicOnion gRPC Channel
     /// </summary>
     public GrpcChannel? GrpcChannel => _grpcChannel;
 
     /// <summary>
-    /// MagicOnion 认证令牌
+    /// MagicOnion auth token
     /// </summary>
     public string? AuthTokenOfMagicOnion => _authTokenOfMagicOnion;
 
@@ -87,25 +87,25 @@ public partial class NetworkManager : IDisposable
     [AutoConstructorInitializer]
     private void InitializeInternal()
     {
-        // 从配置读取 Auth API URL，如果没有则使用默认值
+        // Read the Auth API URL from config; use the default if absent
         var authUrl = _configuration["Auth:AuthUrl"];
         _authApiUrl = new Uri(string.IsNullOrEmpty(authUrl)
             ? "https://prd1-auth.mememori-boi.com/api/"
             : authUrl);
 
-        // 创建 HTTP 处理器
+        // Create the HTTP handler
         MoriHttpClientHandler = new MeMoriHttpClientHandler
         {
             AppVersion = _versionService.AppVersion
         };
 
-        // 创建 HTTP 客户端
+        // Create the HTTP client
         _httpClient = new HttpClient(MoriHttpClientHandler)
         {
             Timeout = TimeSpan.FromSeconds(30)
         };
 
-        // 创建 Unity HTTP 客户端（用于某些特殊请求）
+        // Create the Unity HTTP client (for certain special requests)
         _unityHttpClient = new HttpClient
         {
             Timeout = TimeSpan.FromSeconds(30)
@@ -118,13 +118,13 @@ public partial class NetworkManager : IDisposable
     }
 
     /// <summary>
-    /// 初始化 - 获取数据 URI
+    /// Initialize - get the data URI
     /// </summary>
     public async Task InitializeAsync(string countryCode = "CN")
     {
         try
         {
-            // 确保版本信息已刷新
+            // Make sure version info is refreshed
             if (string.IsNullOrEmpty(_versionService.MasterUriFormat))
             {
                 await _versionService.RefreshVersionAsync();
@@ -142,7 +142,7 @@ public partial class NetworkManager : IDisposable
     }
 
     /// <summary>
-    /// 获取玩家数据列表
+    /// Get the player data list
     /// </summary>
     public async Task<List<PlayerDataInfo>> GetPlayerDataInfoListAsync(LoginRequest loginRequest)
     {
@@ -152,7 +152,7 @@ public partial class NetworkManager : IDisposable
     }
 
     /// <summary>
-    /// 登录到指定世界
+    /// Log in to the specified world
     /// </summary>
     public async Task LoginAsync(long worldId)
     {
@@ -161,7 +161,7 @@ public partial class NetworkManager : IDisposable
             throw new InvalidOperationException("Must call GetPlayerDataInfoListAsync first");
         }
 
-        // 重新获取玩家数据
+        // Re-fetch player data
         var response = await SendRequest<LoginRequest, LoginResponse>(_lastLoginRequest);
         var playerDataInfo = response.PlayerDataInfoList?.FirstOrDefault(x => x.WorldId == worldId);
 
@@ -170,14 +170,14 @@ public partial class NetworkManager : IDisposable
             throw new InvalidOperationException($"World {worldId} not found");
         }
 
-        // 设置当前世界对应的 TimeServer（worldId 前缀）
+        // Set the TimeServer for the current world (worldId prefix)
         var timeServerId = playerDataInfo.WorldId / 1000;
         TimeServerMb = TimeServerTable.GetById(timeServerId);
 
-        // 设置服务器 Host
+        // Set the server Host
         await SetServerHostAsync(worldId);
 
-        // 登录玩家
+        // Log in the player
         var loginPlayerRequest = new LoginPlayerRequest
         {
             PlayerId = playerDataInfo.PlayerId,
@@ -194,7 +194,7 @@ public partial class NetworkManager : IDisposable
     }
 
     /// <summary>
-    /// 直接设置并恢复已持久化的 Game API Host（不发起网络请求）
+    /// Directly set and restore the persisted Game API Host (no network request is made)
     /// </summary>
     public void SetGameApiHost(string apiHost)
     {
@@ -209,7 +209,7 @@ public partial class NetworkManager : IDisposable
     }
 
     /// <summary>
-    /// 设置游戏服务器 Host
+    /// Set the game server Host
     /// </summary>
     public async Task SetServerHostAsync(long worldId)
     {
@@ -229,7 +229,7 @@ public partial class NetworkManager : IDisposable
 
 
     /// <summary>
-    /// 设置语言文化
+    /// Set the language culture
     /// </summary>
     public void SetCultureInfo(CultureInfo cultureInfo)
     {
@@ -240,7 +240,7 @@ public partial class NetworkManager : IDisposable
     }
 
     /// <summary>
-    /// 解析语言类型
+    /// Parse the language type
     /// </summary>
     private LanguageType ParseLanguageType(CultureInfo cultureInfo)
     {
@@ -263,7 +263,7 @@ public partial class NetworkManager : IDisposable
     }
 
     /// <summary>
-    /// 计算文件 MD5
+    /// Compute the file MD5
     /// </summary>
     private async Task<string> CalcFileMd5Async(string path)
     {
@@ -274,7 +274,7 @@ public partial class NetworkManager : IDisposable
     }
 
     /// <summary>
-    /// 发送 API 请求（增强版 - 包含自动重试、错误处理等）
+    /// Send an API request (enhanced version - includes automatic retry, error handling, etc.)
     /// </summary>
     public async Task<TResp> SendRequest<TReq, TResp>(TReq request, Action<UserSyncData>? userDataCallback = null)
         where TReq : ApiRequestBase
@@ -283,7 +283,7 @@ public partial class NetworkManager : IDisposable
         await _requestSemaphore.WaitAsync();
         try
         {
-            // 自动延迟（如果配置了）
+            // Automatic delay (if configured)
             var autoDelay = _configuration.GetValue<int>("Game:AutoRequestDelay", 0);
             if (autoDelay > 0)
             {
@@ -295,14 +295,14 @@ public partial class NetworkManager : IDisposable
 
             _logger.LogDebug("Sending request to {Uri}", uri);
 
-            // 序列化请求
+            // Serialize the request
             var requestBytes = MessagePackSerializer.Serialize(request);
 
-        // 重试标签（用于自动更新后重试）
+        // Retry label (used to retry after an automatic update)
         RETRY_AFTER_UPDATE:
             try
             {
-                // 发送请求
+                // Send the request
                 using var content = new ByteArrayContent(requestBytes);
                 content.Headers.Add("content-type", "application/json; charset=UTF-8");
 
@@ -314,7 +314,7 @@ public partial class NetworkManager : IDisposable
                     throw new InvalidOperationException($"HTTP request failed: {response.StatusCode}");
                 }
 
-                // 检查 Ortega 状态码
+                // Check the Ortega status code
                 if (response.Headers.TryGetValues("ortegastatuscode", out var statusCodes))
                 {
                     var statusCode = statusCodes.FirstOrDefault();
@@ -323,18 +323,18 @@ public partial class NetworkManager : IDisposable
                         await using var errorStream = await response.Content.ReadAsStreamAsync();
                         var error = MessagePackSerializer.Deserialize<ApiErrorResponse>(errorStream);
 
-                        // 特殊处理：需要客户端更新
+                        // Special handling: client update required
                         if (error.ErrorCode == ErrorCode.CommonRequireClientUpdate)
                         {
                             _logger.LogWarning("Client update required, attempting auto-update via VersionService...");
                             await _versionService.RefreshVersionAsync();
                             MoriHttpClientHandler.AppVersion = _versionService.AppVersion;
 
-                            // 更新请求中的字节（如果有必要，虽然 GetDataUriRequest 没传版本，但以防万一）
-                            goto RETRY_AFTER_UPDATE; // 更新后重试
+                            // Update the bytes in the request (if needed; GetDataUriRequest carries no version, but just in case)
+                            goto RETRY_AFTER_UPDATE; // Retry after the update
                         }
 
-                        // 特殊错误日志
+                        // Special error log
                         if (error.ErrorCode == ErrorCode.InvalidRequestHeader)
                         {
                             _logger.LogError("Login expired, please log in again");
@@ -354,24 +354,24 @@ public partial class NetworkManager : IDisposable
                             SessionLost?.Invoke();
                         }
 
-                        // 详细错误日志
+                        // Detailed error log
                         _logger.LogError("API Error at {Uri}: {ErrorCode}", uri, error.ErrorCode);
 
-                        // 抛出自定义异常
+                        // Throw a custom exception
                         throw new ApiErrorException(error.ErrorCode);
                     }
                 }
 
-                // 反序列化响应
+                // Deserialize the response
                 await using var stream = await response.Content.ReadAsStreamAsync();
                 var result = MessagePackSerializer.Deserialize<TResp>(stream);
 
-                // 处理 UserSyncData（增量合并）
+                // Handle UserSyncData (incremental merge)
                 if (result is IUserSyncApiResponse userSyncResponse)
                 {
                     if (userSyncResponse.UserSyncData != null)
                     {
-                        // 使用 UserItemEditorMergeUserSyncData 进行增量合并
+                        // Use UserItemEditorMergeUserSyncData for incremental merge
                         UserSyncData.UserItemEditorMergeUserSyncData(userSyncResponse.UserSyncData);
                     }
                     userDataCallback?.Invoke(userSyncResponse.UserSyncData);
@@ -396,7 +396,7 @@ public partial class NetworkManager : IDisposable
     }
 
     /// <summary>
-    /// API 错误异常
+    /// API error exception
     /// </summary>
     public class ApiErrorException : Exception
     {
@@ -410,13 +410,13 @@ public partial class NetworkManager : IDisposable
     }
 
     /// <summary>
-    /// 获取 API 路径
+    /// Get the API path
     /// </summary>
     private (Uri api, string path) GetApiInfo<TReq>() where TReq : ApiRequestBase
     {
         var type = typeof(TReq);
 
-        // 尝试从 Attribute 获取路径
+        // Try to get the path from an Attribute
         var authAttr = type.GetCustomAttribute<OrtegaAuthAttribute>();
         if (authAttr != null)
             return (_authApiUrl, authAttr.Uri);

@@ -10,8 +10,8 @@ const H = 80;
 const PAD = 4;
 
 /**
- * 进度: 主线 / 等级链接 / 无穷塔 各画一张小图 (各自的刻度), 阶梯线, 悬浮看具体值
- * ponytail: 手写 SVG, 要缩放再上图表库
+ * Progress: one small chart each for main story / level link / Tower of Infinity (each with its own scale), step lines, hover for exact values
+ * ponytail: hand-written SVG; bring in a chart library if zooming is needed
  */
 export function ProgressChart({ snapshots }: { snapshots: ProgressSnapshot[] }) {
     const { t } = useTranslation();
@@ -22,7 +22,7 @@ export function ProgressChart({ snapshots }: { snapshots: ProgressSnapshot[] }) 
     const at = (s: ProgressSnapshot) => dayjs(s.time).valueOf();
     const quest = snapshots.map((s) => ({ time: at(s), value: s.questId, label: s.questName }));
     const link = snapshots.map((s) => ({ time: at(s), value: s.linkLevel, label: String(s.linkLevel) }));
-    // 早期的快照没记塔, 没有就跳过, 别从 0 画起
+    // Early snapshots did not record the tower; skip it if absent rather than drawing from 0
     const tower = snapshots.filter((s) => s.towers?.Infinite).map((s) => ({ time: at(s), value: s.towers.Infinite, label: String(s.towers.Infinite) }));
     const range = { from: at(snapshots[0]), to: at(snapshots[snapshots.length - 1]) };
 
@@ -45,14 +45,14 @@ function Mini({ title, points, range }: { title: string; points: Point[]; range:
     const max = Math.max(...points.map((p) => p.value));
     const x = (time: number) => PAD + ((time - range.from) / Math.max(1, range.to - range.from)) * (W - PAD * 2);
     const y = (v: number) => H - PAD - ((v - min) / Math.max(1, max - min)) * (H - PAD * 2);
-    // 阶梯线: 进度是一下一下跳的, 不是平滑涨的
+    // Step line: progress jumps in steps rather than rising smoothly
     const d = points.map((p, i) => (i === 0 ? `M${x(p.time)},${y(p.value)}` : `H${x(p.time)} V${y(p.value)}`)).join(' ') + ` H${x(range.to)}`;
     const shown = hover != null ? points[hover] : last;
 
     const onMove = (e: React.MouseEvent<SVGSVGElement>) => {
         const box = e.currentTarget.getBoundingClientRect();
         const time = range.from + ((e.clientX - box.left) / box.width) * (range.to - range.from);
-        // 光标位置之前的最后一个点 = 那时候的值
+        // The last point before the cursor position = the value at that time
         let i = 0;
         while (i + 1 < points.length && points[i + 1].time <= time) i++;
         setHover(i);

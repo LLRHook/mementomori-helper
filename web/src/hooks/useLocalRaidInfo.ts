@@ -12,8 +12,8 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { useAccountStore } from '@/store/accountStore';
 
 /**
- * 幻影神殿信息 Hook
- * 获取幻影神殿的任务、敌人、奖励等信息
+ * Local Raid info hook
+ * Get Local Raid quests, enemies, rewards, etc.
  */
 export function useLocalRaidInfo() {
     const { t } = useTranslation();
@@ -29,12 +29,12 @@ export function useLocalRaidInfo() {
     const playerId = currentUserSyncData?.userStatusDtoInfo?.playerId ?? 0;
     const timeManager = useTimeManager();
 
-    // 获取 Master 数据
+    // Get Master data
     const { data: bannerTable, loading: bannerLoading } = useMasterTable<LocalRaidBannerMB>('LocalRaidBannerTable');
     const { data: bonusScheduleTable, loading: bonusLoading } = useMasterTable<LocalRaidBonusScheduleMB>('LocalRaidBonusScheduleTable');
     const { data: questGroupTable, loading: questGroupLoading } = useMasterTable<LocalRaidQuestGroupMB>('LocalRaidQuestGroupTable');
 
-    // 获取 API 数据
+    // Get API data
     const fetchData = useCallback(async () => {
         try {
             setLoading(true);
@@ -56,10 +56,10 @@ export function useLocalRaidInfo() {
         fetchData();
     }, [fetchData]);
 
-    // 剩余次数（localRaidChallengeCount 就是剩余可用次数）
+    // Remaining attempts (localRaidChallengeCount is the number of attempts left)
     const remainingCount = challengeCount;
 
-    // 判断当前是否在加成时段
+    // Check whether we are currently in a bonus period
     const bonusTimeInfo = useMemo(() => {
         if (!bonusScheduleTable || bonusScheduleTable.length === 0) {
             return { inBonus: false, nextBonusTime: null, bonusRate: 0 };
@@ -82,7 +82,7 @@ export function useLocalRaidInfo() {
             }
         }
 
-        // 找下一个加成时段
+        // Find the next bonus period
         let nextTime: number | null = null;
         for (const time of schedule.localRaidStartEndTimes) {
             const startTime = toHHMM(time.startTime);
@@ -91,7 +91,7 @@ export function useLocalRaidInfo() {
                 break;
             }
         }
-        // 如果今天没有了，取明天的第一个
+        // If none are left today, take the first one tomorrow
         if (nextTime === null && schedule.localRaidStartEndTimes.length > 0) {
             nextTime = toHHMM(schedule.localRaidStartEndTimes[0].startTime);
         }
@@ -131,25 +131,25 @@ export function useLocalRaidInfo() {
         return maxLevel;
     }, [currentUserSyncData?.createWorldLocalTimeStamp, questGroupTable, timeManager]);
 
-    // 获取殿堂名称
+    // Get the hall name
     const getTempleName = useCallback((bannerId: number): string => {
         const banner = bannerTable?.find(b => b.id === bannerId);
         return banner?.nameKey || t('LOCAL_RAID_TEMPLE_FALLBACK', [bannerId]);
     }, [bannerTable, t]);
 
-    // 获取敌人信息
+    // Get enemy info
     const getEnemyInfo = useCallback((enemyId: number): LocalRaidEnemyInfo | undefined => {
         return enemyInfos.find(e => e.id === enemyId);
     }, [enemyInfos]);
 
-    // 获取任务的敌人列表
+    // Get a quest's enemy list
     const getQuestEnemies = useCallback((quest: LocalRaidQuestInfo): LocalRaidEnemyInfo[] => {
         return quest.localRaidEnemyIds
             .map(id => getEnemyInfo(id))
             .filter((e): e is LocalRaidEnemyInfo => e !== undefined);
     }, [getEnemyInfo]);
 
-    // 判断任务是否已通关
+    // Check whether a quest has been cleared
     const isQuestCleared = useCallback((questId: number): boolean => {
         return (clearCountDict[questId] || 0) > 0;
     }, [clearCountDict]);
@@ -177,7 +177,7 @@ export function useLocalRaidInfo() {
 }
 
 /**
- * 幻影神殿战斗记录 Hook
+ * Local Raid battle record hook
  */
 export function useLocalRaidBattleLogs() {
     const [logs, setLogs] = useState<LocalRaidBattleLogInfo[]>([]);

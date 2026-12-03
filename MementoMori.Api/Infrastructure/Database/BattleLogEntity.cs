@@ -3,59 +3,59 @@ using FreeSql.DataAnnotations;
 namespace MementoMori.Api.Infrastructure.Database;
 
 /// <summary>
-/// 战斗日志实体 - 存储战斗结果
+/// Battle log entity - stores battle results
 /// </summary>
 public class BattleLogEntity
 {
     /// <summary>
-    /// 战斗唯一标识 (BattleToken)
+    /// Unique battle identifier (BattleToken)
     /// </summary>
     [Column(IsPrimary = true, IsIdentity = false)]
     public string BattleToken { get; set; } = string.Empty;
 
     /// <summary>
-    /// 用户ID
+    /// User ID
     /// </summary>
     public long UserId { get; set; }
 
     /// <summary>
-    /// 记录创建时间
+    /// Record creation time
     /// </summary>
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     /// <summary>
-    /// 战斗类型 (1=Auto, 2=Boss, 3=GuildBattle, 5=BattleLeague, 6=LegendLeague, 7=LocalRaid, 8=TowerBattle, 9=DungeonBattle, 11=GuildRaid, 12=GuildTower)
+    /// Battle type (1=Auto, 2=Boss, 3=GuildBattle, 5=BattleLeague, 6=LegendLeague, 7=LocalRaid, 8=TowerBattle, 9=DungeonBattle, 11=GuildRaid, 12=GuildTower)
     /// </summary>
     public int BattleType { get; set; }
 
     /// <summary>
-    /// 关卡ID (可选)
+    /// Stage ID (optional)
     /// </summary>
     public long? QuestId { get; set; }
 
     /// <summary>
-    /// 是否胜利
+    /// Whether the battle was won
     /// </summary>
     public bool IsWin { get; set; }
 
     /// <summary>
-    /// 结束回合数
+    /// Number of turns at the end
     /// </summary>
     public int EndTurn { get; set; }
 
     /// <summary>
-    /// 战斗时长 (毫秒)
+    /// Battle duration (milliseconds)
     /// </summary>
     public long BattleDurationMs { get; set; }
 
     /// <summary>
-    /// API 来源路径
+    /// API source path
     /// </summary>
     public string ApiUri { get; set; } = string.Empty;
 
     /// <summary>
-    /// 完整战斗数据 (JSON 格式)
+    /// Full battle data (JSON format)
     /// </summary>
-    [Column(StringLength = -1)] // TEXT 类型
+    [Column(StringLength = -1)] // TEXT type
     public string BattleDataJson { get; set; } = string.Empty;
 }

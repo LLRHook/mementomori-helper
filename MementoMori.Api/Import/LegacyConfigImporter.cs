@@ -12,11 +12,11 @@ using Newtonsoft.Json;
 namespace MementoMori.Api.Import;
 
 /// <summary>
-/// 旧 Blazor 版配置的一次性导入器。
+/// One-time importer for the legacy Blazor version config.
 ///
-/// 只在新数据库没有账号时由 Program.cs 自动调用; 也可以通过
-/// --import-legacy &lt;path&gt; [--dry-run] [--force] 手动执行。
-/// 导入完成后运行时只使用新键名, 不再读旧 appsettings.user.json。
+/// Called automatically by Program.cs only when the new database has no accounts; it can also be run manually via
+/// --import-legacy &lt;path&gt; [--dry-run] [--force].
+/// After the import, the runtime only uses the new key names and no longer reads the legacy appsettings.user.json.
 /// </summary>
 [RegisterScoped]
 [AutoConstructor]
@@ -32,8 +32,8 @@ public partial class LegacyConfigImporter
     private readonly ILogger<LegacyConfigImporter> _logger;
 
     /// <summary>
-    /// 自动检测旧配置: 环境变量/配置优先, 然后是工作目录、ContentRoot、程序目录。
-    /// 只找 appsettings.user.json, 不递归扫描其它目录。
+    /// Auto-detect the legacy config: environment variable/config first, then the working directory, ContentRoot and the program directory.
+    /// Only looks for appsettings.user.json; does not recursively scan other directories.
     /// </summary>
     public string? ResolveAutoPath()
     {
@@ -46,7 +46,7 @@ public partial class LegacyConfigImporter
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "读取候选旧配置 {Path} 失败", path);
+                _logger.LogWarning(ex, "Failed to read candidate legacy config {Path}", path);
             }
         }
 
@@ -70,7 +70,7 @@ public partial class LegacyConfigImporter
             }
             else
             {
-                _logger.LogWarning("LegacyImport:Path {Path} 不存在", fullPath);
+                _logger.LogWarning("LegacyImport:Path {Path} does not exist", fullPath);
             }
         }
 
@@ -79,7 +79,7 @@ public partial class LegacyConfigImporter
             Path.Combine(Directory.GetCurrentDirectory(), "appsettings.user.json"),
             Path.Combine(_environment.ContentRootPath, "appsettings.user.json"),
             Path.Combine(AppContext.BaseDirectory, "appsettings.user.json"),
-            // 源码目录/解压后旁边还留着旧 Blazor 项目时也能找到
+            // Also found when the legacy Blazor project is still next to the source directory/extracted folder
             Path.Combine(Directory.GetCurrentDirectory(), "MementoMori.WebUI", "appsettings.user.json"),
             Path.Combine(_environment.ContentRootPath, "..", "MementoMori.WebUI", "appsettings.user.json"),
             Path.Combine(AppContext.BaseDirectory, "..", "MementoMori.WebUI", "appsettings.user.json")
@@ -94,32 +94,32 @@ public partial class LegacyConfigImporter
     }
 
     /// <summary>
-    /// 首次启动自动检测: 数据库没有账号、且找到了旧配置时才导入。
-    /// 失败只记录日志, 不阻止程序启动。
+    /// First-start auto-detection: only imports when the database has no accounts and a legacy config was found.
+    /// Failures are only logged and do not prevent the program from starting.
     /// </summary>
     public async Task AutoImportAsync()
     {
         if (!_configuration.GetValue("LegacyImport:Enabled", true))
         {
-            _logger.LogInformation("旧配置自动导入已禁用 (LegacyImport:Enabled=false)");
+            _logger.LogInformation("Legacy config auto-import is disabled (LegacyImport:Enabled=false)");
             return;
         }
 
         var accountCount = await _fsql.Select<AccountEntity>().CountAsync();
         if (accountCount > 0)
         {
-            _logger.LogInformation("数据库已有 {Count} 个账号, 跳过旧配置自动导入", accountCount);
+            _logger.LogInformation("The database already has {Count} account(s), skipping legacy config auto-import", accountCount);
             return;
         }
 
         var paths = ResolveAutoPaths().ToList();
         if (paths.Count == 0)
         {
-            _logger.LogInformation("没有找到 appsettings.user.json, 跳过旧配置自动导入");
+            _logger.LogInformation("appsettings.user.json not found, skipping legacy config auto-import");
             return;
         }
 
-        _logger.LogInformation("检测到旧配置候选: {Paths}", string.Join(", ", paths));
+        _logger.LogInformation("Detected legacy config candidates: {Paths}", string.Join(", ", paths));
 
         foreach (var path in paths)
         {
@@ -128,37 +128,37 @@ public partial class LegacyConfigImporter
                 var legacy = Load(path);
                 if (!HasAccounts(legacy.AuthOption))
                 {
-                    _logger.LogInformation("找到旧配置 {Path}, 但没有可用账号, 继续查找", path);
+                    _logger.LogInformation("Found legacy config {Path}, but it has no usable accounts; continuing to search", path);
                     continue;
                 }
 
                 var result = await ImportCoreAsync(path, legacy, force: false, dryRun: false);
-                _logger.LogInformation("旧配置导入完成: {Summary}", result.ToSummary());
+                _logger.LogInformation("Legacy config import completed: {Summary}", result.ToSummary());
                 return;
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "自动导入旧配置 {Path} 失败, 已跳过", path);
+                _logger.LogError(ex, "Failed to auto-import legacy config {Path}, skipped", path);
             }
         }
 
-        _logger.LogInformation("所有候选旧配置都没有可用账号, 跳过导入");
+        _logger.LogInformation("None of the candidate legacy configs has a usable account, skipping the import");
     }
 
     /// <summary>
-    /// 手动导入。path 指向旧 appsettings.user.json。
+    /// Manual import. path points to the legacy appsettings.user.json.
     /// </summary>
     public async Task<LegacyImportResult> ImportAsync(string path, bool force = false, bool dryRun = false)
     {
         var fullPath = Path.GetFullPath(path);
         if (!File.Exists(fullPath))
         {
-            throw new FileNotFoundException("找不到旧配置文件", fullPath);
+            throw new FileNotFoundException("Legacy config file not found", fullPath);
         }
 
         if (!dryRun && !force && await _fsql.Select<AccountEntity>().AnyAsync())
         {
-            throw new InvalidOperationException("数据库里已有账号, 已拒绝重复导入; 如需覆盖请加 --force");
+            throw new InvalidOperationException("The database already has accounts, so the repeated import was refused; add --force to overwrite");
         }
 
         var legacy = Load(fullPath);
@@ -173,16 +173,16 @@ public partial class LegacyConfigImporter
 
         if (accounts.Count == 0)
         {
-            result.Warnings.Add("旧配置里没有可用账号");
+            result.Warnings.Add("The legacy config has no usable accounts");
             return result;
         }
 
         if (!dryRun && !force && await _fsql.Select<AccountEntity>().AnyAsync())
         {
-            throw new InvalidOperationException("数据库里已有账号, 已拒绝重复导入; 如需覆盖请加 --force");
+            throw new InvalidOperationException("The database already has accounts, so the repeated import was refused; add --force to overwrite");
         }
 
-        _logger.LogInformation("开始导入旧配置 {Path}: {Count} 个账号{DryRun}",
+        _logger.LogInformation("Starting import of legacy config {Path}: {Count} account(s){DryRun}",
             path, accounts.Count, dryRun ? " (dry-run)" : "");
 
         ReportLegacyOnlyFields(legacy, result);
@@ -201,18 +201,18 @@ public partial class LegacyConfigImporter
             {
                 var resolution = resolutions.GetValueOrDefault(account.UserId) ?? new PlayerResolution();
                 result.Warnings.Add(resolution.Selected == null
-                    ? $"账号 {account.UserId}: 未解析到角色, 玩家配置不会导入"
-                    : $"账号 {account.UserId}: 将使用角色 {resolution.Selected.PlayerId} (世界 {resolution.Selected.WorldId})");
+                    ? $"Account {account.UserId}: no character resolved, player config will not be imported"
+                    : $"Account {account.UserId}: will use character {resolution.Selected.PlayerId} (world {resolution.Selected.WorldId})");
 
-                // dry-run 也把玩家配置里不支持的字段列出来
+                // dry-run also lists the unsupported fields in the player config
                 PreviewPlayerOptions(legacy, resolution, account.UserId, result);
             }
 
             return result;
         }
 
-        // 先写设置, 最后再插入账号: 这样中途失败时数据库仍然是"没有账号",
-        // 下次启动还能重新自动导入; 避免只导入了一半账号后跳过。
+        // Write the settings first and insert the accounts last: that way, if it fails midway the database still has "no accounts",
+        // so the next start can auto-import again; this avoids skipping after only half of the accounts were imported.
         foreach (var account in accounts)
         {
             try
@@ -222,8 +222,8 @@ public partial class LegacyConfigImporter
             }
             catch (Exception ex)
             {
-                result.Errors.Add($"账号 {account.UserId} 设置导入失败: {ex.Message}");
-                _logger.LogError(ex, "导入旧账号 {UserId} 的设置失败", account.UserId);
+                result.Errors.Add($"Account {account.UserId} settings import failed: {ex.Message}");
+                _logger.LogError(ex, "Failed to import the settings of legacy account {UserId}", account.UserId);
             }
         }
 
@@ -240,8 +240,8 @@ public partial class LegacyConfigImporter
             }
             catch (Exception ex)
             {
-                result.Errors.Add($"账号 {account.UserId} 插入失败: {ex.Message}");
-                _logger.LogError(ex, "插入旧账号 {UserId} 失败", account.UserId);
+                result.Errors.Add($"Account {account.UserId} insert failed: {ex.Message}");
+                _logger.LogError(ex, "Failed to insert legacy account {UserId}", account.UserId);
             }
         }
 
@@ -257,7 +257,7 @@ public partial class LegacyConfigImporter
         var userId = account.UserId;
         var gameConfig = legacy.GameConfig;
 
-        // 旧版全局配置 -> 每个账号各存一份
+        // Legacy global config -> store one copy per account
         if (gameConfig.AutoJob != null)
         {
             await SaveAsync(userId, SettingKeys.AutoJob, MapAutoJob(gameConfig.AutoJob), result);
@@ -265,7 +265,7 @@ public partial class LegacyConfigImporter
         else
         {
             await SaveAsync(userId, SettingKeys.AutoJob, new GameConfig.AutoJobModel {DisableAll = true}, result);
-            AddWarningOnce(result, "旧配置没有 AutoJob, 已写入 DisableAll=true, 避免导入后立即自动执行任务");
+            AddWarningOnce(result, "The legacy config has no AutoJob; wrote DisableAll=true to avoid jobs running automatically right after the import");
         }
 
         if (gameConfig.Shop != null)
@@ -281,22 +281,22 @@ public partial class LegacyConfigImporter
         if (gameConfig.LocalRaid != null)
             await SaveAsync(userId, SettingKeys.LocalRaid, Normalize(gameConfig.LocalRaid), result);
 
-        // 旧版 PlayersOption -> 拆成新键名
+        // Legacy PlayersOption -> split into the new key names
         var (playerOption, optionPlayer) = SelectPlayerOption(legacy, resolution);
         if (playerOption != null)
         {
             if (optionPlayer != null && resolution.Selected != null && optionPlayer.PlayerId != resolution.Selected.PlayerId)
             {
                 AddWarningOnce(result,
-                    $"账号 {userId}: 选中角色 {resolution.Selected.PlayerId} 没有配置, 改用角色 {optionPlayer.PlayerId} 的旧配置");
+                    $"Account {userId}: selected character {resolution.Selected.PlayerId} has no config; using the legacy config of character {optionPlayer.PlayerId} instead");
             }
 
             if (playerOption.BattleLeague != null)
                 await SaveAsync(userId, SettingKeys.BattleLeague,
-                    MapPvp(playerOption.BattleLeague, $"账号{userId}.BattleLeague", result), result);
+                    MapPvp(playerOption.BattleLeague, $"Account {userId}.BattleLeague", result), result);
             if (playerOption.LegendLeague != null)
                 await SaveAsync(userId, SettingKeys.LegendLeague,
-                    MapPvp(playerOption.LegendLeague, $"账号{userId}.LegendLeague", result), result);
+                    MapPvp(playerOption.LegendLeague, $"Account {userId}.LegendLeague", result), result);
             if (playerOption.LocalRaid != null)
                 await SaveAsync(userId, SettingKeys.LocalRaid, Normalize(playerOption.LocalRaid), result);
             if (playerOption.FriendManage != null)
@@ -312,11 +312,11 @@ public partial class LegacyConfigImporter
         }
         else if (resolution.Selected != null)
         {
-            result.Warnings.Add($"账号 {userId}: 角色 {resolution.Selected.PlayerId} 没有 PlayersOption 配置");
+            result.Warnings.Add($"Account {userId}: character {resolution.Selected.PlayerId} has no PlayersOption config");
         }
         else
         {
-            result.Warnings.Add($"账号 {userId}: 未解析到角色, 跳过 PVP/洞窟/悬赏等玩家配置");
+            result.Warnings.Add($"Account {userId}: no character resolved, skipping player configs such as PVP/Dungeon/Bounty");
         }
 
         if (resolution.Players.Count > 1)
@@ -327,7 +327,7 @@ public partial class LegacyConfigImporter
                 .Select(p => p.PlayerId)
                 .ToList();
             AddWarningOnce(result,
-                $"账号 {userId}: 有 {resolution.Players.Count} 个角色, 只导入 {importedPlayerId} 的玩家配置, 未导入: {string.Join(", ", skipped)}");
+                $"Account {userId}: has {resolution.Players.Count} character(s); only the player config of {importedPlayerId} was imported, not imported: {string.Join(", ", skipped)}");
         }
     }
 
@@ -364,7 +364,7 @@ public partial class LegacyConfigImporter
     }
 
     /// <summary>
-    /// 用 ClientKey 向游戏查询角色列表。失败时返回空结果, 账号和全局配置仍会导入。
+    /// Query the character list from the game with the ClientKey. Returns an empty result on failure; the account and global config are still imported.
     /// </summary>
     private async Task<PlayerResolution> ResolvePlayerAsync(
         LegacyAccountInfo account,
@@ -374,7 +374,7 @@ public partial class LegacyConfigImporter
         var resolution = new PlayerResolution();
         try
         {
-            // NetworkManager 由当前 DI scope 负责释放, 这里不要再手动 Dispose
+            // NetworkManager is disposed by the current DI scope; do not Dispose it manually here
             var networkManager = _serviceProvider.GetRequiredService<NetworkManager>();
             networkManager.UserId = account.UserId;
             var players = await networkManager.GetPlayerDataInfoListAsync(new LoginRequest
@@ -401,18 +401,18 @@ public partial class LegacyConfigImporter
 
             if (resolution.Selected == null)
             {
-                result.Warnings.Add($"账号 {account.UserId}: 游戏返回空角色列表");
+                result.Warnings.Add($"Account {account.UserId}: the game returned an empty character list");
             }
             else if (current == null && account.AutoLoginWorldId > 0)
             {
                 result.Warnings.Add(
-                    $"账号 {account.UserId}: AutoLoginWorldId={account.AutoLoginWorldId} 没有对应角色, 改用 {resolution.Selected.PlayerId}");
+                    $"Account {account.UserId}: AutoLoginWorldId={account.AutoLoginWorldId} has no matching character; using {resolution.Selected.PlayerId} instead");
             }
         }
         catch (Exception ex)
         {
-            result.Warnings.Add($"账号 {account.UserId}: 解析角色失败 ({ex.Message}), 只导入账号和全局配置");
-            _logger.LogWarning(ex, "解析旧账号 {UserId} 的角色失败", account.UserId);
+            result.Warnings.Add($"Account {account.UserId}: failed to resolve characters ({ex.Message}); only the account and global config are imported");
+            _logger.LogWarning(ex, "Failed to resolve the characters of legacy account {UserId}", account.UserId);
         }
 
         return resolution;
@@ -439,7 +439,7 @@ public partial class LegacyConfigImporter
         if (unused.Count == 0) return;
 
         AddWarningOnce(result,
-            $"PlayersOption 里有 {unused.Count} 个角色没有对应账号或未被选中, 未导入: {string.Join(", ", unused.Take(10))}{(unused.Count > 10 ? " ..." : "")}");
+            $"PlayersOption has {unused.Count} character(s) with no matching account or not selected, not imported: {string.Join(", ", unused.Take(10))}{(unused.Count > 10 ? " ..." : "")}");
     }
 
     private static void PreviewPlayerOptions(
@@ -452,9 +452,9 @@ public partial class LegacyConfigImporter
         if (option == null) return;
 
         if (option.BattleLeague != null)
-            MapPvp(option.BattleLeague, $"账号{userId}.BattleLeague", result);
+            MapPvp(option.BattleLeague, $"Account {userId}.BattleLeague", result);
         if (option.LegendLeague != null)
-            MapPvp(option.LegendLeague, $"账号{userId}.LegendLeague", result);
+            MapPvp(option.LegendLeague, $"Account {userId}.LegendLeague", result);
     }
 
     private static (LegacyPlayerOption? option, PlayerDataInfo? player) SelectPlayerOption(
@@ -491,13 +491,13 @@ public partial class LegacyConfigImporter
             {
                 if (account.UserId <= 0)
                 {
-                    result.Warnings.Add("跳过 UserId 为空的旧账号");
+                    result.Warnings.Add("Skipping legacy account with an empty UserId");
                     continue;
                 }
 
                 if (string.IsNullOrWhiteSpace(account.ClientKey))
                 {
-                    result.Warnings.Add($"账号 {account.UserId} 没有 ClientKey, 已跳过");
+                    result.Warnings.Add($"Account {account.UserId} has no ClientKey, skipped");
                     continue;
                 }
 
@@ -510,7 +510,7 @@ public partial class LegacyConfigImporter
             {
                 UserId = auth.UserId,
                 ClientKey = auth.ClientKey,
-                Name = "主账号",
+                Name = "Main account",
                 AutoLogin = legacy.GameConfig.Login?.AutoLogin ?? false
             });
         }
@@ -520,7 +520,7 @@ public partial class LegacyConfigImporter
         {
             if (deduped.ContainsKey(account.UserId))
             {
-                result.Warnings.Add($"账号 {account.UserId} 重复, 使用最后一条");
+                result.Warnings.Add($"Account {account.UserId} is duplicated, using the last entry");
             }
 
             deduped[account.UserId] = account;
@@ -595,7 +595,7 @@ public partial class LegacyConfigImporter
         if (legacy.ShopDiscountPercent is > 0)
         {
             AddDropped(result,
-                $"DungeonBattle.ShopDiscountPercent={legacy.ShopDiscountPercent} 已废弃, 新版本只使用 ShopTargetItems.MinDiscountPercent");
+                $"DungeonBattle.ShopDiscountPercent={legacy.ShopDiscountPercent} is deprecated; the new version only uses ShopTargetItems.MinDiscountPercent");
         }
 
         return model;
@@ -623,13 +623,13 @@ public partial class LegacyConfigImporter
             else
             {
                 AddDropped(result,
-                    $"{label}: 过滤器策略 {filter.FilterStrategy} 新版本不支持 (characterId={filter.CharacterId})");
+                    $"{label}: filter strategy {filter.FilterStrategy} is not supported by the new version (characterId={filter.CharacterId})");
             }
 
             if (filter.BattleParameterType != 0)
             {
                 AddDropped(result,
-                    $"{label}: BattleParameterType={filter.BattleParameterType} 新版本不支持 (characterId={filter.CharacterId})");
+                    $"{label}: BattleParameterType={filter.BattleParameterType} is not supported by the new version (characterId={filter.CharacterId})");
             }
         }
 
@@ -642,51 +642,51 @@ public partial class LegacyConfigImporter
 
         if (gameConfig.DungeonBattleRelicSort is {Count: > 0})
         {
-            AddDropped(result, $"DungeonBattleRelicSort ({gameConfig.DungeonBattleRelicSort.Count} 条) 新版本不支持");
+            AddDropped(result, $"DungeonBattleRelicSort ({gameConfig.DungeonBattleRelicSort.Count} entries) is not supported by the new version");
         }
 
         if (gameConfig.DungeonBattle?.ShopDiscountPercent is > 0)
         {
             AddDropped(result,
-                $"DungeonBattle.ShopDiscountPercent={gameConfig.DungeonBattle.ShopDiscountPercent} 已废弃, 新版本只使用 ShopTargetItems.MinDiscountPercent");
+                $"DungeonBattle.ShopDiscountPercent={gameConfig.DungeonBattle.ShopDiscountPercent} is deprecated; the new version only uses ShopTargetItems.MinDiscountPercent");
         }
 
         if (gameConfig.RecordBattleLog == false)
         {
-            AddDropped(result, "RecordBattleLog=false 新版本固定记录战斗日志到数据库");
+            AddDropped(result, "RecordBattleLog=false: the new version always records battle logs to the database");
         }
 
         if (gameConfig.ReportBattleLog == false)
         {
-            AddDropped(result, "ReportBattleLog=false 新版本无对应项");
+            AddDropped(result, "ReportBattleLog=false has no counterpart in the new version");
         }
 
         if (!string.IsNullOrWhiteSpace(gameConfig.BattleLogDir) &&
             !string.Equals(gameConfig.BattleLogDir, "BattleLogs/", StringComparison.OrdinalIgnoreCase))
         {
-            AddDropped(result, $"BattleLogDir={gameConfig.BattleLogDir} 新版本固定使用数据库");
+            AddDropped(result, $"BattleLogDir={gameConfig.BattleLogDir}: the new version always uses the database");
         }
 
         if (!string.IsNullOrWhiteSpace(gameConfig.ServerUrl))
         {
-            AddDropped(result, $"ServerUrl={gameConfig.ServerUrl} 新版本无对应项");
+            AddDropped(result, $"ServerUrl={gameConfig.ServerUrl} has no counterpart in the new version");
         }
 
         if (gameConfig.AutoRequestDelay is > 0)
         {
-            AddDropped(result, $"AutoRequestDelay={gameConfig.AutoRequestDelay} 请改用环境变量 Game__AutoRequestDelay");
+            AddDropped(result, $"AutoRequestDelay={gameConfig.AutoRequestDelay}: use the environment variable Game__AutoRequestDelay instead");
         }
 
         if (!string.IsNullOrWhiteSpace(legacy.AuthOption.OSVersion) ||
             !string.IsNullOrWhiteSpace(legacy.AuthOption.ModelName) ||
             !string.IsNullOrWhiteSpace(legacy.AuthOption.DeviceToken))
         {
-            AddDropped(result, "AuthOption.OSVersion/ModelName/DeviceToken 新版本不再读取");
+            AddDropped(result, "AuthOption.OSVersion/ModelName/DeviceToken is no longer read by the new version");
         }
 
         if (legacy.PlayersOption.Values.Any(p => p.QuickActionSwitch is {Count: > 0}))
         {
-            AddDropped(result, "PlayerOption.QuickActionSwitch 旧版本未实际使用, 已忽略");
+            AddDropped(result, "PlayerOption.QuickActionSwitch was not actually used by the legacy version, ignored");
         }
     }
 
@@ -785,7 +785,7 @@ public class LegacyImportResult
 
         if (items.Count > 20)
         {
-            sb.AppendLine($"  ... 另有 {items.Count - 20} 条");
+            sb.AppendLine($"  ... and {items.Count - 20} more");
         }
     }
 }

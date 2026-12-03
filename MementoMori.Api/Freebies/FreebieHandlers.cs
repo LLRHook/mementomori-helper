@@ -12,9 +12,9 @@ using Vote = MementoMori.Ortega.Share.Data.ApiInterface.PopularityVote;
 
 namespace MementoMori.Api.Freebies;
 
-// 免费奖励: 都是只领不花的东西, 放在每日任务里默认执行.
-// 活动没开时服务器会报错, 这里只记一行 "not available" 就跳过.
-// 领到的物品由 Autopilot.RewardTracker 统一记进成长记录.
+// Free rewards: all things that are only claimed and never cost anything, run by default as part of the daily tasks.
+// When an event is not open the server returns an error; we just log one "not available" line and skip it.
+// Claimed items are recorded in the growth log centrally by Autopilot.RewardTracker.
 
 internal static class Free
 {
@@ -25,7 +25,7 @@ internal static class Free
     }
 }
 
-/// <summary>角色回忆 (记忆): 等级够了就领奖励, 跳过剧情</summary>
+/// <summary>Character memories: claim the reward once the level is high enough, skipping the story</summary>
 [RegisterTransient]
 [AutoConstructor]
 public partial class CharacterStoryRewardHandler : IGameActionHandler
@@ -48,7 +48,7 @@ public partial class CharacterStoryRewardHandler : IGameActionHandler
     }
 }
 
-/// <summary>好友任务奖励</summary>
+/// <summary>Friend mission rewards</summary>
 [RegisterTransient]
 [AutoConstructor]
 public partial class FriendMissionRewardHandler : IGameActionHandler
@@ -73,7 +73,7 @@ public partial class FriendMissionRewardHandler : IGameActionHandler
     }
 }
 
-/// <summary>面板任务 (宾果) 连线奖励: 3x3, 一行/一列的任务都领完了才领</summary>
+/// <summary>Panel mission (bingo) line rewards: 3x3, claimed only once all the missions in a row/column have been claimed</summary>
 [RegisterTransient]
 [AutoConstructor]
 public partial class PanelBingoRewardHandler : IGameActionHandler
@@ -113,7 +113,7 @@ public partial class PanelBingoRewardHandler : IGameActionHandler
     }
 }
 
-/// <summary>人气投票的投票数奖励</summary>
+/// <summary>Vote-count rewards of the popularity vote</summary>
 [RegisterTransient]
 [AutoConstructor]
 public partial class PopularityVoteRewardHandler : IGameActionHandler
@@ -133,7 +133,7 @@ public partial class PopularityVoteRewardHandler : IGameActionHandler
     }
 }
 
-/// <summary>租借讨伐: 别人借用我的角色攒的分享点数奖励</summary>
+/// <summary>Rental subjugation: share-point rewards earned from others borrowing my characters</summary>
 [RegisterTransient]
 [AutoConstructor]
 public partial class RentalRaidShareRewardHandler : IGameActionHandler
@@ -153,7 +153,7 @@ public partial class RentalRaidShareRewardHandler : IGameActionHandler
     }
 }
 
-/// <summary>装备同步的任务奖励 (一键领取)</summary>
+/// <summary>Equipment sync mission rewards (one-click claim)</summary>
 [RegisterTransient]
 [AutoConstructor]
 public partial class EquipmentSynchroMissionHandler : IGameActionHandler

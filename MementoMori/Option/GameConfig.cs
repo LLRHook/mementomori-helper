@@ -9,52 +9,52 @@ public class GameConfig
         Others,
 
         /// <summary>
-        ///     一袋钻石
+        ///     A bag of diamonds
         /// </summary>
         DiamondBag,
 
         /// <summary>
-        ///     未鉴定符石
+        ///     Unidentified rune stone
         /// </summary>
         MysteryRune,
 
         /// <summary>
-        ///     魔女的来信 R
+        ///     Witch's Letter R
         /// </summary>
         WitchLetterR,
 
         /// <summary>
-        ///     魔女的来信 SR
+        ///     Witch's Letter SR
         /// </summary>
         WitchLetterSr,
 
         /// <summary>
-        ///     魔女的心片
+        ///     Witch's heart fragment
         /// </summary>
         WitchShard,
 
         /// <summary>
-        ///     小壶
+        ///     Small pot
         /// </summary>
         Pot,
 
         /// <summary>
-        ///     大壶
+        ///     Large pot
         /// </summary>
         Amphora,
 
         /// <summary>
-        ///     封印宝箱
+        ///     Sealed treasure chest
         /// </summary>
         SealedChest,
 
         /// <summary>
-        ///     魔女的来信礼盒
+        ///     Witch's Letter gift box
         /// </summary>
         WitchLetterGift,
 
         /// <summary>
-        ///     命运盒
+        ///     Fate box
         /// </summary>
         ChestOfChance
     }
@@ -171,11 +171,11 @@ public class GameConfig
     {
         public List<WeightedItem> RewardItems { get; set; } = new();
         // {
-        //     new WeightedItem(ItemType.ExchangePlaceItem, 4, 4), // 符石兑换券
-        //     new WeightedItem(ItemType.CharacterTrainingMaterial, 2, 3), // 潜能宝珠
-        //     new WeightedItem(ItemType.EquipmentReinforcementItem, 2, 2.5), // 强化秘药
-        //     new WeightedItem(ItemType.CharacterTrainingMaterial, 1, 2), // 经验珠
-        //     new WeightedItem(ItemType.EquipmentReinforcementItem, 1, 1), // 强化水
+        //     new WeightedItem(ItemType.ExchangePlaceItem, 4, 4), // Rune stone exchange ticket
+        //     new WeightedItem(ItemType.CharacterTrainingMaterial, 2, 3), // Potential orb
+        //     new WeightedItem(ItemType.EquipmentReinforcementItem, 2, 2.5), // Enhancement elixir
+        //     new WeightedItem(ItemType.CharacterTrainingMaterial, 1, 2), // EXP orb
+        //     new WeightedItem(ItemType.EquipmentReinforcementItem, 1, 1), // Enhancement water
         // };
 
         public bool SelfCreateRoom { get; set; }

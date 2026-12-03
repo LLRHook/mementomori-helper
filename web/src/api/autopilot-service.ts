@@ -92,7 +92,7 @@ export interface AutopilotOverview {
     team: { characterId: number; guid: string; rarityFlags: number; name: string; tier: string | null; rarity: string; level: number; gear: number; avgReinforce: number }[];
 }
 
-/** CharacterIcon 只用到 characterId / guid / level / rarityFlags */
+/** CharacterIcon only uses characterId / guid / level / rarityFlags */
 export const toCharacterInfo = (c: { characterId: number; guid: string; rarityFlags: number; level: number }) =>
     ({ characterId: c.characterId, guid: c.guid, level: c.level, rarityFlags: c.rarityFlags, subLevel: 0, exp: 0, playerId: 0, isLocked: false }) as unknown as UserCharacterInfo;
 
@@ -104,7 +104,7 @@ export interface TamamoStageTeams { stage: string; dataStage: string | null; stu
 export const TIERS = ['SS', 'S', 'A', 'B', 'C'] as const;
 
 /**
- * Autopilot: 自动成长/推图/抽卡 + 成长记录 + 强度表
+ * Autopilot: auto growth / stage progression / gacha pulls + growth history + strength table
  */
 export const autopilotApi = {
     getSteps: async () => (await apiClient.get<AutopilotStep[]>('/api/autopilot/steps')).data,
@@ -121,11 +121,11 @@ export const autopilotApi = {
     getSnapshots: async (userId: number, days = 30) =>
         (await apiClient.get<ProgressSnapshot[]>(`/api/autopilot/${userId}/snapshots`, { params: { days } })).data,
     getTamamoKey: async (userId: number) => (await apiClient.get<{ hasKey: boolean; ownKey: boolean }>(`/api/autopilot/${userId}/tamamo-key`)).data,
-    // 空字符串 = 删掉自己的 key
+    // empty string = remove your own key
     setTamamoKey: async (userId: number, key: string) => {
         await apiClient.put(`/api/autopilot/${userId}/tamamo-key`, JSON.stringify(key), { headers: { 'Content-Type': 'application/json' } });
     },
-    // 204 = 没配 Tamamo key
+    // 204 = no Tamamo key configured
     getTamamo: async (userId: number, refresh = false) =>
         (await apiClient.get<TamamoStageTeams | ''>(`/api/autopilot/${userId}/tamamo`, { params: refresh ? { refresh } : undefined })).data || null,
     getTiers: async (userId: number) => (await apiClient.get<TierRow[]>(`/api/autopilot/${userId}/tiers`)).data,

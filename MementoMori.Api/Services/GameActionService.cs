@@ -6,7 +6,7 @@ using MementoMori.Api.Models;
 namespace MementoMori.Api.Services;
 
 /// <summary>
-/// 游戏业务动作服务 - 协调各种 Handler 的执行
+/// Game business action service - coordinates the execution of various Handlers
 /// </summary>
 [RegisterSingleton]
 [AutoConstructor]
@@ -20,7 +20,7 @@ public partial class GameActionService
     private readonly PlayerSettingService _settingService;
 
     /// <summary>
-    /// 只执行一个动作 (界面上单独点运行); 不存在的 key 返回 false
+    /// Run a single action only (clicked on its own in the UI); a key that does not exist returns false
     /// </summary>
     public async Task<bool> ExecuteSingleActionAsync(long userId, string actionKey)
     {
@@ -32,7 +32,7 @@ public partial class GameActionService
     }
 
     /// <summary>
-    /// 执行所有每日自动化任务（DailyJob 使用）
+    /// Run all daily automation tasks (used by DailyJob)
     /// </summary>
     public async Task ExecuteDailyActionAsync(long userId)
     {
@@ -64,7 +64,7 @@ public partial class GameActionService
     }
 
     /// <summary>
-    /// 执行每小时自动化任务（HourlyJob 使用的轻量版本）
+    /// Run the hourly automation tasks (the lightweight version used by HourlyJob)
     /// </summary>
     public async Task ExecuteHourlyActionAsync(long userId)
     {
@@ -96,7 +96,7 @@ public partial class GameActionService
     }
 
     /// <summary>
-    /// 仅执行自动购买商店
+    /// Run only the auto-buy shop
     /// </summary>
     public async Task AutoBuyShopItemAsync(long userId)
     {
@@ -107,7 +107,7 @@ public partial class GameActionService
     }
 
     /// <summary>
-    /// 仅执行自动更换圣装目标
+    /// Run only the auto-change Relic target
     /// </summary>
     public async Task AutoSetGachaRelicAsync(long userId)
     {
@@ -118,7 +118,7 @@ public partial class GameActionService
     }
 
     /// <summary>
-    /// 仅执行自动抽取圣装
+    /// Run only the auto-draw Relic
     /// </summary>
     public async Task AutoDrawGachaRelicAsync(long userId)
     {
@@ -129,7 +129,7 @@ public partial class GameActionService
     }
 
     /// <summary>
-    /// 仅执行自动开启公会副本
+    /// Run only the auto-open guild raid
     /// </summary>
     public async Task OpenGuildRaidAsync(long userId)
     {
@@ -140,7 +140,7 @@ public partial class GameActionService
     }
 
     /// <summary>
-    /// 仅执行自动传奇竞技场对战
+    /// Run only the auto Legend League battle
     /// </summary>
     public async Task AutoLegendLeagueAsync(long userId)
     {
@@ -151,7 +151,7 @@ public partial class GameActionService
     }
 
     /// <summary>
-    /// 仅执行自动时空洞窟
+    /// Run only the auto Local Raid
     /// </summary>
     public async Task AutoLocalRaidAsync(long userId)
     {
@@ -162,7 +162,7 @@ public partial class GameActionService
     }
 
     /// <summary>
-    /// 仅执行自动竞技场对战
+    /// Run only the auto arena battle
     /// </summary>
     public async Task AutoArenaPvpAsync(long userId)
     {
@@ -173,7 +173,7 @@ public partial class GameActionService
     }
 
     /// <summary>
-    /// 领取所有任务奖励
+    /// Claim all mission rewards
     /// </summary>
     public async Task ClaimMissionRewardsAsync(long userId)
     {
@@ -184,7 +184,7 @@ public partial class GameActionService
     }
 
     /// <summary>
-    /// 领取自动战斗奖励
+    /// Claim auto-battle rewards
     /// </summary>
     public async Task GetAutoBattleRewardAsync(long userId)
     {
@@ -195,7 +195,7 @@ public partial class GameActionService
     }
 
     /// <summary>
-    /// 执行BOSS快速战斗
+    /// Run a BOSS quick battle
     /// </summary>
     public async Task BossQuickBattleAsync(long userId)
     {
@@ -206,7 +206,7 @@ public partial class GameActionService
     }
 
     /// <summary>
-    /// 执行BOSS高速战斗
+    /// Run a BOSS high-speed battle
     /// </summary>
     public async Task BossHighSpeedBattleAsync(long userId)
     {
@@ -217,7 +217,7 @@ public partial class GameActionService
     }
 
     /// <summary>
-    /// 执行自动BOSS挑战
+    /// Run the auto BOSS challenge
     /// </summary>
     public async Task AutoBossChallengeAsync(long userId)
     {

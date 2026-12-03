@@ -9,8 +9,8 @@ using static MementoMori.Ortega.Share.Masters;
 namespace MementoMori.Api.Services;
 
 /// <summary>
-/// 自动刷主线工作器
-/// 自动推进主线Boss战斗，直到失败或达到目标关卡
+/// Auto main-stage farming worker
+/// Automatically advances main-story Boss battles until a defeat or the target stage is reached
 /// </summary>
 public class AutoBossChallengeWorker
 {
@@ -23,13 +23,13 @@ public class AutoBossChallengeWorker
     }
 
     /// <summary>
-    /// 执行自动刷主线
+    /// Run auto main-stage farming
     /// </summary>
-    /// <param name="context">账户上下文</param>
-    /// <param name="targetQuestId">目标关卡ID（可选，null表示无限制）</param>
-    /// <param name="progress">进度对象</param>
-    /// <param name="log">日志输出</param>
-    /// <param name="token">取消令牌</param>
+    /// <param name="context">Account context</param>
+    /// <param name="targetQuestId">Target stage ID (optional; null means unlimited)</param>
+    /// <param name="progress">Progress object</param>
+    /// <param name="log">Log output</param>
+    /// <param name="token">Cancellation token</param>
     public async Task ExecuteAsync(
         AccountContext context,
         long? targetQuestId,
@@ -48,7 +48,7 @@ public class AutoBossChallengeWorker
 
         try
         {
-            // 先同步用户数据
+            // Sync user data first
             log(Text.T("JobSyncingUserData"));
             try
             {
@@ -61,39 +61,39 @@ public class AutoBossChallengeWorker
                 return;
             }
 
-            // 获取地图信息
+            // Get the map info
             await nm.SendRequest<MapInfoRequest, MapInfoResponse>(
                 new MapInfoRequest { IsUpdateOtherPlayerInfo = true });
 
-            // 尝试获取下一个任务
+            // Try to get the next quest
             try
             {
                 await nm.SendRequest<NextQuestRequest, NextQuestResponse>(new NextQuestRequest());
             }
             catch (NetworkManager.ApiErrorException ex) when (ex.ErrorCode == ErrorCode.BattleAutoNextQuestNotFound)
             {
-                // 忽略这个错误，继续执行
+                // Ignore this error and continue
             }
 
-            // 持续挑战直到失败或达到目标
+            // Keep challenging until a defeat or the target is reached
             while (!token.IsCancellationRequested)
             {
                 try
                 {
                     var questId = nm.UserSyncData.UserBattleBossDtoInfo.BossClearMaxQuestId + 1;
 
-                    // 检查是否达到目标
+                    // Check whether the target is reached
                     if (targetQuestId.HasValue && questId > targetQuestId.Value)
                     {
                         log(Text.T("BossReachedTargetQuest", targetQuestId.Value));
                         break;
                     }
 
-                    // 获取任务信息
+                    // Get the quest info
                     await nm.SendRequest<GetQuestInfoRequest, GetQuestInfoResponse>(
                         new GetQuestInfoRequest { TargetQuestId = questId });
 
-                    // 执行BOSS战斗
+                    // Run the BOSS battle
                     var bossResponse = await nm.SendRequest<BossRequest, BossResponse>(
                         new BossRequest { QuestId = questId });
 
@@ -104,28 +104,28 @@ public class AutoBossChallengeWorker
                     {
                         winCount++;
 
-                        // 更新进度
+                        // Update progress
                         progress.CurrentQuestId = questId;
                         progress.TotalCount = totalCount;
                         progress.WinCount = winCount;
                         progress.ErrorCount = errCount;
 
-                        // 获取任务信息用于日志
+                        // Get the quest info for logging
                         var questInfo = QuestTable.GetById(questId);
                         log(Text.T("BossQuestVictory", questInfo?.Memo ?? questId.ToString(), totalCount, winCount, errCount));
 
-                        // 胜利后更新地图信息
+                        // Update the map info after a win
                         await nm.SendRequest<MapInfoRequest, MapInfoResponse>(
                             new MapInfoRequest { IsUpdateOtherPlayerInfo = true });
 
-                        // 检查是否达到目标关卡
+                        // Check whether the target stage is reached
                         if (targetQuestId.HasValue && questId >= targetQuestId.Value)
                         {
                             log(Text.T("BossReachedTargetQuest", targetQuestId.Value));
                             break;
                         }
 
-                        // 尝试进入下一个任务
+                        // Try to move on to the next quest
                         try
                         {
                             await nm.SendRequest<NextQuestRequest, NextQuestResponse>(new NextQuestRequest());
@@ -138,13 +138,13 @@ public class AutoBossChallengeWorker
                     }
                     else
                     {
-                        // 更新进度（失败也要更新）
+                        // Update progress (also on a defeat)
                         progress.CurrentQuestId = questId;
                         progress.TotalCount = totalCount;
                         progress.WinCount = winCount;
                         progress.ErrorCount = errCount;
 
-                        // 失败不停止，继续挑战同一关卡
+                        // A defeat does not stop the run; keep challenging the same stage
                         var questInfo = QuestTable.GetById(questId);
                         log(Text.T("BossQuestDefeat", questInfo?.Memo ?? questId.ToString(), totalCount, winCount, errCount));
                     }
@@ -168,10 +168,10 @@ public class AutoBossChallengeWorker
                         break;
                     }
 
-                    // 如果是API错误，尝试重新登录
+                    // If it is an API error, try to log in again
                     if (ex is NetworkManager.ApiErrorException)
                     {
-                        // 这里可以添加重新登录逻辑
+                        // Re-login logic could be added here
                         await Task.Delay(3000, token);
                     }
                 }

@@ -10,7 +10,7 @@ public enum GrowthKind
 }
 
 /// <summary>
-/// 成长记录: bot 每次真的让账号变强时记一条, 界面上用来证明它在干活
+/// Growth log: one entry each time the bot actually makes the account stronger; the UI uses it to show the bot is working
 /// </summary>
 [Index("idx_growth_user_time", "UserId,Time")]
 public class GrowthEventEntity
@@ -29,7 +29,7 @@ public class GrowthEventEntity
 }
 
 /// <summary>
-/// 每轮 autopilot 结束时的进度快照, 用来画进度曲线
+/// Progress snapshot at the end of each autopilot round, used to draw the progress curve
 /// </summary>
 [Index("idx_snapshot_user_time", "UserId,Time")]
 public class ProgressSnapshotEntity
@@ -46,16 +46,16 @@ public class ProgressSnapshotEntity
     public long Gold { get; set; }
     public long Diamonds { get; set; }
 
-    /// <summary>主线队伍战力</summary>
+    /// <summary>Main-quest team power</summary>
     public long Power { get; set; }
 
-    /// <summary>TowerType -> 最高层, JSON</summary>
+    /// <summary>TowerType -> highest floor, JSON</summary>
     [Column(StringLength = -1)]
     public string TowersJson { get; set; } = "{}";
 }
 
 /// <summary>
-/// 用户在界面里改过的角色强度 (全局, 不分账号)
+/// Character tiers the user changed in the UI (global, not per account)
 /// </summary>
 public class TierOverrideEntity
 {
@@ -66,36 +66,36 @@ public class TierOverrideEntity
 }
 
 /// <summary>
-/// Autopilot 配置: 默认全关, 用户自己挑要跑的步骤
+/// Autopilot config: everything off by default; the user picks the steps to run
 /// </summary>
 public class AutopilotConfig
 {
     public bool Enabled { get; set; }
     public string Cron { get; set; } = "0 30 * ? * *";
 
-    /// <summary>启用的步骤 (handler 的 ActionKey), 执行顺序由 AutopilotSteps 决定</summary>
+    /// <summary>Enabled steps (the handler ActionKey); execution order is decided by AutopilotSteps</summary>
     public List<string> Steps { get; set; } = new();
 
-    /// <summary>允许用免费钻石抽卡; 默认关, 只用抽卡券</summary>
+    /// <summary>Allow gacha with free diamonds; off by default, only gacha tickets are used</summary>
     public bool GachaSpendDiamonds { get; set; }
 
-    /// <summary>抽卡后至少保留的免费钻石</summary>
+    /// <summary>Minimum free diamonds to keep after gacha</summary>
     public long GachaDiamondReserve { get; set; } = 3000;
 
-    /// <summary>值得用钻石抽的 UP 角色最低强度: 4 = S, 5 = SS</summary>
+    /// <summary>Minimum tier of a rate-up character worth spending diamonds on: 4 = S, 5 = SS</summary>
     public int GachaMinPickupTier { get; set; } = 4;
 
     /// <summary>
-    /// 免费钻石超过这个数时, 多出来的部分也抽普通/非 S 卡池 (池子里也能出 S/SS). 0 = 关闭
+    /// When free diamonds exceed this number, the surplus is also spent on regular/non-S banners (they can still yield S/SS). 0 = off
     /// </summary>
     public long GachaSurplusAbove { get; set; }
 
-    /// <summary>主线通关后把队伍/装备上传到 tamamo.dev (带玩家ID/名字/等级); 默认开, 不需要 key</summary>
+    /// <summary>After clearing a main-quest stage, upload the team/equipment to tamamo.dev (with player ID/name/level); on by default, no key needed</summary>
     public bool UploadClears { get; set; } = true;
 
-    /// <summary>升级材料不够时用 1/2 小时的挂机奖励道具补; 默认关</summary>
+    /// <summary>When level-up materials run short, top up with the 1/2-hour idle-reward items; off by default</summary>
     public bool UseRewardTickets { get; set; }
 
-    /// <summary>升星时允许吃同属性的低强度角色 (不只是重复卡)</summary>
+    /// <summary>Allow consuming low-tier characters of the same element when ranking up (not just duplicate cards)</summary>
     public bool RankUpWithFodder { get; set; } = true;
 }

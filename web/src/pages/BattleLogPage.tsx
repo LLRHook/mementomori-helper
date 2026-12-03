@@ -54,7 +54,7 @@ export function BattleLogPage() {
 
     const [selectedType, setSelectedType] = useState<number | null>(null);
 
-    // 手动导入 JSON 文件相关状态
+    // State for manually importing a JSON file
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [manualBattleData, setManualBattleData] = useState<BattleSimulationResult | null>(null);
     const [isManualModalOpen, setIsManualModalOpen] = useState(false);
@@ -63,7 +63,7 @@ export function BattleLogPage() {
         loadLogs({ battleType: selectedType ?? undefined });
     }, [selectedType]);
 
-    // 处理文件上传
+    // Handle file upload
     const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
         if (!file) return;
@@ -73,10 +73,10 @@ export function BattleLogPage() {
             try {
                 const content = e.target?.result as string;
                 const parsed = JSON.parse(content);
-                // 兼容 PascalCase 和 camelCase 两种格式的 JSON
+                // Support JSON in both PascalCase and camelCase formats
                 const battleData = convertKeysToCamelCase<BattleSimulationResult>(parsed);
 
-                // 验证基本结构
+                // Validate basic structure
                 if (!battleData.battleEndInfo || !battleData.battleCharacterReports) {
                     throw new Error('Invalid battle log format');
                 }
@@ -98,7 +98,7 @@ export function BattleLogPage() {
         };
         reader.readAsText(file);
 
-        // 重置 input 以便重复选择同一文件
+        // Reset the input so the same file can be selected again
         if (event.target) {
             event.target.value = '';
         }
@@ -135,7 +135,7 @@ export function BattleLogPage() {
 
     return (
         <div className="space-y-6">
-            {/* 筛选栏 */}
+            {/* Filter bar */}
             <Card>
                 <CardContent className="p-4">
                     <div className="flex items-center justify-between gap-4">
@@ -160,7 +160,7 @@ export function BattleLogPage() {
                                 </Button>
                             ))}
                         </div>
-                        {/* 手动导入按钮 */}
+                        {/* Manual import button */}
                         <div className="flex items-center gap-2">
                             <input
                                 ref={fileInputRef}
@@ -182,7 +182,7 @@ export function BattleLogPage() {
                 </CardContent>
             </Card>
 
-            {/* 战斗日志列表 */}
+            {/* Battle log list */}
             <Card>
                 <CardHeader>
                     <CardTitle className="flex items-center justify-between">
@@ -219,7 +219,7 @@ export function BattleLogPage() {
                                             )}
                                             onClick={() => viewLogDetail(log.battleToken)}
                                         >
-                                            {/* 胜负标识 */}
+                                            {/* Win/loss indicator */}
                                             <div className={cn(
                                                 "w-12 h-12 rounded-lg flex items-center justify-center shrink-0",
                                                 log.isWin
@@ -233,7 +233,7 @@ export function BattleLogPage() {
                                                 )}
                                             </div>
 
-                                            {/* 战斗信息 */}
+                                            {/* Battle info */}
                                             <div className="flex-1 min-w-0">
                                                 <div className="flex flex-wrap items-center gap-2">
                                                     <Badge
@@ -264,7 +264,7 @@ export function BattleLogPage() {
                                                 </div>
                                             </div>
 
-                                            {/* 操作按钮 */}
+                                            {/* Action buttons */}
                                             <Button
                                                 variant="ghost"
                                                 size="icon"
@@ -281,7 +281,7 @@ export function BattleLogPage() {
                                 </div>
                             </ScrollArea>
 
-                            {/* 分页 */}
+                            {/* Pagination */}
                             {pagination.totalPages > 1 && (
                                 <div className="flex items-center justify-center gap-2 mt-4 pt-4 border-t">
                                     <Button
@@ -310,14 +310,14 @@ export function BattleLogPage() {
                 </CardContent>
             </Card>
 
-            {/* 战斗详情弹窗 - 数据库记录 */}
+            {/* Battle detail dialog - database record */}
             <BattleLogModal
                 isOpen={isModalOpen}
                 onClose={closeModal}
                 battleData={selectedLog}
             />
 
-            {/* 战斗详情弹窗 - 手动导入 */}
+            {/* Battle detail dialog - manual import */}
             <BattleLogModal
                 isOpen={isManualModalOpen}
                 onClose={closeManualModal}

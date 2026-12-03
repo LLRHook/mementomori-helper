@@ -4,7 +4,7 @@ namespace MementoMori.Api.Models;
 
 [ExportTsClass]
 /// <summary>
-/// 账号信息 DTO
+/// Account info DTO
 /// </summary>
 public class AccountDto
 {

@@ -40,11 +40,11 @@ public partial class AutopilotController : ControllerBase
     public async Task<ActionResult> SaveConfig(long userId, [FromBody] AutopilotConfig config)
     {
         await _settings.SaveSettingAsync(userId, AutopilotJob.SettingKey, config);
-        await _jobs.RegisterJobsAsync(userId); // cron/开关变了要重新注册
+        await _jobs.RegisterJobsAsync(userId); // cron/toggles changed, so re-register
         return Ok();
     }
 
-    /// <summary>立即跑一轮 (或只跑某一步)</summary>
+    /// <summary>Run one round now (or just a single step)</summary>
     [HttpPost("{userId}/run")]
     public async Task<ActionResult> Run(long userId, [FromQuery] string? step = null)
     {
@@ -66,15 +66,15 @@ public partial class AutopilotController : ControllerBase
         });
     }
 
-    /// <summary>拥有的角色 + 强度, 用于 Team & Tiers 页面</summary>
+    /// <summary>Owned characters + tiers, used by the Team & Tiers page</summary>
     public record Stats(long QuestId, string QuestName, long LinkLevel, long Tower, long Rank, long Power, long Gold, long Diamonds);
 
     public record TeamMember(long CharacterId, string Guid, CharacterRarityFlags RarityFlags, string Name, string? Tier, string Rarity, long Level, int Gear, int AvgReinforce);
 
     public record Overview(bool Enabled, DateTime? NextRun, Stats Now, Stats? DayAgo, List<TeamMember> Team);
 
-    /// <summary>Home 页面: autopilot 状态 + 当前数值 + 24 小时前的数值 + 主队</summary>
-    /// <summary>tamamo.dev 上当前关卡的通关队伍 (没配 key 返回 204)</summary>
+    /// <summary>Home page: autopilot status + current values + values from 24 hours ago + main team</summary>
+    /// <summary>Clear teams for the current stage on tamamo.dev (returns 204 if no key is configured)</summary>
     [HttpGet("{userId}/tamamo")]
     public async Task<ActionResult<TamamoService.StageTeams>> GetTamamo(long userId, [FromQuery] bool refresh = false)
     {
@@ -87,7 +87,7 @@ public partial class AutopilotController : ControllerBase
         return result == null ? NoContent() : result;
     }
 
-    /// <summary>把战斗日志里最近一次主线胜利重新上传到 tamamo (测试 / 补传用)</summary>
+    /// <summary>Re-upload the latest main-quest victory from the battle log to tamamo (for testing / backfill)</summary>
     [HttpPost("{userId}/tamamo/upload-last")]
     public async Task<ActionResult<string>> UploadLastClear(long userId, [FromServices] IFreeSql db)
     {
@@ -104,7 +104,7 @@ public partial class AutopilotController : ControllerBase
 
     public record TamamoKeyStatus(bool HasKey, bool OwnKey);
 
-    /// <summary>只告诉前端有没有 key, 不把 key 发回去</summary>
+    /// <summary>Only tell the frontend whether a key exists; never send the key back</summary>
     [HttpGet("{userId}/tamamo-key")]
     public async Task<TamamoKeyStatus> GetTamamoKey(long userId)
     {

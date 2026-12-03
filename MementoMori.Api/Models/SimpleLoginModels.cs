@@ -3,7 +3,7 @@ using TypeGen.Core.TypeAnnotations;
 namespace MementoMori.Api.Models;
 
 /// <summary>
-/// 简化的登录响应
+/// Simplified login response
 /// </summary>
 [ExportTsClass]
 public class SimpleLoginResponse
@@ -16,7 +16,7 @@ public class SimpleLoginResponse
 }
 
 /// <summary>
-/// 简化的登录请求
+/// Simplified login request
 /// </summary>
 [ExportTsClass]
 public class SimpleLoginRequest

@@ -7,7 +7,7 @@ using MementoMori.Ortega.Share.Enums;
 namespace MementoMori.Api.Services;
 
 /// <summary>
-/// 后台任务类型
+/// Background task type
 /// </summary>
 public enum BackgroundTaskType
 {
@@ -16,7 +16,7 @@ public enum BackgroundTaskType
 }
 
 /// <summary>
-/// 后台任务会话
+/// Background task session
 /// </summary>
 public class BackgroundTaskSession : IDisposable
 {
@@ -27,7 +27,7 @@ public class BackgroundTaskSession : IDisposable
     public bool IsRunning => RunningTask != null && !RunningTask.IsCompleted;
 
     /// <summary>
-    /// 进度信息
+    /// Progress info
     /// </summary>
     public object? Progress { get; set; }
 
@@ -46,8 +46,8 @@ public class BackgroundTaskSession : IDisposable
 }
 
 /// <summary>
-/// 后台任务管理器
-/// 管理用户的长时间运行任务（自动刷主线、自动爬塔等）
+/// Background task manager
+/// Manages the user's long-running tasks (auto main-stage farming, auto tower climbing, etc.)
 /// </summary>
 [RegisterSingleton]
 [AutoConstructor]
@@ -59,39 +59,39 @@ public partial class BackgroundTaskManager
     private readonly ILoggerFactory _loggerFactory;
     private readonly JobLogger _jobLogger;
 
-    // 用户ID + 任务类型 -> 会话
+    // User ID + task type -> session
     private readonly ConcurrentDictionary<(long, BackgroundTaskType), BackgroundTaskSession> _sessions = new();
 
     /// <summary>
-    /// 启动自动刷主线任务
+    /// Start the auto main-stage farming task
     /// </summary>
     public async Task<bool> StartAutoBossChallengeAsync(long userId, long? targetQuestId = null)
     {
         var key = (userId, BackgroundTaskType.AutoBoss);
 
-        // 检查是否已有任务在运行
+        // Check whether a task is already running
         if (_sessions.TryGetValue(key, out var existingSession) && existingSession.IsRunning)
         {
             _logger.LogWarning("Auto boss challenge already running for user {UserId}", userId);
             return false;
         }
 
-        // 清理旧会话
+        // Clean up the old session
         if (existingSession != null)
         {
             existingSession.Dispose();
             _sessions.TryRemove(key, out _);
         }
 
-        // 创建新会话
+        // Create a new session
         var session = new BackgroundTaskSession(userId, BackgroundTaskType.AutoBoss);
         session.Progress = new AutoBossProgress();
         _sessions[key] = session;
 
-        // 获取账户上下文
+        // Get the account context
         var context = await _accountManager.GetOrCreateAsync(userId);
 
-        // 创建并启动任务
+        // Create and start the task
         var worker = new AutoBossChallengeWorker(
             _loggerFactory.CreateLogger<AutoBossChallengeWorker>());
 
@@ -125,35 +125,35 @@ public partial class BackgroundTaskManager
     }
 
     /// <summary>
-    /// 启动自动爬塔任务
+    /// Start the auto tower climbing task
     /// </summary>
     public async Task<bool> StartAutoTowerChallengeAsync(long userId, TowerType towerType, long? targetFloor = null)
     {
         var key = (userId, BackgroundTaskType.AutoTower);
 
-        // 检查是否已有任务在运行
+        // Check whether a task is already running
         if (_sessions.TryGetValue(key, out var existingSession) && existingSession.IsRunning)
         {
             _logger.LogWarning("Auto tower challenge already running for user {UserId}", userId);
             return false;
         }
 
-        // 清理旧会话
+        // Clean up the old session
         if (existingSession != null)
         {
             existingSession.Dispose();
             _sessions.TryRemove(key, out _);
         }
 
-        // 创建新会话
+        // Create a new session
         var session = new BackgroundTaskSession(userId, BackgroundTaskType.AutoTower);
         session.Progress = new AutoTowerProgress { TowerType = towerType };
         _sessions[key] = session;
 
-        // 获取账户上下文
+        // Get the account context
         var context = await _accountManager.GetOrCreateAsync(userId);
 
-        // 创建并启动任务
+        // Create and start the task
         var worker = new AutoTowerChallengeWorker(
             _loggerFactory.CreateLogger<AutoTowerChallengeWorker>());
 
@@ -188,7 +188,7 @@ public partial class BackgroundTaskManager
     }
 
     /// <summary>
-    /// 停止任务
+    /// Stop the task
     /// </summary>
     public bool StopTask(long userId, BackgroundTaskType taskType)
     {
@@ -212,13 +212,13 @@ public partial class BackgroundTaskManager
     }
 
     /// <summary>
-    /// 获取任务状态
+    /// Get the task status
     /// </summary>
     public BackgroundTaskStatus GetStatus(long userId)
     {
         var status = new BackgroundTaskStatus();
 
-        // 自动刷主线状态
+        // Auto main-stage farming status
         if (_sessions.TryGetValue((userId, BackgroundTaskType.AutoBoss), out var bossSession))
         {
             status.IsAutoBossRunning = bossSession.IsRunning;
@@ -228,7 +228,7 @@ public partial class BackgroundTaskManager
             }
         }
 
-        // 自动爬塔状态
+        // Auto tower climbing status
         if (_sessions.TryGetValue((userId, BackgroundTaskType.AutoTower), out var towerSession))
         {
             status.IsAutoTowerRunning = towerSession.IsRunning;
@@ -242,7 +242,7 @@ public partial class BackgroundTaskManager
     }
 
     /// <summary>
-    /// 清理已完成的任务会话
+    /// Clean up completed task sessions
     /// </summary>
     public void CleanupCompletedSessions()
     {
@@ -258,10 +258,10 @@ public partial class BackgroundTaskManager
 
     private void UpdateProgress(BackgroundTaskSession session, string message)
     {
-        // 推送到 JobLogger (SignalR)
+        // Push to JobLogger (SignalR)
         _ = _jobLogger.LogAsync(session.UserId, message);
 
-        // 更新进度对象
+        // Update the progress object
         if (session.Progress is AutoBossProgress bossProgress)
         {
             bossProgress.LastMessage = message;

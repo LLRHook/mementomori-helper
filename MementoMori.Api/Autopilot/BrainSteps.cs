@@ -16,7 +16,7 @@ using static MementoMori.Api.Autopilot.AutopilotExtensions;
 namespace MementoMori.Api.Autopilot;
 
 /// <summary>
-/// 把推荐队伍存成 主线/挂机/无穷塔/竞技场/幻影神殿/时空洞窟 的队伍
+/// Save the recommended team as the Main Quest / Idle / Infinite Tower / Arena / Phantom Temple / Dungeon teams
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
@@ -64,8 +64,8 @@ public partial class AutoBuildTeamHandler : IGameActionHandler
 }
 
 /// <summary>
-/// 按 CharacterRankUpMaterialMB 规则自动升星:
-/// 同名素材 (重复卡) 随便用; 同属性素材只用 低强度 + 不在推荐队/主队/等级链接/锁定 的角色
+/// Rank up automatically per the CharacterRankUpMaterialMB rules:
+/// Same-name materials (duplicate cards) are free to use; same-element materials only use low-tier characters that are not in the recommended team/main team/level link/locked
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
@@ -94,7 +94,7 @@ public partial class SmartRankUpHandler : IGameActionHandler
                 .Concat(data.UserLevelLinkMemberDtoInfos?.Select(m => m.UserCharacterGuid) ?? Enumerable.Empty<string>())
                 .Concat(chars.Where(c => !data.IsLevelLinkMember(c.Guid)).OrderByDescending(c => c.Level).Take(5).Select(c => c.Guid))
                 .ToHashSet();
-            // 目标优先级: 主队/推荐队 → 强度 → 稀有度
+            // Target priority: main/recommended team → tier → rarity
             var targets = chars.OrderByDescending(c => protectedGuids.Contains(c.Guid)).ThenByDescending(c => _tiers.Score(c.CharacterId)).ThenByDescending(c => c.RarityFlags);
             CharacterRankUpMaterialInfo? job = null;
             var desc = "";
@@ -113,7 +113,7 @@ public partial class SmartRankUpHandler : IGameActionHandler
                     var pool = chars.Where(c => !used.Contains(c.Guid) && c.RarityFlags == rarity && !c.IsLocked);
                     pool = rule.UpType == RankUpType.SameName
                         ? pool.Where(c => c.CharacterId == target.CharacterId && !protectedGuids.Contains(c.Guid))
-                        // 同属性: 不能吃好角色, 也不能吃同名 (同名留着自己升)
+                        // Same element: must not consume good characters, nor same-name ones (keep same-name for ranking up the character itself)
                         : pool.Where(c => c.CharacterId != target.CharacterId && CharacterTable.GetById(c.CharacterId).ElementType == element
                                           && !protectedGuids.Contains(c.Guid) && _tiers.Score(c.CharacterId) <= 2 && _tiers.Score(c.CharacterId) < _tiers.Score(target.CharacterId) + 1);
                     var m = pool.OrderBy(c => _tiers.Score(c.CharacterId)).ThenBy(c => c.Level).FirstOrDefault();
@@ -154,7 +154,7 @@ public record BannerAdvice(long GachaCaseId, string Name, long PickupCharacterId
     string? TicketName, long TicketsOwned, long TicketCost, long FreeDiamonds);
 
 /// <summary>
-/// 卡池评估: 有 S/SS 限定 UP 才值得砸免费钻石, 券随便用; 付费钻石永远不碰
+/// Banner evaluation: free diamonds are only worth spending on S/SS limited rate-ups, tickets can be used freely; paid diamonds are never touched
 /// </summary>
 [RegisterSingleton]
 [AutoConstructor]
@@ -167,7 +167,7 @@ public partial class BannerAdvisor
     {
         var list = await nm.SendRequest<GetListRequest, GetListResponse>(new GetListRequest());
         var data = nm.UserSyncData;
-        var diamonds = data.GetUserItemCount(ItemType.CurrencyFree); // 只算免费钻石
+        var diamonds = data.GetUserItemCount(ItemType.CurrencyFree); // Count free diamonds only
         var advice = new List<BannerAdvice>();
         foreach (var c in list.GachaCaseInfoList.Where(c => c.GachaCategoryType == GachaCategoryType.Character && c.GachaGroupType != GachaGroupType.HolyAngel))
         {
@@ -178,7 +178,7 @@ public partial class BannerAdvisor
             var ticketBtn = c.GachaButtonInfoList?.Where(b => b.ConsumeUserItem?.ItemType == ItemType.GachaTicket
                                                               && data.GetUserItemCount(ItemType.GachaTicket, b.ConsumeUserItem.ItemId) >= b.ConsumeUserItem.ItemCount)
                 .MaxBy(b => b.LotteryCount);
-            // 显示用: 这个卡池的券有多少 (不管够不够抽一次)
+            // For display: how many tickets this banner has (whether or not enough for one pull)
             var anyTicket = c.GachaButtonInfoList?.Where(b => b.ConsumeUserItem?.ItemType == ItemType.GachaTicket).MinBy(b => b.LotteryCount)?.ConsumeUserItem;
             var tier = pickup > 0 ? _tiers.GetTier(pickup) : null;
             var worth = pickup > 0 && _tiers.Score(pickup) >= config.GachaMinPickupTier;
@@ -208,7 +208,7 @@ public partial class BannerAdvisor
 }
 
 /// <summary>
-/// 自动抽卡: 先用光所有券, 再只对 S/SS 限定 UP 用免费钻石, 保留储备
+/// Auto gacha: use up all tickets first, then spend free diamonds only on S/SS limited rate-ups, keeping a reserve
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
@@ -225,16 +225,16 @@ public partial class AutoPullGachaHandler : IGameActionHandler
         var nm = context.NetworkManager;
         var userId = context.AccountInfo.UserId;
         var config = await _settings.GetSettingAsync<AutopilotConfig>(userId, AutopilotJob.SettingKey) ?? new();
-        var closed = new HashSet<long>(); // 没开的卡池 (GachaNotOpen) 跳过, 换下一个
+        var closed = new HashSet<long>(); // Banners that are not open (GachaNotOpen) are skipped; move on to the next one
         for (var round = 0; round < 20; round++)
         {
             var advice = (await _advisor.EvaluateAsync(nm, config))
                 .Where(a => !closed.Contains(a.TicketButtonId ?? -1) && !closed.Contains(a.DiamondButtonId ?? -1)).ToList();
             var diamonds = nm.UserSyncData.GetUserItemCount(ItemType.CurrencyFree);
             var ticket = advice.FirstOrDefault(a => a.TicketButtonId != null);
-            // 钻石默认不花, 用户在设置里打开才抽
+            // Diamonds are not spent by default; only pull with them if the user enables it in settings
             var pull = !config.GachaSpendDiamonds ? null : advice.FirstOrDefault(a => a.Worth && a.DiamondButtonId != null && diamonds - a.DiamondCost >= config.GachaDiamondReserve);
-            // 余量: 钻石多于 GachaSurplusAbove 时, 多的部分抽其他卡池 (限定角色强度高的优先)
+            // Surplus: when diamonds exceed GachaSurplusAbove, spend the excess on other banners (higher-tier limited characters first)
             var surplus = config.GachaSurplusAbove > 0 && config.GachaSpendDiamonds
                 ? advice.Where(a => a.DiamondButtonId != null && diamonds - a.DiamondCost >= config.GachaSurplusAbove)
                     .OrderByDescending(a => a.PickupCharacterId > 0 ? _tiers.Score(a.PickupCharacterId) : 0).FirstOrDefault()

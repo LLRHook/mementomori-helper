@@ -25,7 +25,7 @@ export function useBattleLog(options: UseBattleLogOptions = {}) {
     });
 
     /**
-     * 加载战斗日志列表
+     * Load the battle log list
      */
     const loadLogs = useCallback(async (params: {
         battleType?: number;
@@ -54,7 +54,7 @@ export function useBattleLog(options: UseBattleLogOptions = {}) {
     }, [pageSize, t]);
 
     /**
-     * 查看战斗日志详情
+     * View battle log details
      */
     const viewLogDetail = useCallback(async (battleToken: string) => {
         setDetailLoading(true);
@@ -76,7 +76,7 @@ export function useBattleLog(options: UseBattleLogOptions = {}) {
     }, []);
 
     /**
-     * 删除战斗日志
+     * Delete a battle log
      */
     const deleteLog = useCallback(async (battleToken: string) => {
         try {
@@ -85,7 +85,7 @@ export function useBattleLog(options: UseBattleLogOptions = {}) {
                 title: t('BATTLE_LOG_DELETE_SUCCESS_TITLE'),
                 description: t('BATTLE_LOG_DELETE_SUCCESS_DESC')
             });
-            // 刷新列表
+            // Refresh the list
             await loadLogs({ page: pagination.page });
         } catch (error) {
             console.error('Failed to delete battle log:', error);
@@ -98,7 +98,7 @@ export function useBattleLog(options: UseBattleLogOptions = {}) {
     }, [loadLogs, pagination.page]);
 
     /**
-     * 关闭弹窗
+     * Close the dialog
      */
     const closeModal = useCallback(() => {
         setIsModalOpen(false);
