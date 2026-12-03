@@ -94,8 +94,7 @@ public class TierListService
     private List<UserCharacterDtoInfo> Pick(UserSyncData data, Func<UserCharacterDtoInfo, bool> ready)
     {
         if (data?.UserCharacterDtoInfos == null) return new();
-        var pool = data.UserCharacterDtoInfos
-            .GroupBy(c => c.CharacterId).Select(g => g.MaxBy(c => c.RarityFlags)!)
+        var pool = data.GetBestCopies()
             .OrderByDescending(ready).ThenByDescending(c => Score(c.CharacterId)).ThenByDescending(c => c.RarityFlags).ThenByDescending(c => data.GetEffectiveLevel(c))
             .ToList();
         var team = pool.Take(5).ToList();

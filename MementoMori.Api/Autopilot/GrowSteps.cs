@@ -390,8 +390,11 @@ public partial class AutoFillLevelLinkHandler : IGameActionHandler
             .OrderByDescending(d => d.Level).Take(5).Select(d => d.Guid).ToHashSet();
         var team = data.GetMainTeam().Select(d => d.Guid).ToHashSet();
         var wanted = _tiers.GetWantedTeam(data).Select(d => d.CharacterId).ToHashSet();
+        // a duplicate of a base-five character would only waste a slot: that character already has the base level
+        var baseIds = data.UserCharacterDtoInfos.Where(d => baseFive.Contains(d.Guid)).Select(d => d.CharacterId).ToHashSet();
+        var gear = data.GetGearCounts();
         var candidates = data.UserCharacterDtoInfos
-            .Where(d => !baseFive.Contains(d.Guid) && !data.IsLevelLinkMember(d.Guid))
+            .Where(d => !baseFive.Contains(d.Guid) && !baseIds.Contains(d.CharacterId) && !data.IsLevelLinkMember(d.Guid))
             .OrderByDescending(d => wanted.Contains(d.CharacterId)).ThenByDescending(d => team.Contains(d.Guid)).ThenByDescending(d => d.RarityFlags).ThenByDescending(d => d.Level)
             .Select(d => d.CharacterId).Distinct().ToList(); // 同角色只放一个
         var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
@@ -422,7 +425,8 @@ public partial class AutoFillLevelLinkHandler : IGameActionHandler
         foreach (var (cell, charId) in freeCells.Zip(candidates))
         {
             if (members.Any(m => m.CharacterId == charId)) continue;
-            var c = data.UserCharacterDtoInfos.Where(d => d.CharacterId == charId && !baseFive.Contains(d.Guid)).MaxBy(d => d.RarityFlags);
+            var c = data.UserCharacterDtoInfos.Where(d => d.CharacterId == charId && !baseFive.Contains(d.Guid))
+                .MaxBy(d => (d.RarityFlags, gear.GetValueOrDefault(d.Guid), d.Level));
             if (c == null) continue;
             try
             {
