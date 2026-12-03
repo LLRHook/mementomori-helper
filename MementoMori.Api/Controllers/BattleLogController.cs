@@ -5,7 +5,7 @@ using MementoMori.Api.Services;
 namespace MementoMori.Api.Controllers;
 
 /// <summary>
-/// 战斗日志 API 控制器
+/// Battle log API controller
 /// </summary>
 [ApiController]
 [Route("api/battle-logs")]
@@ -21,13 +21,13 @@ public class BattleLogController : ControllerBase
     }
 
     /// <summary>
-    /// 获取当前用户的战斗日志列表
+    /// Get the current user's battle log list
     /// </summary>
-    /// <param name="battleType">战斗类型筛选 (可选)</param>
-    /// <param name="startDate">开始日期 (可选)</param>
-    /// <param name="endDate">结束日期 (可选)</param>
-    /// <param name="page">页码 (默认 1)</param>
-    /// <param name="pageSize">每页数量 (默认 20)</param>
+    /// <param name="battleType">Battle type filter (optional)</param>
+    /// <param name="startDate">Start date (optional)</param>
+    /// <param name="endDate">End date (optional)</param>
+    /// <param name="page">Page number (default 1)</param>
+    /// <param name="pageSize">Items per page (default 20)</param>
     [HttpGet]
     public async Task<IActionResult> GetLogs(
         [FromQuery] int? battleType = null,
@@ -76,15 +76,15 @@ public class BattleLogController : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "获取战斗日志列表失败");
+            _logger.LogError(ex, "Failed to get the battle log list");
             return StatusCode(500, new { error = "Internal server error", details = ex.Message });
         }
     }
 
     /// <summary>
-    /// 获取单条战斗日志详情
+    /// Get the details of a single battle log
     /// </summary>
-    /// <param name="battleToken">战斗 Token</param>
+    /// <param name="battleToken">Battle token</param>
     [HttpGet("{battleToken}")]
     public async Task<IActionResult> GetDetail(string battleToken)
     {
@@ -116,15 +116,15 @@ public class BattleLogController : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "获取战斗日志详情失败: {BattleToken}", battleToken);
+            _logger.LogError(ex, "Failed to get battle log details: {BattleToken}", battleToken);
             return StatusCode(500, new { error = "Internal server error", details = ex.Message });
         }
     }
 
     /// <summary>
-    /// 删除战斗日志
+    /// Delete a battle log
     /// </summary>
-    /// <param name="battleToken">战斗 Token</param>
+    /// <param name="battleToken">Battle token</param>
     [HttpDelete("{battleToken}")]
     public async Task<IActionResult> Delete(string battleToken)
     {
@@ -145,7 +145,7 @@ public class BattleLogController : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "删除战斗日志失败: {BattleToken}", battleToken);
+            _logger.LogError(ex, "Failed to delete battle log: {BattleToken}", battleToken);
             return StatusCode(500, new { error = "Internal server error", details = ex.Message });
         }
     }

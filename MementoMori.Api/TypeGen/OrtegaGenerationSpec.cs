@@ -7,16 +7,16 @@ namespace MementoMori.Api.TypeGen
 {
     /// <summary>
     /// TypeGen Generation Spec for Ortega API types
-    /// 自动生成所有 Ortega Request 和 Response 类型的 TypeScript 定义
+    /// Automatically generates TypeScript definitions for all Ortega Request and Response types
     /// </summary>
     public class OrtegaGenerationSpec : GenerationSpec
     {
         public override void OnBeforeGeneration(OnBeforeGenerationArgs args)
         {
-            // 获取 Ortega 程序集
+            // Get the Ortega assembly
             var ortegaAssembly = typeof(ApiRequestBase).Assembly;
 
-            // 生成所有 Request 类型
+            // Generate all Request types
             var requestTypes = ortegaAssembly.GetTypes()
                 .Where(t => t.IsClass 
                     && !t.IsAbstract 
@@ -30,7 +30,7 @@ namespace MementoMori.Api.TypeGen
                 AddClass(type);
             }
 
-            // 生成所有 Response 类型
+            // Generate all Response types
             var responseTypes = ortegaAssembly.GetTypes()
                 .Where(t => t.IsClass 
                     && !t.IsAbstract
@@ -44,7 +44,7 @@ namespace MementoMori.Api.TypeGen
                 AddClass(type);
             }
 
-            // 生成相关的数据类型（被 Request/Response 引用的类型）
+            // Generate related data types (types referenced by Request/Response)
             var dataTypes = ortegaAssembly.GetTypes()
                 .Where(t => t.IsClass 
                     && !t.IsAbstract
@@ -58,14 +58,14 @@ namespace MementoMori.Api.TypeGen
 
             foreach (var type in dataTypes)
             {
-                // 排除一些不需要的类型
+                // Exclude some types that are not needed
                 if (type.Name.Contains("Attribute") || type.Name.Contains("Exception"))
                     continue;
                     
                 AddClass(type);
             }
 
-            // 生成所有 Ortega 枚举
+            // Generate all Ortega enums
             var enumTypes = ortegaAssembly.GetTypes()
                 .Where(t => t.IsEnum
                     && t.Namespace != null
@@ -88,22 +88,22 @@ namespace MementoMori.Api.TypeGen
         }
 
         /// <summary>
-        /// 检查类型是否有效（排除编译器生成的类型和特殊类型）
+        /// Check whether the type is valid (excluding compiler-generated types and special types)
         /// </summary>
         private bool IsValidType(Type type)
         {
-            // 排除编译器生成的类型（如闭包类）
+            // Exclude compiler-generated types (such as closure classes)
             if (type.Name.Contains("<>") || type.Name.Contains("__"))
                 return false;
 
-            // 排除嵌套的编译器生成类型
+            // Exclude nested compiler-generated types
             if (type.IsNested && type.DeclaringType != null)
             {
                 if (type.DeclaringType.Name.Contains("<>"))
                     return false;
             }
 
-            // 排除特殊类型
+            // Exclude special types
             if (type.IsPointer || type.IsByRef || type.IsGenericTypeDefinition)
                 return false;
 

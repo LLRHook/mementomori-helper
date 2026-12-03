@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.SignalR;
 namespace MementoMori.Api.Infrastructure;
 
 /// <summary>
-/// 任务日志 Hub - 用于推送定时任务执行状态
+/// Job log Hub - pushes scheduled job execution status
 /// </summary>
 public class JobHub : Hub
 {
@@ -16,7 +16,7 @@ public class JobHub : Hub
 
     public override async Task OnConnectedAsync()
     {
-        // 客户端连接时，根据 UserId 加入对应的 Group
+        // When a client connects, add it to the matching Group by UserId
         var userId = Context.GetHttpContext()?.Request.Query["userId"].ToString();
         if (!string.IsNullOrEmpty(userId))
         {
@@ -28,7 +28,7 @@ public class JobHub : Hub
 }
 
 /// <summary>
-/// 任务日志推送器
+/// Job log pusher
 /// </summary>
 public class JobLogger
 {

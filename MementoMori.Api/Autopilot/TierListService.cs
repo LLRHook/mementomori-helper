@@ -9,7 +9,7 @@ namespace MementoMori.Api.Autopilot;
 public record TierEntry(string Name, string Tier, string Role, string Element, string Notes);
 
 /// <summary>
-/// 角色强度表: 内置社区榜单 (按名字匹配) + 用户覆盖 (SQLite, CharacterId -> tier)
+/// Character tier table: built-in community tier list (matched by name) + user overrides (SQLite, CharacterId -> tier)
 /// </summary>
 [RegisterSingleton]
 public class TierListService
@@ -42,7 +42,7 @@ public class TierListService
         if (mb == null) return null;
         var name = Normalize(TextResourceTable.Get(mb.NameKey));
         var full = Normalize(mb.GetCombinedName());
-        // 名字可能带称号 ("Natasha, The Witch of ..."), 先全名再短名
+        // The name may carry a title ("Natasha, The Witch of ..."): try the full name first, then the short name
         return _builtin.FirstOrDefault(t => Normalize(t.Name) == full) ?? _builtin.FirstOrDefault(t => Normalize(t.Name) == name);
     }
 
@@ -70,17 +70,17 @@ public class TierListService
         }
     }
 
-    /// <summary>SS=5 ... C=1, 没有=0</summary>
+    /// <summary>SS=5 ... C=1, none=0</summary>
     public int Score(long characterId) => GetTier(characterId) switch
     {
         "SS" => 5, "S" => 4, "A" => 3, "B" => 2, "C" => 1, _ => 0
     };
 
-    /// <summary>理想队伍: 只看 强度 → 稀有度 (不管等级), 决定谁该进等级链接</summary>
+    /// <summary>Ideal team: only looks at tier → rarity (ignoring level); decides who should enter the level link</summary>
     public List<UserCharacterDtoInfo> GetWantedTeam(UserSyncData data) => Pick(data, _ => true);
 
     /// <summary>
-    /// 推荐队伍: 等级跟得上的才上场 (有效等级 >= 链接等级 - 20). 1 级的新 SS 先由 Fill Level Link 放进链接, 跟上了再上场
+    /// Recommended team: only characters whose level keeps up take the field (effective level >= link level - 20). A new level-1 SS is first placed into the link by Fill Level Link and takes the field once caught up
     /// </summary>
     public List<UserCharacterDtoInfo> GetRecommendedTeam(UserSyncData data)
     {
@@ -90,7 +90,7 @@ public class TierListService
         return Pick(data, c => data.GetEffectiveLevel(c) >= linkLevel - 20);
     }
 
-    /// <summary>每个角色取稀有度最高的一张, 按 能上场 → 强度 → 稀有度 → 等级 排, 有像样的奶就保证带一个</summary>
+    /// <summary>Take the highest-rarity copy of each character, sort by can-take-the-field → tier → rarity → level, and guarantee one decent healer if available</summary>
     private List<UserCharacterDtoInfo> Pick(UserSyncData data, Func<UserCharacterDtoInfo, bool> ready)
     {
         if (data?.UserCharacterDtoInfos == null) return new();

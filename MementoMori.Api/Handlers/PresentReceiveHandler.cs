@@ -6,7 +6,7 @@ using MementoMori.Ortega.Share.Enums;
 namespace MementoMori.Api.Handlers;
 
 /// <summary>
-/// 礼物箱领取处理器
+/// Present box claim handler
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
@@ -40,7 +40,7 @@ public partial class PresentReceiveHandler : IGameActionHandler
                 }
                 catch (Exception ex) when (ex.Message.Contains("OverLimitCount"))
                 {
-                    // 超出限制时逐个领取
+                    // When over the limit, claim one by one
                     var receivedCount = 0;
                     foreach (var present in getListResponse.userPresentDtoInfos.Where(d => !d.IsReceived))
                     {
@@ -52,7 +52,7 @@ public partial class PresentReceiveHandler : IGameActionHandler
                         }
                         catch
                         {
-                            // 忽略单个失败
+                            // Ignore individual failures
                         }
                     }
                     await _jobLogger.LogAsync(userId, Text.T("PresentClaimedOneByOne", receivedCount));
@@ -65,7 +65,7 @@ public partial class PresentReceiveHandler : IGameActionHandler
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "领取礼物箱失败 for user {UserId}", userId);
+            _logger.LogWarning(ex, "Failed to claim the present box for user {UserId}", userId);
         }
     }
 }

@@ -81,7 +81,7 @@ export function CreateRoomDialog({
                 </DialogHeader>
 
                 <div className="space-y-4 py-4">
-                    {/* 房间条件 */}
+                    {/* Room conditions */}
                     <div className="space-y-2">
                         <Label>{t('CREATE_ROOM_CONDITIONS')}</Label>
                         <Select
@@ -108,7 +108,7 @@ export function CreateRoomDialog({
                         </Select>
                     </div>
 
-                    {/* 战力限制 */}
+                    {/* Combat power limit */}
                     {(conditionsType === LocalRaidRoomConditionsType.BattlePower ||
                       conditionsType === LocalRaidRoomConditionsType.All) && (
                         <div className="space-y-2">
@@ -125,7 +125,7 @@ export function CreateRoomDialog({
                         </div>
                     )}
 
-                    {/* 密码 */}
+                    {/* Password */}
                     {(conditionsType === LocalRaidRoomConditionsType.Password ||
                       conditionsType === LocalRaidRoomConditionsType.All) && (
                         <div className="space-y-2">
@@ -139,7 +139,7 @@ export function CreateRoomDialog({
                         </div>
                     )}
 
-                    {/* 自动开始 */}
+                    {/* Auto start */}
                     <div className="flex items-center justify-between">
                         <div className="space-y-0.5">
                             <Label>{t('CREATE_ROOM_AUTO_START_LABEL')}</Label>

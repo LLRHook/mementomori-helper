@@ -5,14 +5,14 @@ import { StartAutoTowerRequest } from './generated/startAutoTowerRequest';
 import { TowerType } from './generated/towerType';
 
 /**
- * 后台任务管理服务
- * 管理用户的长时间运行任务（自动刷主线、自动爬塔等）
+ * Background task management service
+ * Manages a user's long-running tasks (auto main-quest farming, auto tower climbing, etc.)
  */
 export const backgroundTaskApi = {
     /**
-     * 启动自动刷主线任务
-     * @param userId 账户 ID
-     * @param targetQuestId 目标关卡ID（可选）
+     * Start the auto main-quest farming task
+     * @param userId Account ID
+     * @param targetQuestId Target quest ID (optional)
      */
     startAutoBoss: async (userId: number, targetQuestId?: number): Promise<void> => {
         const request = new StartAutoBossRequest();
@@ -23,18 +23,18 @@ export const backgroundTaskApi = {
     },
 
     /**
-     * 停止自动刷主线任务
-     * @param userId 账户 ID
+     * Stop the auto main-quest farming task
+     * @param userId Account ID
      */
     stopAutoBoss: async (userId: number): Promise<void> => {
         await apiClient.post(`/api/backgroundtask/${userId}/auto-boss/stop`);
     },
 
     /**
-     * 启动自动爬塔任务
-     * @param userId 账户 ID
-     * @param towerType 塔类型
-     * @param targetFloor 目标层数（可选）
+     * Start the auto tower-climbing task
+     * @param userId Account ID
+     * @param towerType Tower type
+     * @param targetFloor Target floor (optional)
      */
     startAutoTower: async (userId: number, towerType: TowerType, targetFloor?: number): Promise<void> => {
         const request = new StartAutoTowerRequest();
@@ -46,16 +46,16 @@ export const backgroundTaskApi = {
     },
 
     /**
-     * 停止自动爬塔任务
-     * @param userId 账户 ID
+     * Stop the auto tower-climbing task
+     * @param userId Account ID
      */
     stopAutoTower: async (userId: number): Promise<void> => {
         await apiClient.post(`/api/backgroundtask/${userId}/auto-tower/stop`);
     },
 
     /**
-     * 获取后台任务状态
-     * @param userId 账户 ID
+     * Get the background task status
+     * @param userId Account ID
      */
     getStatus: async (userId: number): Promise<BackgroundTaskStatus> => {
         const response = await apiClient.get<BackgroundTaskStatus>(`/api/backgroundtask/${userId}/status`);

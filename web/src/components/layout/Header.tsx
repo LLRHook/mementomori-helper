@@ -34,12 +34,12 @@ export function Header({ onMenu }: { onMenu: () => void }) {
     const [status, setStatus] = useState<UserStatusDtoInfo | null>(null);
     const [serverTimeStr, setServerTimeStr] = useState('--:--:--');
 
-    // 获取用户数据，并初始化时间偏移
+    // Fetch user data and initialize the time offset
     useEffect(() => {
         let cancelled = false;
 
         async function fetchHeaderData() {
-            // 后端刚启动还在自动登录时 getUserData 是空的, 轮询到有数据再渲染
+            // While the backend is still auto-logging in right after startup, getUserData is empty; poll until data arrives, then render
             const response = await untilReady(
                 () => ortegaApi.user.getUserData({}) as Promise<UserGetUserDataResponse>,
                 (r) => !!r?.userSyncData?.userStatusDtoInfo
@@ -51,7 +51,7 @@ export function Header({ onMenu }: { onMenu: () => void }) {
                 setStatus(statusInfo);
                 setUserInfo(statusInfo);
             }
-            // 初始化服务器时间偏移
+            // Initialize the server time offset
             try {
                 const timeServerId = response.userSyncData.timeServerId;
                 if (timeServerId) {
@@ -70,7 +70,7 @@ export function Header({ onMenu }: { onMenu: () => void }) {
         return () => { cancelled = true; };
     }, [currentAccountId, setUserInfo, getTable, timeManager]);
 
-    // 每秒刷新服务器时间显示
+    // Refresh the server time display every second
     useEffect(() => {
         const update = () => {
             const d = new Date(timeManager.getServerNowMs());
@@ -152,7 +152,7 @@ export function Header({ onMenu }: { onMenu: () => void }) {
 
                 {/* Currency & Actions */}
                 <div className="flex shrink-0 items-center gap-0.5 md:gap-4">
-                    {/* Server Time (手机上放不下, 隐藏) */}
+                    {/* Server Time (hidden on phones, no room) */}
                     <div className="hidden items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 font-mono text-sm lg:flex" title={t('[MyPagePlayerInformationServerTimeLabel]')}>
                         <Clock className="h-4 w-4 text-muted-foreground shrink-0" />
                         <span className="whitespace-nowrap tabular-nums">{t('[MyPagePlayerInformationServerTimeLabel]')} {serverTimeStr}</span>

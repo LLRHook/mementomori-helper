@@ -3,12 +3,12 @@ using System.Collections.ObjectModel;
 namespace MementoMori.Api.Handlers;
 
 /// <summary>
-/// 游戏动作注册表 - 管理所有可用的游戏动作及其元数据
+/// Game action registry - manages all available game actions and their metadata
 /// </summary>
 public static class GameActionRegistry
 {
     /// <summary>
-    /// 动作元数据
+    /// Action metadata
     /// </summary>
     public class GameActionMetadata
     {
@@ -35,12 +35,12 @@ public static class GameActionRegistry
         .ToDictionary(m => m.ActionKey);
 
     /// <summary>
-    /// 获取所有动作
+    /// Get all actions
     /// </summary>
     public static ReadOnlyDictionary<string, GameActionMetadata> AllActions => new(_actions);
 
     /// <summary>
-    /// 每日任务的默认动作列表（按原始顺序）
+    /// Default action list of the daily jobs (in the original order)
     /// </summary>
     public static readonly List<string> DefaultDailyActionKeys = new List<Type>
     {
@@ -68,7 +68,7 @@ public static class GameActionRegistry
         typeof(FreeGachaHandler),
         typeof(AutoUseItemsHandler), // again on purpose: free gacha can give items that are auto-used
         typeof(CharacterRankUpHandler),
-        // Freebies: 只领不花的奖励
+        // Freebies: rewards that are only claimed and never cost anything
         typeof(Freebies.CharacterStoryRewardHandler),
         typeof(Freebies.FriendMissionRewardHandler),
         typeof(Freebies.PanelBingoRewardHandler),
@@ -78,7 +78,7 @@ public static class GameActionRegistry
     }.Select(GetActionKey).ToList();
 
     /// <summary>
-    /// 每小时任务的默认动作列表（按原始顺序）
+    /// Default action list of the hourly jobs (in the original order)
     /// </summary>
     public static readonly List<string> DefaultHourlyActionKeys = new List<Type>
     {
@@ -98,7 +98,7 @@ public static class GameActionRegistry
     }.Select(GetActionKey).ToList();
 
     /// <summary>
-    /// 根据动作键获取元数据
+    /// Get the metadata by action key
     /// </summary>
     public static GameActionMetadata? GetMetadata(string actionKey)
     {

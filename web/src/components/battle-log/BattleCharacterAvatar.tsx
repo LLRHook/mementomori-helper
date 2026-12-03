@@ -17,7 +17,7 @@ interface BattleCharacterAvatarProps {
 }
 
 /**
- * 获取单位图标 URL
+ * Get the unit icon URL
  */
 function getUnitIconUrl(unitIconType: UnitIconType, unitIconId: number): string {
     switch (unitIconType) {
@@ -33,7 +33,7 @@ function getUnitIconUrl(unitIconType: UnitIconType, unitIconId: number): string 
 }
 
 /**
- * 效果图标组件
+ * Effect icon component
  */
 function EffectTag({ effectGroup, skillInfo }: { effectGroup: ActiveEffectGroup; skillInfo: SkillInfo }) {
     const t = useLocalizationStore(state => state.t);
@@ -42,7 +42,7 @@ function EffectTag({ effectGroup, skillInfo }: { effectGroup: ActiveEffectGroup;
 
     const turnText = !isPermanent ? ` (${translate('BATTLE_CHARACTER_TURNS', [String(effectGroup.effectTurn)])})` : '';
 
-    // 使用 t 函数格式化描述，传入 effectValues 替换占位符
+    // Format the description with the t function, passing effectValues to replace placeholders
     const effectValues = effectGroup.effects.map(e => e.effectValue.toLocaleString());
     const description = skillInfo.descriptionKey ? t(skillInfo.descriptionKey, effectValues) : '';
     
@@ -58,7 +58,7 @@ function EffectTag({ effectGroup, skillInfo }: { effectGroup: ActiveEffectGroup;
                             e.currentTarget.style.display = 'none';
                         }}
                     />
-                    {/* 回合数标记 */}
+                    {/* Turn count marker */}
                     {!isPermanent && effectGroup.effectTurn > 0 && (
                         <div className="absolute bottom-0 right-0 bg-black/60 text-white text-[8px] px-0.5 rounded-tl">
                             {effectGroup.effectTurn}
@@ -86,10 +86,10 @@ export function BattleCharacterAvatar({
     const isAttacker = character.groupType === BattleFieldCharacterGroupType.Attacker;
     const iconUrl = getUnitIconUrl(unitIconType, unitIconId);
 
-    // 计算HP百分比
+    // Calculate HP percentage
     const hpPercent = Math.max(0, Math.min(100, (character.currentHp / character.maxHp) * 100));
 
-    // 过滤掉 SkillMark 类型的效果组
+    // Filter out SkillMark effect groups
     const visibleEffectGroups = useMemo(() => 
         character.effectGroups.filter(eg => 
             !eg.effects.some(e => e.effectType === EffectType.SkillMark)
@@ -97,7 +97,7 @@ export function BattleCharacterAvatar({
         [character.effectGroups]
     );
 
-    // 获取技能信息
+    // Get skill info
     const effectGroupIds = useMemo(() => 
         visibleEffectGroups.map(eg => eg.effectGroupId),
         [visibleEffectGroups]
@@ -116,7 +116,7 @@ export function BattleCharacterAvatar({
             )}
         >
             <div className="flex gap-2">
-                {/* 左侧：头像 */}
+                {/* Left: avatar */}
                 <div className="relative shrink-0 self-center">
                     <div
                         className={cn(
@@ -141,15 +141,15 @@ export function BattleCharacterAvatar({
                         )}
                     </div>
 
-                    {/* 等级标记 */}
+                    {/* Level marker */}
                     <div className="absolute -bottom-1 -right-1 px-1.5 py-0.5 bg-black/70 rounded text-[10px] text-white font-bold">
                         Lv{character.level}
                     </div>
                 </div>
 
-                {/* 右侧：信息区域 */}
+                {/* Right: info area */}
                 <div className="flex-1 min-w-0 flex flex-col">
-                    {/* 名称行 */}
+                    {/* Name row */}
                     <div className="flex items-center justify-between gap-1">
                         <div className="text-sm font-medium truncate">
                             {displayName}
@@ -159,7 +159,7 @@ export function BattleCharacterAvatar({
                         </span>
                     </div>
 
-                    {/* 效果图标区域 - 固定高度 */}
+                    {/* Effect icon area - fixed height */}
                     <div className="flex flex-wrap gap-1 mt-1.5 min-h-9 content-start">
                         {visibleEffectGroups.map(eg => (
                             <EffectTag
@@ -170,10 +170,10 @@ export function BattleCharacterAvatar({
                         ))}
                     </div>
 
-                    {/* 弹性间隔 */}
+                    {/* Flexible spacer */}
                     <div className="flex-1" />
 
-                    {/* HP 条 */}
+                    {/* HP bar */}
                     <div className="mt-auto">
                         <div className="flex justify-between text-[10px] text-muted-foreground mb-0.5">
                             <span>HP</span>
@@ -196,7 +196,7 @@ export function BattleCharacterAvatar({
                 </div>
             </div>
 
-            {/* 死亡标记 */}
+            {/* Death marker */}
             {character.isDead && (
                 <div className="absolute inset-0 flex items-center justify-center bg-black/20 rounded-lg">
                     <span className="px-2 py-0.5 bg-black/60 text-white text-xs rounded">

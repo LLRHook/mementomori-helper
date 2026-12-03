@@ -29,7 +29,7 @@ import { CharacterIconManager } from '@/lib/asset-manager';
 import { useMasterData } from '@/hooks/useMasterData';
 import { SpecialIconItemMB } from '@/api/generated/specialIconItemMB';
 
-// ─── 类型定义 ───────────────────────────────────────────────
+// ─── Type definitions ───────────────────────────────────────────────
 
 interface PlayerRankingData {
     battlePowerList: PlayerInfo[];
@@ -59,7 +59,7 @@ interface TowerRankingData {
     maxClearQuestIdMap: { [key: string]: { [key: number]: number } };
 }
 
-// ─── 工具函数 ───────────────────────────────────────────────
+// ─── Utility functions ───────────────────────────────────────────────
 
 function getTowerTypeKey(type: TowerType): string {
     switch (type) {
@@ -295,7 +295,7 @@ export function LeaderboardDialog({ open, onOpenChange }: LeaderboardDialogProps
     const [playerSubTab, setPlayerSubTab] = useState('player-power');
     const [guildSubTab, setGuildSubTab] = useState('guild-level');
 
-    // 打开时才加载数据（懒加载，只加载一次）
+    // Load data only when opened (lazy load, loaded once)
     useEffect(() => {
         if (!open || fetched) return;
 
@@ -390,14 +390,14 @@ export function LeaderboardDialog({ open, onOpenChange }: LeaderboardDialogProps
                         </div>
                     ) : (
                         <div className="space-y-4">
-                            {/* 主 Tabs */}
+                            {/* Main tabs */}
                             <Tabs value={mainTab} onValueChange={setMainTab} className="space-y-4">
                                 <TabsList className="grid w-full grid-cols-2">
                                     <TabsTrigger value="player">{t('[RankingMenuButtonPlayer]')}</TabsTrigger>
                                     <TabsTrigger value="guild">{t('[RankingMenuButtonGuild]')}</TabsTrigger>
                                 </TabsList>
 
-                                {/* 玩家排行榜 */}
+                                {/* Player leaderboard */}
                                 <TabsContent value="player" className="space-y-4">
                                     <Tabs value={playerSubTab} onValueChange={setPlayerSubTab} className="space-y-4">
                                         <TabsList className="grid w-full grid-cols-5">
@@ -524,7 +524,7 @@ export function LeaderboardDialog({ open, onOpenChange }: LeaderboardDialogProps
                                     </Tabs>
                                 </TabsContent>
 
-                                {/* 公会排行榜 */}
+                                {/* Guild leaderboard */}
                                 <TabsContent value="guild" className="space-y-4">
                                     <Tabs value={guildSubTab} onValueChange={setGuildSubTab} className="space-y-4">
                                         <TabsList className="grid w-full grid-cols-3">
@@ -594,14 +594,14 @@ export function LeaderboardDialog({ open, onOpenChange }: LeaderboardDialogProps
                 </DialogContent>
             </Dialog>
 
-            {/* 玩家详情弹窗 */}
+            {/* Player detail dialog */}
             <PlayerInfoDialog
                 open={playerDialogOpen}
                 onOpenChange={setPlayerDialogOpen}
                 player={selectedPlayer}
             />
 
-            {/* 公会详情弹窗 */}
+            {/* Guild detail dialog */}
             <Dialog open={guildDialogOpen} onOpenChange={setGuildDialogOpen}>
                 <DialogContent>
                     <DialogHeader>

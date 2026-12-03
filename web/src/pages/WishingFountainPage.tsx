@@ -84,7 +84,7 @@ export function WishingFountainPage() {
     const [quickId, setQuickId] = useState<number | null>(null);
     const [quicking, setQuicking] = useState(false);
 
-    // 初始化服务器时间偏移
+    // Initialize server time offset
     useEffect(() => {
         const initTime = async () => {
             try {
@@ -188,7 +188,7 @@ export function WishingFountainPage() {
         fetchQuests();
     }, [fetchQuests]);
 
-    // 每秒更新当前时间，实现倒计时效果
+    // Update the current time every second to drive the countdown
     useEffect(() => {
         const timer = setInterval(() => {
             const nowMs = timeManager.getServerNowMs();
@@ -387,7 +387,7 @@ export function WishingFountainPage() {
                     </div>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                    {/* 要求 */}
+                    {/* Requirements */}
                     <div>
                         <div className="text-sm font-medium mb-2">{t('[BountyQuestCondition]')}</div>
                         <div className="flex flex-wrap gap-2">
@@ -403,7 +403,7 @@ export function WishingFountainPage() {
                         </div>
                     </div>
 
-                    {/* 奖励 */}
+                    {/* Rewards */}
                     <div>
                         <div className="text-sm font-medium mb-2">{t('[BountyQuestRewardTitle]')}</div>
                         <div className="flex flex-wrap gap-2">
@@ -423,7 +423,7 @@ export function WishingFountainPage() {
                         </div>
                     </div>
 
-                    {/* 操作按钮 */}
+                    {/* Action buttons */}
                     <div className="flex gap-2 pt-2">
                         {quest.status === 'NotReceived' ? (
                             <Button className="w-full" onClick={() => handleReward(quest.id)}>
@@ -498,7 +498,7 @@ export function WishingFountainPage() {
                     <TabsTrigger value="guerrilla">{t('[BountyQuestTypeGuerrilla]')} ({guerrillaQuests.length})</TabsTrigger>
                 </TabsList>
 
-                {/* 常规任务 */}
+                {/* Regular quests */}
                 <TabsContent value="regular" className="space-y-4">
                     <div className="flex items-center justify-between">
                         <div className="text-sm text-muted-foreground">
@@ -532,7 +532,7 @@ export function WishingFountainPage() {
                     </div>
                 </TabsContent>
 
-                {/* 联合任务 */}
+                {/* Joint quests */}
                 <TabsContent value="joint" className="space-y-4">
                     <div className="flex items-center justify-between">
                         <div className="text-sm text-muted-foreground">
@@ -560,7 +560,7 @@ export function WishingFountainPage() {
                     </div>
                 </TabsContent>
 
-                {/* 游击任务 */}
+                {/* Guerrilla quests */}
                 <TabsContent value="guerrilla" className="space-y-4">
                     <div className="flex items-center justify-between">
                         <div className="text-sm text-muted-foreground">
@@ -596,7 +596,7 @@ export function WishingFountainPage() {
                 </TabsContent>
             </Tabs>
 
-            {/* 刷新任务可能花钻石, 先确认 */}
+            {/* Refreshing quests may cost diamonds, so confirm first */}
             <AlertDialog open={remakeConfirm} onOpenChange={setRemakeConfirm}>
                 <AlertDialogContent>
                     <AlertDialogHeader>

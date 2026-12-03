@@ -9,8 +9,8 @@ using static MementoMori.Ortega.Share.Masters;
 namespace MementoMori.Api.Services;
 
 /// <summary>
-/// 自动爬塔工作器
-/// 自动推进塔楼层挑战，直到失败或达到目标层数
+/// Auto tower climbing worker
+/// Automatically advances tower floor challenges until a defeat or the target floor is reached
 /// </summary>
 public class AutoTowerChallengeWorker
 {
@@ -24,14 +24,14 @@ public class AutoTowerChallengeWorker
     }
 
     /// <summary>
-    /// 执行自动爬塔
+    /// Run auto tower climbing
     /// </summary>
-    /// <param name="context">账户上下文</param>
-    /// <param name="towerType">塔类型</param>
-    /// <param name="targetFloor">目标层数（可选，null表示无限制）</param>
-    /// <param name="progress">进度对象</param>
-    /// <param name="log">日志输出</param>
-    /// <param name="token">取消令牌</param>
+    /// <param name="context">Account context</param>
+    /// <param name="towerType">Tower type</param>
+    /// <param name="targetFloor">Target floor (optional; null means unlimited)</param>
+    /// <param name="progress">Progress object</param>
+    /// <param name="log">Log output</param>
+    /// <param name="token">Cancellation token</param>
     public async Task ExecuteAsync(
         AccountContext context,
         TowerType towerType,
@@ -62,7 +62,7 @@ public class AutoTowerChallengeWorker
 
         try
         {
-            // 先同步用户数据
+            // Sync user data first
             log(Text.T("JobSyncingUserData"));
             try
             {
@@ -75,7 +75,7 @@ public class AutoTowerChallengeWorker
                 return;
             }
 
-            // 检查塔是否开放
+            // Check whether the tower is open
             if (towerType != TowerType.Infinite && !IsTowerAvailable(towerType, context))
             {
                 log(Text.T("TowerNotOpenToday", towerTypeName));
@@ -86,7 +86,7 @@ public class AutoTowerChallengeWorker
             {
                 try
                 {
-                    // 获取塔进度数据
+                    // Get the tower progress data
                     var towerBattleDtoInfos = nm.UserSyncData?.UserTowerBattleDtoInfos;
                     if (towerBattleDtoInfos == null || !towerBattleDtoInfos.Any())
                     {
@@ -102,7 +102,7 @@ public class AutoTowerChallengeWorker
                         break;
                     }
 
-                    // 检查元素塔每日限制
+                    // Check the elemental tower daily limit
                     if (towerType != TowerType.Infinite)
                     {
                         if (towerBattleDtoInfo.TodayClearNewFloorCount >= ElementalTowerDailyLimit)
@@ -115,14 +115,14 @@ public class AutoTowerChallengeWorker
                     var currentFloor = towerBattleDtoInfo.MaxTowerBattleId;
                     var nextFloor = currentFloor + 1;
 
-                    // 检查是否达到目标
+                    // Check whether the target is reached
                     if (targetFloor.HasValue && nextFloor > targetFloor.Value)
                     {
                         log(Text.T("TowerReachedTargetFloor", targetFloor.Value));
                         break;
                     }
 
-                    // 执行塔战斗
+                    // Run the tower battle
                     var response = await nm.SendRequest<StartRequest, StartResponse>(
                         new StartRequest
                         {
@@ -133,7 +133,7 @@ public class AutoTowerChallengeWorker
                     var win = response.BattleResult.SimulationResult.BattleEndInfo.IsWinAttacker();
                     totalCount++;
 
-                    // 更新进度
+                    // Update progress
                     progress.CurrentFloor = nextFloor;
                     progress.TotalCount = totalCount;
                     progress.WinCount = winCount;
@@ -146,7 +146,7 @@ public class AutoTowerChallengeWorker
                         progress.WinCount = winCount;
                         log(Text.T("TowerFloorVictory", nextFloor, totalCount, winCount, errCount));
 
-                        // 达到目标层数才停止
+                        // Only stop once the target floor is reached
                         if (targetFloor.HasValue && nextFloor >= targetFloor.Value)
                         {
                             log(Text.T("TowerReachedTargetFloor", targetFloor.Value));
@@ -156,7 +156,7 @@ public class AutoTowerChallengeWorker
                     else
                     {
                         log(Text.T("TowerFloorDefeat", nextFloor, totalCount, winCount, errCount));
-                        // 失败不停止，继续挑战
+                        // A defeat does not stop the run; keep challenging
                     }
                 }
                 catch (OperationCanceledException)
@@ -178,10 +178,10 @@ public class AutoTowerChallengeWorker
                         break;
                     }
 
-                    // 如果是API错误，可能需要重新登录
+                    // If it is an API error, a new login may be needed
                     if (ex is NetworkManager.ApiErrorException apiEx)
                     {
-                        // 检查是否是挑战次数不足
+                        // Check whether the challenge count is insufficient
                         if (apiEx.ErrorCode == ErrorCode.TowerBattleNotEnoughChallengeCount)
                         {
                             log(Text.T("TowerNotEnoughAttempts"));
@@ -204,17 +204,17 @@ public class AutoTowerChallengeWorker
     }
 
     /// <summary>
-    /// 检查元素塔今日是否开放
+    /// Check whether the elemental tower is open today
     /// </summary>
     private bool IsTowerAvailable(TowerType towerType, AccountContext context)
     {
-        // 参考原有代码中的 GetAvailableTower 逻辑
+        // Following the GetAvailableTower logic in the original code
         var now = DateTimeOffset.UtcNow.ToOffset(context.TimeManager.DiffFromUtc) - TimeSpan.FromHours(4);
         var dayOfWeek = now.DayOfWeek;
 
         return dayOfWeek switch
         {
-            DayOfWeek.Sunday => true, // 所有塔开放
+            DayOfWeek.Sunday => true, // All towers are open
             DayOfWeek.Monday => towerType == TowerType.Blue,
             DayOfWeek.Tuesday => towerType == TowerType.Red,
             DayOfWeek.Wednesday => towerType == TowerType.Green,

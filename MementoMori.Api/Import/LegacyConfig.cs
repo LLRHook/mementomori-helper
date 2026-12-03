@@ -4,8 +4,8 @@ using MementoMori.Ortega.Share.Enums;
 namespace MementoMori.Api.Import;
 
 /// <summary>
-/// 旧 Blazor 版 appsettings.user.json / appsettings.json 的结构。
-/// 只用于一次性导入, 不参与新配置的运行时读取。
+/// Structure of the legacy Blazor version appsettings.user.json / appsettings.json.
+/// Used only for the one-time import; not involved in runtime reading of the new config.
 /// </summary>
 public class LegacyRoot
 {
@@ -55,7 +55,7 @@ public class LegacyGameConfig
 }
 
 /// <summary>
-/// 旧 AutoJob 多一个 AutoReinforcementEquipmentOneTime 字段。
+/// The legacy AutoJob has one extra field, AutoReinforcementEquipmentOneTime.
 /// </summary>
 public class LegacyAutoJob : GameConfig.AutoJobModel
 {
@@ -63,7 +63,7 @@ public class LegacyAutoJob : GameConfig.AutoJobModel
 }
 
 /// <summary>
-/// 旧 DungeonBattle 多一个已废弃的 ShopDiscountPercent。
+/// The legacy DungeonBattle has one extra, now-deprecated field, ShopDiscountPercent.
 /// </summary>
 public class LegacyDungeonBattle : GameConfig.DungeonBattleConfig
 {

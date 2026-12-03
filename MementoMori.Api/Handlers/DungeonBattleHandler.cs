@@ -15,7 +15,7 @@ using MementoMori.Ortega.Share.Master.Data;
 namespace MementoMori.Api.Handlers;
 
 /// <summary>
-/// 时空洞窟 (Cave of Space-Time). Port of the old MementoMori/Funcs/DungeonBattle.cs:
+/// Cave of Space-Time. Port of the old MementoMori/Funcs/DungeonBattle.cs:
 /// best path per layer (event items > shops with wanted items > treasure chests (PreferTreasureChest) > battles > recovery > revival),
 /// every grid type (guests, boss without relic, special event battles, battle + relic reinforce), shop purchases from
 /// ShopTargetItems, unequip during events (AutoRemoveEquipment) and hard mode on layer 3 when unlocked.
@@ -158,7 +158,7 @@ public partial class DungeonBattleHandler : IGameActionHandler
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "地下城战斗失败 for user {UserId}", userId);
+            _logger.LogWarning(ex, "Dungeon battle failed for user {UserId}", userId);
             await _jobLogger.LogAsync(userId, $"{Text.T("ActionDungeonBattle")}: {ex.Message}", "Error");
         }
     }

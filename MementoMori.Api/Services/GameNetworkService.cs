@@ -3,8 +3,8 @@ using MementoMori.Api.Models;
 namespace MementoMori.Api.Services;
 
 /// <summary>
-/// 游戏网络服务 - 简化版，暂时使用占位逻辑
-/// 后续可以逐步集成 MementoMori.Ortega
+/// Game network service - simplified version, placeholder logic for now
+/// Can later be integrated step by step with MementoMori.Ortega
 /// </summary>
 [RegisterScoped]
 [AutoConstructor]
@@ -14,15 +14,15 @@ public partial class GameNetworkService
     private readonly IHttpClientFactory _httpClientFactory;
 
     /// <summary>
-    /// 获取玩家数据信息（可用世界列表）- 占位实现
-    /// TODO: 集成真实的 Ortega API
+    /// Get player data info (available world list) - placeholder implementation
+    /// TODO: integrate the real Ortega API
     /// </summary>
     public async Task<List<WorldDto>> GetPlayerWorldsAsync(long userId)
     {
         try
         {
-            // TODO: 实际调用 Auth API
-            await Task.Delay(100); // 模拟网络延迟
+            // TODO: actually call the Auth API
+            await Task.Delay(100); // Simulate network latency
             
             return new List<WorldDto>
             {
@@ -42,8 +42,8 @@ public partial class GameNetworkService
     }
 
     /// <summary>
-    /// 登录到指定世界 - 占位实现
-    /// TODO: 集成真实的 Ortega API
+    /// Log in to the specified world - placeholder implementation
+    /// TODO: integrate the real Ortega API
     /// </summary>
     public async Task<bool> LoginToWorldAsync(
         long userId, 
@@ -52,8 +52,8 @@ public partial class GameNetworkService
     {
         try
         {
-            // TODO: 实际调用 Auth API
-            await Task.Delay(100); // 模拟网络延迟
+            // TODO: actually call the Auth API
+            await Task.Delay(100); // Simulate network latency
             
             _logger.LogInformation("Login successful for user {UserId} to world {WorldId}", userId, worldId);
             return true;

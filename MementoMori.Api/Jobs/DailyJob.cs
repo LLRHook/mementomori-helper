@@ -4,7 +4,7 @@ using Quartz;
 namespace MementoMori.Api.Jobs;
 
 /// <summary>
-/// 每日任务 Job
+/// Daily tasks Job
 /// </summary>
 public class DailyJob : AccountJobBase
 {

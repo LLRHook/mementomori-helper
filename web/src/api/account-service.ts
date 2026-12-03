@@ -6,13 +6,13 @@ import type {
     GetClientKeyResponse,
 } from './generated';
 
-/** 登录请求参数 */
+/** Login request parameters */
 export interface LoginRequest {
     userId: number;
     clientKey: string;
 }
 
-/** 登录响应 */
+/** Login response */
 export interface LoginResult {
     success: boolean;
     message: string;
@@ -28,13 +28,13 @@ export interface WorldInfo {
 }
 
 export const accountApi = {
-    /** 这个账号在各个世界的角色 */
+    /** This account's characters in each world */
     getWorlds: async (userId: number) => (await apiClient.get<WorldInfo[]>(`/api/auth/accounts/${userId}/worlds`)).data,
-    /** 切换到另一个世界的角色并重新登录 */
+    /** Switch to a character in another world and log in again */
     switchWorld: async (userId: number, worldId: number) => (await apiClient.post(`/api/auth/accounts/${userId}/world/${worldId}`)).data,
 
     /**
-     * 获取所有账号
+     * Get all accounts
      */
     getAccounts: async (): Promise<AccountDto[]> => {
         const response = await apiClient.get<AccountDto[]>('/api/auth/accounts');
@@ -42,7 +42,7 @@ export const accountApi = {
     },
 
     /**
-     * 添加账号 - 方式1：使用 ClientKey
+     * Add an account - method 1: using ClientKey
      */
     addAccountWithClientKey: async (
         request: AddAccountWithClientKeyRequest
@@ -55,7 +55,7 @@ export const accountApi = {
     },
 
     /**
-     * 添加账号 - 方式2：使用密码（引继码）
+     * Add an account - method 2: using a password (transfer code)
      */
     addAccountWithPassword: async (
         request: AddAccountWithPasswordRequest
@@ -68,14 +68,14 @@ export const accountApi = {
     },
 
     /**
-     * 删除账号
+     * Delete an account
      */
     deleteAccount: async (userId: number): Promise<void> => {
         await apiClient.delete(`/api/auth/accounts/${userId}`);
     },
 
     /**
-     * 登录到游戏
+     * Log in to the game
      */
     login: async (request: LoginRequest): Promise<LoginResult> => {
         const response = await apiClient.post<LoginResult>(

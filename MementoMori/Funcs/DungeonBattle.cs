@@ -15,7 +15,7 @@ public partial class MementoMoriFuncs
 
     public async Task AutoDungeonBattle(Action<string> log, CancellationToken cancellationToken)
     {
-        // 脱装备进副本，然后穿装备
+        // Take off equipment to enter the dungeon, then put it back on
         var competitionInfoResponse = await GetResponse<GetCompetitionInfoRequest, GetCompetitionInfoResponse>(new GetCompetitionInfoRequest());
         if (competitionInfoResponse.IsDungeonBattleEventOpen && _writableGameConfig.Value.DungeonBattle.AutoRemoveEquipment)
         {
@@ -26,7 +26,7 @@ public partial class MementoMoriFuncs
                 var name = TextResourceTable.Get(CharacterTable.GetById(characterDto.CharacterId).NameKey);
                 log(string.Format(ResourceStrings.RemoveEquipmentOfCharacter, name, characterDto.Level));
 
-                // 脱装备
+                // Take off equipment
                 var removeEquipmentResponse = await GetResponse<RemoveEquipmentRequest, RemoveEquipmentResponse>(new RemoveEquipmentRequest
                 {
                     UserCharacterGuid = g.Key,
@@ -34,7 +34,7 @@ public partial class MementoMoriFuncs
                 });
             }
 
-            // 进副本
+            // Enter the dungeon
             await GetResponse<GetDungeonBattleInfoRequest, GetDungeonBattleInfoResponse>(new GetDungeonBattleInfoRequest());
             if (competitionInfoResponse.IsDungeonBattleEventOpen)
             {
@@ -43,7 +43,7 @@ public partial class MementoMoriFuncs
                     var characterDto = UserSyncData.UserCharacterDtoInfos.Find(d => d.Guid == g.Key);
                     var name = TextResourceTable.Get(CharacterTable.GetById(characterDto.CharacterId).NameKey);
                     log(string.Format(ResourceStrings.PutOnEquipmentOfCharacter, name, characterDto.Level));
-                    // 穿装备
+                    // Put equipment on
                     var changeInfos = g.Select(d =>
                     {
                         var equipmentMb = EquipmentTable.GetById(d.EquipmentId);
@@ -80,7 +80,7 @@ public partial class MementoMoriFuncs
         var shouldStop = false;
         while (!cancellationToken.IsCancellationRequested && !shouldStop)
         {
-            // 获取副本信息
+            // Get dungeon info
             battleInfoResponse = await GetResponse<GetDungeonBattleInfoRequest, GetDungeonBattleInfoResponse>(new GetDungeonBattleInfoRequest());
             var grids = battleInfoResponse.CurrentDungeonBattleLayer.DungeonGrids.Select(d =>
             {
@@ -101,10 +101,10 @@ public partial class MementoMoriFuncs
                 gridData[dungeonBattleGrid.DungeonGridGuid] = data;
             }
 
-            // 当前节点状态
+            // Current node state
             var currentGrid = grids.First(d =>
                 d.Grid.DungeonGridGuid == battleInfoResponse.UserDungeonDtoInfo.CurrentGridGuid);
-            // grids 是石台列表, 共11层, 每层的石台数量分别为 1,2,3,2,3,2,3,2,3,2,1
+            // grids is the list of stone platforms, 11 floors in total, with 1,2,3,2,3,2,3,2,3,2,1 platforms per floor
             var allGrids = battleInfoResponse.CurrentDungeonBattleLayer.DungeonGrids
                 .GroupBy(d => d.Y)
                 .OrderBy(d => d.Key)
@@ -118,28 +118,28 @@ public partial class MementoMoriFuncs
 
             async Task DoBattle()
             {
-                // 检查用户编队
+                // Check the user's formation
                 var battleCharacterGuids = new List<string>();
                 var userDeckDtoInfo = UserSyncData.UserDeckDtoInfos.Find(d => d.DeckUseContentType == DeckUseContentType.DungeonBattle);
                 foreach (var characterGuid in userDeckDtoInfo.GetUserCharacterGuids())
                 {
                     var characterDtoInfo = battleInfoResponse.UserDungeonBattleCharacterDtoInfos.Find(d => d.Guid == characterGuid);
                     if (characterDtoInfo == null || characterDtoInfo.CurrentHpPerMill == 0)
-                        // 没有角色或者角色挂掉了
+                        // No character, or the character is dead
                         continue;
 
                     battleCharacterGuids.Add(characterGuid);
                 }
 
-                // 检查是否需要补充角色
+                // Check whether characters need to be replenished
                 var emptyPosition = 5 - battleCharacterGuids.Count;
-                // 按照战力排序
+                // Sort by combat power
                 battleCharacterGuids.AddRange(battleInfoResponse.UserDungeonBattleCharacterDtoInfos
                     .Where(d => !battleCharacterGuids.Contains(d.Guid) && d.CurrentHpPerMill != 0)
                     .OrderByDescending(d => BattlePowerCalculatorUtil.GetUserCharacterBattlePower(UserId, d.Guid))
                     .Select(d => d.Guid).Take(emptyPosition));
 
-                // 全灭, 如果已使用的苹果没有超过限制
+                // Party wiped out, if the apples used have not exceeded the limit
                 if (battleCharacterGuids.Count == 0 && battleInfoResponse.UserDungeonDtoInfo.UseDungeonRecoveryItemCount < GameConfig.DungeonBattle.MaxUseRecoveryItem)
                 {
                     var useRecoveryItemResponse = await GetResponse<UseRecoveryItemRequest, UseRecoveryItemResponse>(new UseRecoveryItemRequest {CurrentTermId = battleInfoResponse.CurrentTermId});
@@ -171,7 +171,7 @@ public partial class MementoMoriFuncs
 
             DungeonBattleGrid SelectNextGrid()
             {
-                // 如果当前层还没有计算过最佳路径，或者最佳路径不包含当前节点，重新计算
+                // If the best path for the current floor has not been computed, or the best path does not contain the current node, recompute it
                 if (!layerBestPaths.TryGetValue(layer, out var bestPath) || bestPath.All(d => d.DungeonGridGuid != currentGrid.Grid.DungeonGridGuid))
                 {
                     if (!layerPaths.TryGetValue(layer, out var allPaths))
@@ -184,37 +184,37 @@ public partial class MementoMoriFuncs
 
                     int Comparison(List<DungeonBattleGrid> x, List<DungeonBattleGrid> y)
                     {
-                        // 活动节点优先
+                        // Event nodes first
                         var countX = CountEventGridCount(x);
                         var countY = CountEventGridCount(y);
                         if (countX > countY) return -1;
                         if (countX < countY) return 1;
 
-                        // 然后商店节点，并且有目标物品
+                        // Then shop nodes that have a target item
                         countX = CountShopGridCount(x);
                         countY = CountShopGridCount(y);
                         if (countX > countY) return -1;
                         if (countX < countY) return 1;
 
-                        // 然后宝箱节点
+                        // Then treasure chest nodes
                         countX = CountTreasureChestGridCount(x);
                         countY = CountTreasureChestGridCount(y);
                         if (countX > countY) return -1;
                         if (countX < countY) return 1;
 
-                        // 然后战斗节点
+                        // Then battle nodes
                         countX = CountBattleGridCount(x);
                         countY = CountBattleGridCount(y);
                         if (countX > countY) return -1;
                         if (countX < countY) return 1;
 
-                        // 然后回复节点
+                        // Then recovery nodes
                         countX = CountRecoveryGridCount(x);
                         countY = CountRecoveryGridCount(y);
                         if (countX > countY) return -1;
                         if (countX < countY) return 1;
 
-                        // 然后复活节点
+                        // Then revival nodes
                         countX = CountRevivalGridCount(x);
                         countY = CountRevivalGridCount(y);
                         if (countX > countY) return -1;
@@ -230,7 +230,7 @@ public partial class MementoMoriFuncs
                 var currentIndex = bestPath.FindIndex(d => d.DungeonGridGuid == currentGrid.Grid.DungeonGridGuid);
                 if (currentIndex == bestPath.Count - 1)
                 {
-                    // 已经到达最后一个节点
+                    // Already reached the last node
                     return null;
                 }
 
@@ -248,11 +248,11 @@ public partial class MementoMoriFuncs
             {
                 currentPath.Add(currentGrid);
 
-                if (currentGrid.Y == 10) // 到达最后一层
+                if (currentGrid.Y == 10) // Reached the last floor
                     allPaths.Add(new List<DungeonBattleGrid>(currentPath));
                 else
                 {
-                    // 获取下一层相邻的石台
+                    // Get the adjacent stone platforms on the next floor
                     var nextLayer = allGrids[currentGrid.Y + 1];
                     foreach (var nextGrid in nextLayer)
                     {
@@ -260,12 +260,12 @@ public partial class MementoMoriFuncs
                     }
                 }
 
-                currentPath.RemoveAt(currentPath.Count - 1); // 回溯
+                currentPath.RemoveAt(currentPath.Count - 1); // Backtrack
             }
 
             bool IsAdjacent(DungeonBattleGrid currentGrid, DungeonBattleGrid nextGrid)
             {
-                // 判断两个石台是否相邻
+                // Check whether two stone platforms are adjacent
                 if (allGrids[currentGrid.Y].Length > allGrids[nextGrid.Y].Length)
                     return nextGrid.X == currentGrid.X || nextGrid.X == currentGrid.X - 1;
                 return nextGrid.X == currentGrid.X || nextGrid.X == currentGrid.X + 1;
@@ -277,7 +277,7 @@ public partial class MementoMoriFuncs
                                                       gridDict[d.DungeonGridGuid].DungeonGridType == DungeonBattleGridType.EventBattleNormal ||
                                                       gridDict[d.DungeonGridGuid].DungeonGridType == DungeonBattleGridType.EventBattleSpecial).ToList();
 
-                // 计算全路径能获得的活动道具数量
+                // Count the event items obtainable along the whole path
                 var totalEventItemCount = 0L;
                 foreach (var d in eventGrids)
                 {
@@ -296,8 +296,8 @@ public partial class MementoMoriFuncs
                 return grids.Count(d => gridDict[d.DungeonGridGuid].DungeonGridType == DungeonBattleGridType.Shop &&
                                         GameConfig.DungeonBattle.ShopTargetItems.Any(x =>
                                             battleInfoResponse.UserDungeonBattleShopDtoInfos.Find(y => y.GridGuid == d.DungeonGridGuid).TradeShopItemList.Any(
-                                                y => // 商店有目标物品
-                                                    y.SalePercent >= x.MinDiscountPercent && y.GiveItem.ItemType == x.ItemType && y.GiveItem.ItemId == x.ItemId))); // 商店的
+                                                y => // Shop has a target item
+                                                    y.SalePercent >= x.MinDiscountPercent && y.GiveItem.ItemType == x.ItemType && y.GiveItem.ItemId == x.ItemId))); // The shop's
             }
 
             int CountTreasureChestGridCount(ICollection<DungeonBattleGrid> grids)
@@ -335,7 +335,7 @@ public partial class MementoMoriFuncs
                     {
                         if (!battleInfoResponse.UserDungeonDtoInfo.IsDoneRewardClearLayer(battleInfoResponse.CurrentDungeonBattleLayer.LayerCount))
                         {
-                            // 获取当前层奖励
+                            // Get the current floor's reward
                             var rewardClearLayerResponse = await GetResponse<RewardClearLayerRequest, RewardClearLayerResponse>(new RewardClearLayerRequest
                             {
                                 ClearedLayer = battleInfoResponse.CurrentDungeonBattleLayer.LayerCount,
@@ -347,7 +347,7 @@ public partial class MementoMoriFuncs
 
                         if (battleInfoResponse.CurrentDungeonBattleLayer.LayerCount == 3)
                         {
-                            // 结束
+                            // End
                             return;
                         }
 
@@ -439,7 +439,7 @@ public partial class MementoMoriFuncs
                                 {
                                     if (GameConfig.DungeonBattle.ShopTargetItems.Any(d => d.ItemType == tradeShopItem.GiveItem.ItemType && d.ItemId == tradeShopItem.GiveItem.ItemId))
                                     {
-                                        // 购买
+                                        // Buy
                                         var execShopResponse = await GetResponse<ExecShopRequest, ExecShopResponse>(new ExecShopRequest
                                         {
                                             CurrentTermId = battleInfoResponse.CurrentTermId,
@@ -497,7 +497,7 @@ public partial class MementoMoriFuncs
                         await RewardBattleReinforceRelic(battleInfoResponse.UserDungeonDtoInfo.RelicIds, battleInfoResponse.UserDungeonDtoInfo.RelicIds);
                     else
                     {
-                        // 选择加成奖励
+                        // Choose a bonus reward
                         var relicId = 0L;
 
                         foreach (var info in GameConfig.DungeonBattleRelicSort)
@@ -527,17 +527,17 @@ public partial class MementoMoriFuncs
 
             async Task RewardBattleReinforceRelic(List<long> newRelicIds, List<long> currentRelicIds)
             {
-                // 选择加成奖励
+                // Choose a bonus reward
                 var relicId = 0L;
                 var upgradableRelics = newRelicIds.Where(d =>
                 {
                     var mb = DungeonBattleRelicTable.GetByReinforceFrom(d);
                     if (mb == null)
-                        // 不可升级
+                        // Cannot be upgraded
                         return false;
 
                     if (currentRelicIds.Contains(mb.Id))
-                        // 升级后的已经存在了
+                        // The upgraded one already exists
                         return false;
 
                     return true;

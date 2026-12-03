@@ -6,7 +6,7 @@ using MementoMori.Ortega.Share.Data.ApiInterface.Ranking;
 namespace MementoMori.Api.Handlers;
 
 /// <summary>
-/// 成就奖励领取处理器
+/// Achievement reward claim handler
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
@@ -46,7 +46,7 @@ public partial class AchievementRewardHandler : IGameActionHandler
                         }
                         catch (Exception ex)
                         {
-                            _logger.LogWarning(ex, "领取成就奖励 {MbId} 失败 for user {UserId}", mb.Id, userId);
+                            _logger.LogWarning(ex, "Failed to claim achievement reward {MbId} for user {UserId}", mb.Id, userId);
                         }
                     }
                 }
@@ -63,7 +63,7 @@ public partial class AchievementRewardHandler : IGameActionHandler
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "检查成就奖励失败 for user {UserId}", userId);
+            _logger.LogWarning(ex, "Failed to check achievement rewards for user {UserId}", userId);
         }
     }
 }

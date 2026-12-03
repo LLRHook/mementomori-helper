@@ -7,7 +7,7 @@ using MementoMori.Ortega.Share.Enums;
 namespace MementoMori.Api.Handlers;
 
 /// <summary>
-/// BOSS高速战斗处理器（使用月卡特权或免费次数）
+/// Boss high-speed battle handler (uses the monthly card privilege or the free attempt)
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
@@ -27,11 +27,11 @@ public partial class BossHighSpeedBattleHandler : IGameActionHandler
 
         try
         {
-            // 先执行自动战斗请求获取当前状态
+            // First send the auto-battle request to get the current state
             var autoResponse = await nm.SendRequest<AutoRequest, AutoResponse>(
                 new AutoRequest());
 
-            // 检查是否有月卡特权
+            // Check whether the monthly card privilege is active
             if (IsValidMonthlyBoost(nm))
             {
                 var availableCount = OrtegaConst.Shop.MonthlyBoostBattleQuickBonus - autoResponse.UserBattleAuto.QuickTodayUsePrivilegeCount;
@@ -46,7 +46,7 @@ public partial class BossHighSpeedBattleHandler : IGameActionHandler
                 }
             }
 
-            // 每天有一次免费高速战斗
+            // There is one free high-speed battle per day
             if (autoResponse.UserBattleAuto.QuickTodayUseCurrencyCount >= 1)
             {
                 await _jobLogger.LogAsync(userId, Text.T("BossHighSpeedFreeUsedUp"));
@@ -80,7 +80,7 @@ public partial class BossHighSpeedBattleHandler : IGameActionHandler
         await _jobLogger.LogAsync(userId, 
             Text.T("BossHighSpeedSummary", result.GoldByPopulation, result.PotentialJewelByPopulation, result.BattleRewardResult?.CharacterExp ?? 0, result.BattleRewardResult?.ExtraGold ?? 0, result.BattleRewardResult?.PlayerExp ?? 0, result.BattleRewardResult?.RankUp ?? 0));
 
-        // 记录物品奖励
+        // Record the item rewards
         if (result.BattleRewardResult?.FixedItemList?.Count > 0)
         {
             var items = string.Join(", ", result.BattleRewardResult.FixedItemList.Select(i => $"{i.ItemType}:{i.ItemId} x{i.ItemCount}"));
@@ -95,7 +95,7 @@ public partial class BossHighSpeedBattleHandler : IGameActionHandler
 
     private bool IsValidMonthlyBoost(NetworkManager nm)
     {
-        // 检查是否有有效的月卡
+        // Check whether there is a valid monthly card
         var monthlyBoostInfos = nm.UserSyncData?.UserShopMonthlyBoostDtoInfos;
         if (monthlyBoostInfos == null || monthlyBoostInfos.Count == 0) return false;
 

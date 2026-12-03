@@ -15,7 +15,7 @@ interface BattleCharacterRowProps {
     maxTaken: number;
 }
 
-// 构建图标 URL
+// Build icon URL
 function getUnitIconUrl(unitIconType: UnitIconType, unitIconId: number): string {
     switch (unitIconType) {
         case UnitIconType.Character:
@@ -49,7 +49,7 @@ export function BattleCharacterRow({
             "flex items-center gap-3 p-2 rounded-lg",
             isAttacker ? "bg-blue-50/50 dark:bg-blue-900/20" : "bg-red-50/50 dark:bg-red-900/20"
         )}>
-            {/* 角色头像区域 */}
+            {/* Character avatar area */}
             <div className="flex flex-col items-center gap-1 shrink-0 w-14">
                 <div className={cn(
                     "w-10 h-10 rounded-lg overflow-hidden flex items-center justify-center",
@@ -65,7 +65,7 @@ export function BattleCharacterRow({
                             alt={name}
                             className="w-full h-full object-cover"
                             onError={(e) => {
-                                // 图片加载失败时显示 ID 后两位
+                                // Show the last two digits of the ID when the image fails to load
                                 e.currentTarget.style.display = 'none';
                                 e.currentTarget.parentElement!.innerHTML = `<span class="text-xs font-bold ${isAttacker ? 'text-blue-700 dark:text-blue-300' : 'text-red-700 dark:text-red-300'}">${character.unitId.toString().slice(-2)}</span>`;
                             }}
@@ -77,7 +77,7 @@ export function BattleCharacterRow({
                 </span>
             </div>
 
-            {/* 角色名称 */}
+            {/* Character name */}
             <div className="w-20 shrink-0">
                 <div className="text-xs font-medium truncate">
                     {name}
@@ -87,7 +87,7 @@ export function BattleCharacterRow({
                 </div>
             </div>
 
-            {/* 统计数据 */}
+            {/* Stats */}
             <div className="flex-1 space-y-1 min-w-0">
                 <DamageBar
                     value={character.totalGiveDamage}

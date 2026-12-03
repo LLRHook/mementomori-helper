@@ -41,7 +41,7 @@ import { LocalRaidLobbyDialog } from '@/components/localRaid';
 import { ortegaApi } from '@/api/ortega-client';
 import { toast } from '@/hooks/use-toast';
 
-// 获取属性颜色
+// Get attribute color
 function getElementColor(elementType: ElementType): string {
     const colors: Record<number, string> = {
         [ElementType.Blue]: 'text-blue-500',
@@ -54,7 +54,7 @@ function getElementColor(elementType: ElementType): string {
     return colors[elementType] || 'text-gray-500';
 }
 
-// 获取属性名称
+// Get attribute name
 function getElementName(elementType: ElementType): string {
     const names: Record<number, string> = {
         [ElementType.Blue]: '[ElementTypeBlue]',
@@ -123,7 +123,7 @@ export function PhantomTemplePage() {
         t('[LocalRaidNextEventTimeMessageFormat]', [nextEventTimeText])
     );
 
-    // 战斗记录详情弹窗
+    // Battle record detail dialog
     const [selectedLog, setSelectedLog] = useState<BattleSimulationResult | null>(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -149,7 +149,7 @@ export function PhantomTemplePage() {
 
     const formatTime = (battleTime: number) => {
         const date = new Date(battleTime * 1000);
-        return date.toLocaleString('zh-CN', {
+        return date.toLocaleString(undefined, {
             month: '2-digit',
             day: '2-digit',
             hour: '2-digit',
@@ -162,19 +162,19 @@ export function PhantomTemplePage() {
     const [lobbyOpen, setLobbyOpen] = useState(false);
     const [lobbyQuest, setLobbyQuest] = useState<LocalRaidQuestInfo | null>(null);
 
-    // 打开组队大厅
+    // Open party lobby
     const openLobby = (quest: LocalRaidQuestInfo) => {
         setLobbyQuest(quest);
         setLobbyOpen(true);
     };
 
-    // 打开任务详情
+    // Open quest details
     const openDetail = (quest: LocalRaidQuestInfo) => {
         setSelectedQuest(quest);
         setDetailOpen(true);
     };
 
-    // 渲染奖励
+    // Render rewards
     const renderRewards = (rewards: { itemType: number; itemId: number; itemCount: number }[]) => {
         if (!rewards || rewards.length === 0) return null;
         return rewards.map((item, idx) => (
@@ -184,7 +184,7 @@ export function PhantomTemplePage() {
         ));
     };
 
-    // 渲染敌人列表
+    // Render enemy list
     const renderEnemies = (enemies: LocalRaidEnemyInfo[]) => {
         return enemies.map((enemy) => (
             <div
@@ -207,7 +207,7 @@ export function PhantomTemplePage() {
         ));
     };
 
-    // 渲染星级
+    // Render star rating
     const renderStars = (level: number) => {
         return Array.from({ length: Math.min(level, 9) }).map((_, i) => (
             <Star key={i} className="h-4 w-4 text-red-500 fill-red-500" />
@@ -232,7 +232,7 @@ export function PhantomTemplePage() {
                 </Button>
             </div>
 
-            {/* 加成时段提示 */}
+            {/* Bonus period notice */}
             {bonusTimeInfo.inBonus && (
                 <Alert className="bg-gradient-to-r from-yellow-50 to-orange-50 dark:from-yellow-950 dark:to-orange-950 border-yellow-500">
                     <Zap className="h-4 w-4 text-yellow-600" />
@@ -243,7 +243,7 @@ export function PhantomTemplePage() {
                 </Alert>
             )}
 
-            {/* 状态卡片 */}
+            {/* Status card */}
             <div className="grid gap-6 md:grid-cols-3">
                 <Card>
                     <CardHeader className="pb-2">
@@ -330,7 +330,7 @@ export function PhantomTemplePage() {
                     <TabsTrigger value="logs">{t('[BattleReportTitle]')}</TabsTrigger>
                 </TabsList>
 
-                {/* 探索任务 */}
+                {/* Exploration quests */}
                 <TabsContent value="quests" className="space-y-4">
                     {questInfos.length === 0 ? (
                         <Card>
@@ -379,7 +379,7 @@ export function PhantomTemplePage() {
                                             </div>
                                         </CardHeader>
                                         <CardContent className="space-y-4">
-                                            {/* 敌人预览 */}
+                                            {/* Enemy preview */}
                                             <div className="flex items-center gap-2 text-sm text-muted-foreground">
                                                 <Users className="h-4 w-4" />
                                                 <span>{t('TEMPLE_ENEMY_COUNT', [enemies.length])}</span>
@@ -389,7 +389,7 @@ export function PhantomTemplePage() {
                                                 </span>
                                             </div>
 
-                                            {/* 奖励预览 */}
+                                            {/* Reward preview */}
                                             <div>
                                                 <div className="text-sm font-medium mb-2">{t('TEMPLE_FIXED_REWARDS')}</div>
                                                 <div className="flex flex-wrap gap-2">
@@ -397,7 +397,7 @@ export function PhantomTemplePage() {
                                                 </div>
                                             </div>
 
-                                            {/* 首次通关奖励 */}
+                                            {/* First-clear rewards */}
                                             {!isCleared && quest.firstBattleRewards.length > 0 && (
                                                 <div className="p-3 bg-gradient-to-r from-yellow-50 to-orange-50 dark:from-yellow-950 dark:to-orange-950 rounded-lg border border-yellow-200">
                                                     <div className="text-sm font-medium mb-2 text-yellow-800 dark:text-yellow-200">
@@ -409,7 +409,7 @@ export function PhantomTemplePage() {
                                                 </div>
                                             )}
 
-                                            {/* 操作按钮 */}
+                                            {/* Action buttons */}
                                             <div className="flex gap-2 pt-2">
                                             <Button
                                                 variant="outline"
@@ -436,7 +436,7 @@ export function PhantomTemplePage() {
                     )}
                 </TabsContent>
 
-                {/* 战斗记录 */}
+                {/* Battle records */}
                 <TabsContent value="logs" className="space-y-4">
                     {logsLoading ? (
                         <div className="flex items-center justify-center py-8">
@@ -472,7 +472,7 @@ export function PhantomTemplePage() {
                                                         }
                                                     }}
                                                 >
-                                                    {/* 胜负标识 */}
+                                                    {/* Win/loss indicator */}
                                                     <div className={clsx(
                                                         "w-10 h-10 rounded-lg flex items-center justify-center shrink-0",
                                                         isWin
@@ -486,7 +486,7 @@ export function PhantomTemplePage() {
                                                         )}
                                                     </div>
 
-                                                    {/* 信息 */}
+                                                    {/* Info */}
                                                     <div className="flex-1 min-w-0">
                                                         <div className="flex items-center gap-2">
                                                             <Badge
@@ -516,7 +516,7 @@ export function PhantomTemplePage() {
                                                         </div>
                                                     </div>
 
-                                                    {/* 层级 */}
+                                                    {/* Tier */}
                                                     <div className="text-xs text-muted-foreground shrink-0">
                                                         {log.isAutoStart && (
                                                             <Badge variant="outline" className="text-xs">{t('TEMPLE_AUTO')}</Badge>
@@ -533,7 +533,7 @@ export function PhantomTemplePage() {
                 </TabsContent>
             </Tabs>
 
-            {/* 任务详情弹窗 */}
+            {/* Quest detail dialog */}
             <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
                 <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
                     <DialogHeader>
@@ -545,7 +545,7 @@ export function PhantomTemplePage() {
 
                     {selectedQuest && (
                         <div className="space-y-6">
-                            {/* 敌方阵容 */}
+                            {/* Enemy lineup */}
                             <div>
                                 <h3 className="font-semibold mb-3 flex items-center gap-2">
                                     <Swords className="h-5 w-5" />
@@ -556,14 +556,14 @@ export function PhantomTemplePage() {
                                 </div>
                             </div>
 
-                            {/* 战利品 */}
+                            {/* Loot */}
                             <div>
                                 <h3 className="font-semibold mb-3 flex items-center gap-2">
                                     <Trophy className="h-5 w-5" />
                                     {t('[BattleResultRewardTitle]')}
                                 </h3>
                                 <div className="space-y-4">
-                                    {/* 首次奖励 */}
+                                    {/* First-time rewards */}
                                     <div className="p-4 bg-gradient-to-r from-yellow-50 to-orange-50 dark:from-yellow-950 dark:to-orange-950 rounded-lg border border-yellow-200">
                                         <div className="text-sm font-medium mb-2 text-yellow-800 dark:text-yellow-200">
                                             {t('TEMPLE_FIRST_CLEAR')}
@@ -573,7 +573,7 @@ export function PhantomTemplePage() {
                                         </div>
                                     </div>
 
-                                    {/* 确定奖励 */}
+                                    {/* Guaranteed rewards */}
                                     <div className="p-4 bg-muted rounded-lg">
                                         <div className="text-sm font-medium mb-2">{t('TEMPLE_FIXED_REWARDS')}</div>
                                         <div className="flex flex-wrap gap-2">
@@ -583,7 +583,7 @@ export function PhantomTemplePage() {
                                 </div>
                             </div>
 
-                            {/* 组队大厅入口 */}
+                            {/* Party lobby entrance */}
                             <div className="flex justify-center">
                                 <Button
                                     size="lg"
@@ -602,7 +602,7 @@ export function PhantomTemplePage() {
                 </DialogContent>
             </Dialog>
 
-            {/* 组队大厅弹窗 */}
+            {/* Party lobby dialog */}
             <LocalRaidLobbyDialog
                 open={lobbyOpen}
                 onOpenChange={setLobbyOpen}
@@ -610,7 +610,7 @@ export function PhantomTemplePage() {
                 myPlayerId={playerId}
             />
 
-            {/* 战斗记录详情弹窗 */}
+            {/* Battle record detail dialog */}
             <BattleLogModal
                 isOpen={isModalOpen}
                 onClose={() => {

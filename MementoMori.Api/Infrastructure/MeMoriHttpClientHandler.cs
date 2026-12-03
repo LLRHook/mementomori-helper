@@ -1,8 +1,8 @@
 namespace MementoMori.Api.Infrastructure;
 
 /// <summary>
-/// Memento Mori HTTP 客户端处理器
-/// 管理 Ortega 协议的特殊 Header
+/// Memento Mori HTTP client handler
+/// Manages the special Ortega protocol Header
 /// </summary>
 public class MeMoriHttpClientHandler : HttpClientHandler
 {
@@ -15,7 +15,7 @@ public class MeMoriHttpClientHandler : HttpClientHandler
     public string OrtegaAccessToken { get; private set; } = string.Empty;
     public string OrtegaMasterVersion { get; private set; } = string.Empty;
     public string OrtegaAssetVersion { get; private set; } = string.Empty;
-    public TimeSpan TimeZoneOffset { get; set; } = TimeSpan.FromHours(8); // 默认北京时间
+    public TimeSpan TimeZoneOffset { get; set; } = TimeSpan.FromHours(8); // Defaults to Beijing time
 
     public string AppVersion
     {
@@ -66,7 +66,7 @@ public class MeMoriHttpClientHandler : HttpClientHandler
         await _semaphoreSlim.WaitAsync(cancellationToken);
         try
         {
-            // 添加自定义 Headers
+            // Add custom Headers
             foreach (var pair in _managedHeaders)
             {
                 request.Headers.TryAddWithoutValidation(pair.Key, pair.Value);
@@ -74,7 +74,7 @@ public class MeMoriHttpClientHandler : HttpClientHandler
 
             var response = await base.SendAsync(request, cancellationToken);
 
-            // 更新 Access Token
+            // Update Access Token
             if (response.Headers.TryGetValues("orteganextaccesstoken", out var accessTokenHeaders))
             {
                 var token = accessTokenHeaders.FirstOrDefault();
@@ -85,7 +85,7 @@ public class MeMoriHttpClientHandler : HttpClientHandler
                 }
             }
 
-            // 更新 Master Version
+            // Update Master Version
             if (response.Headers.TryGetValues("ortegamasterversion", out var masterHeaders))
             {
                 var version = masterHeaders.FirstOrDefault();
@@ -95,7 +95,7 @@ public class MeMoriHttpClientHandler : HttpClientHandler
                 }
             }
 
-            // 更新 Asset Version
+            // Update Asset Version
             if (response.Headers.TryGetValues("ortegaassetversion", out var assetHeaders))
             {
                 var version = assetHeaders.FirstOrDefault();
@@ -105,8 +105,8 @@ public class MeMoriHttpClientHandler : HttpClientHandler
                 }
             }
 
-            // 更新时区偏移 (如果服务器返回了相关 Header，Ortega 协议中有时会携带，
-            // 如果没有，则由外部业务逻辑如 LoginAsync 设置)
+            // Update the time zone offset (if the server returns the related Header, which the Ortega protocol sometimes carries,
+            // otherwise it is set by external business logic such as LoginAsync)
 
             return response;
         }

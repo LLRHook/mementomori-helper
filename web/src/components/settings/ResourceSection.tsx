@@ -40,7 +40,7 @@ export function ResourceSection({
    const getTable = useMasterStore(state => state.getTable);
    const [tradeShopTabMap, setTradeShopTabMap] = useState<Record<number, TradeShopTabMB>>({});
 
-   // 加载 TradeShopTabTable
+   // Load TradeShopTabTable
    useEffect(() => {
        const loadMasterData = async () => {
            const table = await getTable<TradeShopTabMB>('TradeShopTabTable');

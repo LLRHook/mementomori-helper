@@ -3,7 +3,7 @@ import { ErrorCode } from '@/api/generated/errorCode';
 import { useLocalizationStore } from '@/store/localization-store';
 
 /**
- * Ortega API 错误响应结构
+ * Ortega API error response structure
  */
 export interface OrtegaApiError {
     error: string;
@@ -13,26 +13,26 @@ export interface OrtegaApiError {
 }
 
 /**
- * 获取错误消息的 stringKey
+ * Get the stringKey of an error message
  */
 function getErrorMessageKey(errorCode: number): string {
     return `[ErrorMessage${errorCode}]`;
 }
 
 /**
- * 获取错误码对应的枚举名称
- * @param errorCode 错误码数字
- * @returns 枚举名称或 undefined
+ * Get the enum name for an error code
+ * @param errorCode The error code number
+ * @returns The enum name, or undefined
  */
 export function getErrorCodeName(errorCode: number): string | undefined {
     return ErrorCode[errorCode];
 }
 
 /**
- * 根据 errorCode 从 localization store 获取错误消息
- * 注意：此函数需要在 localization store 已加载后调用
- * @param errorCode 错误码
- * @returns 错误消息（如果未找到则返回 null）
+ * Get an error message from the localization store by errorCode
+ * Note: this function must be called after the localization store has loaded
+ * @param errorCode The error code
+ * @returns The error message (null if not found)
  */
 export function getErrorMessage(errorCode: number): string | null {
     const { resources } = useLocalizationStore.getState();
@@ -44,9 +44,9 @@ export function getErrorMessage(errorCode: number): string | null {
 }
 
 /**
- * 解析 Ortega API 错误
- * @param error 错误对象
- * @returns 解析后的错误信息
+ * Parse an Ortega API error
+ * @param error The error object
+ * @returns The parsed error info
  */
 export function parseOrtegaError(error: unknown): { message: string; code: number; raw: unknown } {
     const { t } = useLocalizationStore.getState();
@@ -56,18 +56,18 @@ export function parseOrtegaError(error: unknown): { message: string; code: numbe
         raw: error
     };
 
-    // 处理 Axios 错误
+    // Handle Axios errors
     if (error instanceof AxiosError && error.response?.data) {
         const data = error.response.data as Partial<OrtegaApiError>;
         return parseOrtegaErrorData(data);
     }
 
-    // 直接处理 Ortega API 错误数据
+    // Handle Ortega API error data directly
     if (error && typeof error === 'object' && 'errorCode' in error) {
         return parseOrtegaErrorData(error as Partial<OrtegaApiError>);
     }
 
-    // 处理普通 Error 对象
+    // Handle plain Error objects
     if (error instanceof Error) {
         result.message = error.message;
     }
@@ -76,7 +76,7 @@ export function parseOrtegaError(error: unknown): { message: string; code: numbe
 }
 
 /**
- * 解析 Ortega API 错误数据
+ * Parse Ortega API error data
  */
 function parseOrtegaErrorData(data: Partial<OrtegaApiError>): { message: string; code: number; raw: unknown } {
     const { t } = useLocalizationStore.getState();
@@ -87,12 +87,12 @@ function parseOrtegaErrorData(data: Partial<OrtegaApiError>): { message: string;
     };
 
     if (data.errorCode !== undefined) {
-        // 优先从 localization store 获取错误消息
+        // Prefer getting the error message from the localization store
         const resourceMessage = getErrorMessage(data.errorCode);
         if (resourceMessage) {
             result.message = resourceMessage;
         } else {
-            // 回退到枚举名称
+            // Fall back to the enum name
             const codeName = getErrorCodeName(data.errorCode);
             result.message = codeName || t('ERROR_UNKNOWN_WITH_CODE', [data.errorCode]);
         }

@@ -27,7 +27,7 @@ public partial class MementoMoriFuncs
             var monthlyLoginBonusMb = MonthlyLoginBonusTable.GetById(MonthlyLoginBonusInfo.MonthlyLoginBonusId);
             var monthlyLoginBonusRewardListMb = MonthlyLoginBonusRewardListTable.GetById(monthlyLoginBonusMb.RewardListId);
             foreach (var loginCountRewardInfo in monthlyLoginBonusRewardListMb.LoginCountRewardList)
-                // 登录次数达到 && 没有领取过
+                // Login count reached && not claimed yet
             {
                 if (loginCountRewardInfo.DayCount <= MonthlyLoginBonusInfo.ReceivedDailyRewardDayList.Count &&
                     !MonthlyLoginBonusInfo.ReceivedLoginCountRewardDayList.Contains(loginCountRewardInfo.DayCount))

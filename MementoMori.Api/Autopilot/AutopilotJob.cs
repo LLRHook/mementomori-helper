@@ -6,15 +6,15 @@ using Quartz;
 namespace MementoMori.Api.Autopilot;
 
 /// <summary>
-/// Autopilot: 抽卡 → 升星 → 组队 → 等级链接 → 成长 → 推图/爬塔 → 再成长 → 快照
-/// 只跑用户勾选的步骤
+/// Autopilot: gacha → rank up → team → level link → grow → quest push/tower climb → grow again → snapshot
+/// Only runs the steps the user ticked
 /// </summary>
 [DisallowConcurrentExecution]
 public class AutopilotJob : AccountJobBase
 {
     public const string SettingKey = "autopilot";
 
-    /// <summary>步骤的执行顺序</summary>
+    /// <summary>Order in which the steps are executed</summary>
     public static readonly Type[] Steps =
     {
         typeof(AutoPullGachaHandler), typeof(SmartRankUpHandler), typeof(AutoBuildTeamHandler), typeof(AutoFillLevelLinkHandler),
@@ -22,7 +22,7 @@ public class AutopilotJob : AccountJobBase
         typeof(AutoClimbQuestHandler), typeof(AutoClimbTowerHandler)
     };
 
-    // 推图/爬塔拿到的资源再成长一次
+    // Grow once more with the resources gained from quest push/tower climb
     private static readonly Type[] GrowAgain = {typeof(AutoLevelUpHandler), typeof(AutoEquipBestHandler), typeof(AutoReinforceTeamHandler)};
     private static readonly Type[] Climbs = {typeof(AutoClimbQuestHandler), typeof(AutoClimbTowerHandler)};
 
@@ -45,7 +45,7 @@ public class AutopilotJob : AccountJobBase
     {
         var userId = accountContext.AccountInfo.UserId;
         var config = await _settings.GetSettingAsync<AutopilotConfig>(userId, SettingKey) ?? new();
-        // 界面上单独点某一步时只跑那一步
+        // When a single step is clicked in the UI, run only that step
         context.MergedJobDataMap.TryGetString("step", out var only);
         var enabled = Steps.Where(t => only != null ? Key(t) == only : config.Steps.Contains(Key(t))).ToList();
         var handlers = enabled.ToList();

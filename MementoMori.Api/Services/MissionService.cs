@@ -5,7 +5,7 @@ using MementoMori.Ortega.Share.Enums;
 namespace MementoMori.Api.Services;
 
 /// <summary>
-/// 任务服务 - 处理任务相关的业务逻辑
+/// Mission service - handles mission-related business logic
 /// </summary>
 [RegisterScoped]
 [AutoConstructor]
@@ -15,25 +15,25 @@ public partial class MissionService
     private readonly AccountManager _accountManager;
 
     /// <summary>
-    /// 获取任务信息
+    /// Get mission info
     /// </summary>
     public async Task<ApiGetMissionInfoResponse> GetMissionInfoAsync(long userId, List<MissionGroupType> missionGroupTypes)
     {
         try
         {
-            // 获取账户上下文
+            // Get the account context
             var context = await _accountManager.GetOrCreateAsync(userId);
             var networkManager = context.NetworkManager;
 
             _logger.LogInformation("Getting mission info for user {UserId}", userId);
 
-            // 构造请求
+            // Build the request
             var request = new GetMissionInfoRequest
             {
                 TargetMissionGroupList = missionGroupTypes
             };
 
-            // 发送请求
+            // Send the request
             var response = await networkManager.SendRequest<GetMissionInfoRequest, GetMissionInfoResponse>(
                 request);
 
@@ -58,26 +58,26 @@ public partial class MissionService
     }
 
     /// <summary>
-    /// 领取任务奖励
+    /// Claim mission rewards
     /// </summary>
     public async Task<ApiClaimMissionResponse> ClaimMissionRewardsAsync(long userId, List<long> missionIds)
     {
         try
         {
-            // 获取账户上下文
+            // Get the account context
             var context = await _accountManager.GetOrCreateAsync(userId);
             var networkManager = context.NetworkManager;
 
             _logger.LogInformation("Claiming mission rewards for user {UserId}, mission IDs: {MissionIds}", 
                 userId, string.Join(", ", missionIds));
 
-            // 构造请求
+            // Build the request
             var request = new RewardMissionRequest
             {
                 TargetMissionIdList = missionIds
             };
 
-            // 发送请求
+            // Send the request
             var response = await networkManager.SendRequest<RewardMissionRequest, RewardMissionResponse>(
                 request);
 
@@ -102,7 +102,7 @@ public partial class MissionService
     }
 
     /// <summary>
-    /// 领取活跃度/功勋奖励
+    /// Claim activity/merit rewards
     /// </summary>
     public async Task<ApiClaimActivityRewardResponse> ClaimActivityRewardAsync(
         long userId, 
@@ -111,21 +111,21 @@ public partial class MissionService
     {
         try
         {
-            // 获取账户上下文
+            // Get the account context
             var context = await _accountManager.GetOrCreateAsync(userId);
             var networkManager = context.NetworkManager;
 
             _logger.LogInformation("Claiming activity reward for user {UserId}, type: {Type}, count: {Count}", 
                 userId, missionGroupType, requiredCount);
 
-            // 构造请求
+            // Build the request
             var request = new RewardMissionActivityRequest
             {
                 MissionGroupType = missionGroupType,
                 RequiredCount = requiredCount
             };
 
-            // 发送请求
+            // Send the request
             var response = await networkManager.SendRequest<RewardMissionActivityRequest, RewardMissionActivityResponse>(
                 request);
 

@@ -31,21 +31,21 @@ export function CharactersPage() {
     const [selectedCharacter, setSelectedCharacter] = useState<UICharacter | null>(null);
     const [detailDialogOpen, setDetailDialogOpen] = useState(false);
 
-    // 获取数据
+    // Fetch data
     useEffect(() => {
         if (!currentAccountId) return;
 
         const fetchData = async () => {
             setLoading(true);
             try {
-                // 1. 获取用户角色
+                // 1. Fetch user characters
                 const userData = await ortegaApi.user.getUserData({});
                 const syncData = userData.userSyncData ?? null;
                 const chars = syncData?.userCharacterDtoInfos || [];
                 setUserCharacters(chars);
                 setUserSyncData(syncData);
 
-                // 2. 获取 Master 数据
+                // 2. Fetch Master data
                 const masterTable = await getTable<CharacterMB>('CharacterTable');
                 const masterMap: Record<number, CharacterMB> = {};
                 masterTable.forEach((m) => {
@@ -62,7 +62,7 @@ export function CharactersPage() {
         fetchData();
     }, [currentAccountId, getTable]);
 
-    // 合并数据并翻译
+    // Merge data and translate
     const characters: UICharacter[] = useMemo(() => {
         return userCharacters.map(char => {
             const master = characterMasterMap[char.characterId];
@@ -76,7 +76,7 @@ export function CharactersPage() {
         });
     }, [userCharacters, characterMasterMap, t]);
 
-    // 过滤和排序逻辑
+    // Filter and sort logic
     const filteredCharacters = useMemo(() => {
         const filtered = characters.filter(char => {
             const resolvedName = char.nameKey.startsWith('[') ? t(char.nameKey) : char.nameKey;
@@ -97,25 +97,25 @@ export function CharactersPage() {
             let matchesClass = true;
             if (selectedClass !== 'all') {
                 const classValue = parseInt(selectedClass);
-                // JobFlags 是位标志，但单角色通常只有一个职业
+                // JobFlags is a bit flag, but a single character usually has only one job
                 matchesClass = (char.job & classValue) !== 0;
             }
 
             return matchesSearch && matchesRarity && matchesElement && matchesClass;
         });
 
-        // 排序方式: 等级优先 + 稀有度优先
+        // Sort order: level first, then rarity
         return [...filtered].sort((a, b) => {
-            // 1. 等级降序
+            // 1. Level descending
             if (b.level !== a.level) {
                 return b.level - a.level;
             }
-            // 2. 稀有度降序
+            // 2. Rarity descending
             return (b.rarityFlags || 0) - (a.rarityFlags || 0);
         });
     }, [characters, search, selectedRarity, selectedElement, selectedClass, t]);
 
-    // 统计数据
+    // Statistics
     const stats = useMemo(() => {
         if (characters.length === 0) return { total: 0, highRarityCount: 0, avgLevel: 0, maxLevel: 0 };
         return {
@@ -158,7 +158,7 @@ export function CharactersPage() {
             [CharacterRarityFlags.URPlus]: { name: 'UR+', color: 'bg-yellow-600', text: 'text-yellow-700', max: 180 },
             [CharacterRarityFlags.LR]: { name: 'LR', color: 'bg-orange-500', text: 'text-orange-700', max: 240 }
         };
-        // 简单处理 LR+
+        // Simple handling of LR+
         if (rarity >= CharacterRarityFlags.LR) {
             return data[CharacterRarityFlags.LR]!;
         }
@@ -321,7 +321,7 @@ export function CharactersPage() {
                     return (
                         <Card key={character.guid} className="overflow-hidden hover:shadow-lg transition-all duration-300 cursor-pointer group border-0 shadow-sm" onClick={handleCardClick}>
                             <div className="flex">
-                                {/* 左侧方形头像区域 */}
+                                {/* Left square avatar area */}
                                 <div className="relative w-24 h-24 shrink-0 flex items-center justify-center">
                                     <CharacterIcon
                                         size={96}
@@ -337,7 +337,7 @@ export function CharactersPage() {
                                             isLocked: character.isLocked,
                                         }}
                                     />
-                                    {/* 锁定图标 */}
+                                    {/* Lock icon */}
                                     {character.isLocked && (
                                         <div className="absolute top-1 right-1 bg-black/60 rounded-full p-0.5">
                                             <Shield className="h-2.5 w-2.5 text-white" />
@@ -345,9 +345,9 @@ export function CharactersPage() {
                                     )}
                                 </div>
 
-                                {/* 右侧信息区域 */}
+                                {/* Right info area */}
                                 <div className="flex-1 p-2.5 min-w-0 flex flex-col justify-between">
-                                    {/* 顶部：名称和稀有度 */}
+                                    {/* Top: name and rarity */}
                                     <div>
                                         <div className="flex items-center gap-1.5 mb-1">
                                             <h3 className="font-bold text-sm text-gray-900 truncate">
@@ -357,7 +357,7 @@ export function CharactersPage() {
                                                 {rarityData.name}
                                             </span>
                                         </div>
-                                        {/* 职业和属性 */}
+                                        {/* Job and attribute */}
                                         <div className="flex items-center gap-2 text-xs text-gray-500">
                                             <span className="flex items-center gap-0.5">
                                                 <JobIcon className={`h-3 w-3 ${jobData.color}`} />
@@ -370,7 +370,7 @@ export function CharactersPage() {
                                         </div>
                                     </div>
 
-                                    {/* 底部：等级和进度 */}
+                                    {/* Bottom: level and progress */}
                                     <div className="space-y-1">
                                         <div className="flex items-center justify-between text-[10px]">
                                             <span className="text-gray-400">{t('[CommonPlayerRankLabel]')}</span>

@@ -26,7 +26,7 @@ interface PresentBoxDialogProps {
     onOpenChange: (open: boolean) => void;
 }
 
-/** 将毫秒时间戳格式化为日期字符串 */
+/** Format a millisecond timestamp as a date string */
 function formatDate(unixMs: number): string {
     if (!unixMs) return '-';
     const d = new Date(unixMs);
@@ -38,7 +38,7 @@ function formatDate(unixMs: number): string {
     return `${yyyy}/${mm}/${dd} ${hh}:${min}`;
 }
 
-/** 计算剩余天数 */
+/** Calculate remaining days */
 function getRemainingDays(receiveLimitDate: number): number | null {
     if (!receiveLimitDate) return null;
     const nowMs = Date.now();
@@ -48,7 +48,7 @@ function getRemainingDays(receiveLimitDate: number): number | null {
 
 export function PresentBoxDialog({ open, onOpenChange }: PresentBoxDialogProps) {
     const [loading, setLoading] = useState(false);
-    const [actionLoading, setActionLoading] = useState<string | null>(null); // guid 或 'all' 或 'delete'
+    const [actionLoading, setActionLoading] = useState<string | null>(null); // guid, 'all', or 'delete'
     const [error, setError] = useState<string | null>(null);
     const [presents, setPresents] = useState<UserPresentDtoInfo[]>([]);
     const [resultItems, setResultItems] = useState<PresentReceiveItemResponse['resultItems'] | null>(null);
@@ -89,7 +89,7 @@ export function PresentBoxDialog({ open, onOpenChange }: PresentBoxDialogProps) 
         }
     }, [open, fetchPresents]);
 
-    /** 领取单个礼物 */
+    /** Claim a single gift */
     const handleReceive = async (present: UserPresentDtoInfo) => {
         if (present.isReceived) return;
         try {
@@ -102,7 +102,7 @@ export function PresentBoxDialog({ open, onOpenChange }: PresentBoxDialogProps) 
             if (resp?.resultItems?.length) {
                 setResultItems(resp.resultItems);
             }
-            // 刷新列表
+            // Refresh the list
             await fetchPresents();
         } catch (err) {
             console.error('Failed to receive present:', err);
@@ -111,7 +111,7 @@ export function PresentBoxDialog({ open, onOpenChange }: PresentBoxDialogProps) 
         }
     };
 
-    /** 全部领取（传 null 一次性领取所有未领取的礼物） */
+    /** Claim all (pass null to claim every unclaimed gift at once) */
     const handleReceiveAll = async () => {
         if (pendingCount === 0) return;
         try {
@@ -131,7 +131,7 @@ export function PresentBoxDialog({ open, onOpenChange }: PresentBoxDialogProps) 
         }
     };
 
-    /** 删除已领取的礼物 */
+    /** Delete claimed gifts */
     const handleDeleteReceived = async () => {
         const received = presents.filter(p => p.isReceived);
         if (received.length === 0) return;
@@ -154,7 +154,7 @@ export function PresentBoxDialog({ open, onOpenChange }: PresentBoxDialogProps) 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-2xl h-[80vh] flex flex-col p-0 gap-0 overflow-hidden">
-                {/* 顶部标题 */}
+                {/* Top title */}
                 <DialogHeader className="px-6 pt-5 pb-3 border-b shrink-0">
                     <DialogTitle className="flex items-center gap-2 text-base">
                         <Gift className="h-4 w-4 text-red-500" />
@@ -167,7 +167,7 @@ export function PresentBoxDialog({ open, onOpenChange }: PresentBoxDialogProps) 
                     </DialogTitle>
                 </DialogHeader>
 
-                {/* 内容区 */}
+                {/* Content area */}
                 <div className="flex-1 min-h-0 flex flex-col">
                     {loading ? (
                         <div className="flex items-center justify-center flex-1 gap-2">
@@ -189,7 +189,7 @@ export function PresentBoxDialog({ open, onOpenChange }: PresentBoxDialogProps) 
                         </div>
                     ) : (
                         <>
-                            {/* 领取结果提示 */}
+                            {/* Claim result message */}
                             {resultItems && resultItems.length > 0 && (
                                 <div className="mx-4 mt-3 p-3 rounded-lg bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-800 shrink-0">
                                     <p className="text-xs font-medium text-green-700 dark:text-green-400 mb-2">✓ {t('PRESENT_BOX_RECEIVED_ITEMS')}</p>
@@ -209,17 +209,17 @@ export function PresentBoxDialog({ open, onOpenChange }: PresentBoxDialogProps) 
                                 </div>
                             )}
 
-                            {/* 注脚提示 */}
+                            {/* Footnote */}
                             <p className="px-4 pt-3 text-[11px] text-red-500 shrink-0">
                                 {t('[MyPagePresentBoxWarning]')}
                             </p>
 
-                            {/* 礼物列表 */}
+                            {/* Gift list */}
                             <ScrollArea className="flex-1 min-h-0 px-4 pb-2">
                                 <div className="space-y-2 py-2">
                                     {[...presents]
                                         .sort((a, b) => {
-                                            // 未领取排前面，同状态按创建时间降序
+                                            // Unclaimed first; within the same status, newest created first
                                             if (a.isReceived !== b.isReceived) return a.isReceived ? 1 : -1;
                                             return b.createAt - a.createAt;
                                         })
@@ -240,14 +240,14 @@ export function PresentBoxDialog({ open, onOpenChange }: PresentBoxDialogProps) 
                                                     )}
                                                 >
                                                     <div className="flex items-start gap-3">
-                                                        {/* 礼物图标 */}
+                                                        {/* Gift icon */}
                                                         <div className="shrink-0 w-10 h-10 rounded-md overflow-hidden bg-muted flex items-center justify-center">
                                                             <Gift className="w-6 h-6 text-red-400" />
                                                         </div>
 
-                                                        {/* 内容 */}
+                                                        {/* Content */}
                                                         <div className="flex-1 min-w-0">
-                                                            {/* 标题行 */}
+                                                            {/* Title row */}
                                                             <div className="flex items-center gap-2 mb-1 flex-wrap">
                                                                 <span className="text-sm font-medium leading-snug truncate">
                                                                     {present.title || t('[MyPageMenuButtonPresentBoxLabel]')}
@@ -259,7 +259,7 @@ export function PresentBoxDialog({ open, onOpenChange }: PresentBoxDialogProps) 
                                                                 )}
                                                             </div>
 
-                                                            {/* 道具图标行 */}
+                                                            {/* Item icon row */}
                                                             {present.itemList?.length > 0 && (
                                                                 <div className="flex flex-wrap gap-1.5 mb-2">
                                                                     {present.itemList.map((pItem, idx) => (
@@ -286,7 +286,7 @@ export function PresentBoxDialog({ open, onOpenChange }: PresentBoxDialogProps) 
                                                                 </div>
                                                             )}
 
-                                                            {/* 期限信息行 */}
+                                                            {/* Expiry info row */}
                                                             <div className="flex items-center gap-4 text-[11px] text-muted-foreground">
                                                                 <span>
                                                                     {t('PRESENT_BOX_DEADLINE')}
@@ -300,7 +300,7 @@ export function PresentBoxDialog({ open, onOpenChange }: PresentBoxDialogProps) 
                                                             </div>
                                                         </div>
 
-                                                        {/* 领取按钮 */}
+                                                        {/* Claim button */}
                                                         {!present.isReceived && (
                                                             <Button
                                                                 size="sm"
@@ -326,7 +326,7 @@ export function PresentBoxDialog({ open, onOpenChange }: PresentBoxDialogProps) 
                     )}
                 </div>
 
-                {/* 底部操作栏 */}
+                {/* Bottom action bar */}
                 <div className="px-6 py-3 border-t shrink-0 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                         <Button

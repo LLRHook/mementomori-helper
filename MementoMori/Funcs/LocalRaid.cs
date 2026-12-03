@@ -20,11 +20,11 @@ public partial class MementoMoriFuncs
                 {
                     rewardItems.AddRange(new[]
                     {
-                        new GameConfig.WeightedItem(ItemType.ExchangePlaceItem, 4, 4), // 符石兑换券
-                        new GameConfig.WeightedItem(ItemType.CharacterTrainingMaterial, 2, 3), // 潜能宝珠
-                        new GameConfig.WeightedItem(ItemType.EquipmentReinforcementItem, 2, 2.5), // 强化秘药
-                        new GameConfig.WeightedItem(ItemType.CharacterTrainingMaterial, 1, 2), // 经验珠
-                        new GameConfig.WeightedItem(ItemType.EquipmentReinforcementItem, 1, 1) // 强化水
+                        new GameConfig.WeightedItem(ItemType.ExchangePlaceItem, 4, 4), // Rune stone exchange ticket
+                        new GameConfig.WeightedItem(ItemType.CharacterTrainingMaterial, 2, 3), // Potential orb
+                        new GameConfig.WeightedItem(ItemType.EquipmentReinforcementItem, 2, 2.5), // Enhancement elixir
+                        new GameConfig.WeightedItem(ItemType.CharacterTrainingMaterial, 1, 2), // EXP orb
+                        new GameConfig.WeightedItem(ItemType.EquipmentReinforcementItem, 1, 1) // Enhancement water
                     });
                 }
             }
@@ -32,7 +32,7 @@ public partial class MementoMoriFuncs
             var createRoom = _playersOption.Value.TryGetValue(NetworkManager.PlayerId, out var c) && c.LocalRaid.SelfCreateRoom;
 
             var soloLosses = 0;
-            // 没有房间可加入时, 自己开房间单刷
+            // When there is no room to join, create your own room and solo it
             while (true)
             {
                 OrtegaMagicOnionClient client = null;
@@ -108,7 +108,7 @@ public partial class MementoMoriFuncs
                                     var battleResultResponse = await GetResponse<GetLocalRaidBattleResultRequest, GetLocalRaidBattleResultResponse>(new GetLocalRaidBattleResultRequest());
                                     var isWinAttacker = battleResultResponse.BattleResult.SimulationResult.BattleEndInfo.IsWinAttacker();
                                     log(isWinAttacker ? TextResourceTable.Get("[LocalRaidBattleWinMessage]") : TextResourceTable.Get("[LocalRaidBattleLoseMessage]"));
-                                    // 单刷连输3次就放弃 (输了不扣次数, 不然会一直打)
+                                    // Give up after losing 3 solo runs in a row (a loss does not use up an attempt, otherwise it would keep fighting forever)
                                     soloLosses = isWinAttacker ? 0 : soloLosses + 1;
                                     battleResultResponse.BattleRewardResult?.FixedItemList?.PrintUserItems(log);
                                     battleResultResponse.BattleRewardResult?.DropItemList?.PrintUserItems(log);

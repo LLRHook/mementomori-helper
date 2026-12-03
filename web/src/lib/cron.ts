@@ -1,4 +1,4 @@
-// Quartz cron "秒 分 时 日 月 周" ↔ 每小时 / 每天 / 每周; 解析不了的保持自定义文本
+// Quartz cron "second minute hour day month weekday" ↔ hourly / daily / weekly; anything unparseable stays as custom text
 export type Mode = 'hourly' | 'daily' | 'weekly' | 'custom';
 export const DAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] as const;
 

@@ -7,7 +7,7 @@ import { settingsApi } from '@/api/settings-service';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslation } from '@/hooks/useTranslation';
 
-// 导入生成的配置类型
+// Import generated config types
 import { AutoJobModel } from '@/api/generated/autoJobModel';
 import { PvpOption } from '@/api/generated/pvpOption';
 import { DungeonBattleConfig } from '@/api/generated/dungeonBattleConfig';
@@ -20,7 +20,7 @@ import { GachaConfigModel } from '@/api/generated/gachaConfigModel';
 import { ItemsConfig } from '@/api/generated/itemsConfig';
 import { GuildTowerOption } from '@/api/generated/guildTowerOption';
 
-// 导入子模块组件
+// Import sub-module components
 import { AutomationSection } from '@/components/settings/AutomationSection';
 import { BattleSection } from '@/components/settings/BattleSection';
 import { SocialSection } from '@/components/settings/SocialSection';
@@ -34,7 +34,7 @@ export function SettingsPage() {
     const [loading, setLoading] = useState(false);
     const [activeAccountName, setActiveAccountName] = useState('');
 
-    // 各模块配置状态
+    // Per-module config state
     const [autoJob, setAutoJob] = useState<AutoJobModel>(() => ({ ...new AutoJobModel() }));
     const [battleLeague, setBattleLeague] = useState<PvpOption>(() => ({ ...new PvpOption() }));
     const [legendLeague, setLegendLeague] = useState<PvpOption>(() => ({ ...new PvpOption() }));
@@ -48,7 +48,7 @@ export function SettingsPage() {
     const [items, setItems] = useState<ItemsConfig>(() => ({ ...new ItemsConfig() }));
     const [guildTower, setGuildTower] = useState<GuildTowerOption>(() => ({ ...new GuildTowerOption() }));
 
-    // 加载配置数据
+    // Load config data
     const loadSettings = useCallback(async (userId: number) => {
         setLoading(true);
         try {
@@ -113,7 +113,7 @@ export function SettingsPage() {
         }
     }, [currentAccountId, loadSettings]);
 
-    // 保存配置处理
+    // Save config handler
     const handleSave = async (key: string, value: unknown) => {
         if (!currentAccountId) return;
         try {

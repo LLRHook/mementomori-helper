@@ -11,7 +11,7 @@ using MementoMori.Ortega.Share.Enums;
 namespace MementoMori.Api.Services;
 
 /// <summary>
-/// LocalRaid 会话
+/// LocalRaid session
 /// </summary>
 public class LocalRaidSession : IDisposable
 {
@@ -31,7 +31,7 @@ public class LocalRaidSession : IDisposable
     }
 
     /// <summary>
-    /// 初始化会话，连接到 MagicOnion
+    /// Initialize the session and connect to MagicOnion
     /// </summary>
     public async Task InitializeAsync(
         GrpcChannel grpcChannel,
@@ -41,17 +41,17 @@ public class LocalRaidSession : IDisposable
     {
         Receiver = receiver;
         
-        // 构造函数需要 IMagicOnionLocalRaidNotificaiton
+        // The constructor needs IMagicOnionLocalRaidNotificaiton
         Client = new OrtegaMagicOnionClient(grpcChannel, playerId, authToken, receiver);
 
-        // SetupLocalRaid 需要 IMagicOnionLocalRaidReceiver 和 IMagicOnionErrorReceiver
+        // SetupLocalRaid needs IMagicOnionLocalRaidReceiver and IMagicOnionErrorReceiver
         Client.SetupLocalRaid(receiver, receiver);
 
         _logger.LogInformation("Connecting to MagicOnion for user {UserId}...", UserId);
         await Client.Connect();
 
-        // 等待连接就绪（状态变为 Ready 需要等待 OnAuthenticateSuccess 回调）
-        int retry = 20; // 增加重试次数
+        // Wait for the connection to be ready (the state becomes Ready only after the OnAuthenticateSuccess callback)
+        int retry = 20; // Increased retry count
         while (Client.GetState() != HubClientState.Ready && retry-- > 0)
         {
             _logger.LogDebug("Waiting for MagicOnion connection... State: {State}, Retries left: {Retries}", 
@@ -67,7 +67,7 @@ public class LocalRaidSession : IDisposable
             throw new InvalidOperationException($"Failed to connect to MagicOnion, state: {finalState}");
         }
 
-        // 启动 KeepAlive
+        // Start KeepAlive
         _ = Task.Run(async () =>
         {
             while (!_cts.Token.IsCancellationRequested)
@@ -81,7 +81,7 @@ public class LocalRaidSession : IDisposable
     }
 
     /// <summary>
-    /// 发送创建房间请求
+    /// Send the create-room request
     /// </summary>
     public void SendOpenRoom(LocalRaidRoomConditionsType conditionsType, long questId, long requiredBattlePower, int password, bool isAutoStart)
     {
@@ -89,7 +89,7 @@ public class LocalRaidSession : IDisposable
     }
 
     /// <summary>
-    /// 发送加入房间请求
+    /// Send the join-room request
     /// </summary>
     public void SendJoinRoom(string roomId, int password)
     {
@@ -97,7 +97,7 @@ public class LocalRaidSession : IDisposable
     }
 
     /// <summary>
-    /// 发送随机加入请求
+    /// Send the random-join request
     /// </summary>
     public void SendJoinRandomRoom(long questId)
     {
@@ -105,7 +105,7 @@ public class LocalRaidSession : IDisposable
     }
 
     /// <summary>
-    /// 发送准备请求
+    /// Send the ready request
     /// </summary>
     public void SendReady(bool isReady)
     {
@@ -113,7 +113,7 @@ public class LocalRaidSession : IDisposable
     }
 
     /// <summary>
-    /// 发送开始战斗请求
+    /// Send the start-battle request
     /// </summary>
     public void SendStartBattle()
     {
@@ -121,7 +121,7 @@ public class LocalRaidSession : IDisposable
     }
 
     /// <summary>
-    /// 发送离开房间请求
+    /// Send the leave-room request
     /// </summary>
     public void SendLeaveRoom()
     {
@@ -129,7 +129,7 @@ public class LocalRaidSession : IDisposable
     }
 
     /// <summary>
-    /// 发送获取房间列表请求
+    /// Send the get-room-list request
     /// </summary>
     public void SendGetRoomList(long questId)
     {
@@ -139,7 +139,7 @@ public class LocalRaidSession : IDisposable
     }
 
     /// <summary>
-    /// 发送更新房间条件请求
+    /// Send the update-room-conditions request
     /// </summary>
     public void SendUpdateRoomCondition(LocalRaidRoomConditionsType conditionsType, long requiredBattlePower, int password)
     {
@@ -147,7 +147,7 @@ public class LocalRaidSession : IDisposable
     }
 
     /// <summary>
-    /// 发送邀请请求
+    /// Send the invite request
     /// </summary>
     public void SendInvite(long friendPlayerId)
     {
@@ -155,7 +155,7 @@ public class LocalRaidSession : IDisposable
     }
 
     /// <summary>
-    /// 发送解散房间请求
+    /// Send the disband-room request
     /// </summary>
     public void SendDisbandRoom()
     {
@@ -173,8 +173,8 @@ public class LocalRaidSession : IDisposable
 }
 
 /// <summary>
-/// LocalRaid 会话管理器
-/// 管理 Web 用户与 MagicOnion 的连接会话
+/// LocalRaid session manager
+/// Manages the connection sessions between Web users and MagicOnion
 /// </summary>
 [RegisterSingleton]
 [AutoConstructor]
@@ -185,11 +185,11 @@ public partial class LocalRaidSessionManager
     private readonly ILoggerFactory _loggerFactory;
     private readonly ILogger<LocalRaidSessionManager> _logger;
 
-    // 用户ID -> 会话
+    // User ID -> session
     private readonly ConcurrentDictionary<long, LocalRaidSession> _sessions = new();
 
     /// <summary>
-    /// 获取或创建会话
+    /// Get or create the session
     /// </summary>
     public async Task<LocalRaidSession> GetOrCreateSessionAsync(long userId)
     {
@@ -199,18 +199,18 @@ public partial class LocalRaidSessionManager
             {
                 return existingSession;
             }
-            // 会话已断开，移除并重新创建
+            // The session has disconnected; remove it and create it again
             _sessions.TryRemove(userId, out _);
             existingSession.Dispose();
         }
 
         _logger.LogInformation("Creating new LocalRaid session for user {UserId}", userId);
 
-        // 获取账户上下文
+        // Get the account context
         var context = await _accountManager.GetOrCreateAsync(userId);
         var nm = context.NetworkManager;
 
-        // 获取 gRPC Channel 和认证令牌
+        // Get the gRPC Channel and the auth token
         var grpcChannel = nm.GrpcChannel;
         var authToken = nm.AuthTokenOfMagicOnion;
 
@@ -219,17 +219,17 @@ public partial class LocalRaidSessionManager
             throw new InvalidOperationException("User is not logged in or MagicOnion is not ready");
         }
 
-        // 创建会话
+        // Create the session
         var session = new LocalRaidSession(userId, _loggerFactory.CreateLogger<LocalRaidSession>());
 
-        // 创建接收器
+        // Create the receiver
         var receiver = new LocalRaidWebReceiver(
             userId,
             _serviceProvider.GetRequiredService<Microsoft.AspNetCore.SignalR.IHubContext<LocalRaidHub>>(),
             this,
             _loggerFactory.CreateLogger<LocalRaidWebReceiver>());
 
-        // 初始化会话
+        // Initialize the session
         await session.InitializeAsync(grpcChannel, nm.PlayerId, authToken, receiver);
 
         _sessions[userId] = session;
@@ -237,7 +237,7 @@ public partial class LocalRaidSessionManager
     }
 
     /// <summary>
-    /// 获取会话
+    /// Get the session
     /// </summary>
     public LocalRaidSession? GetSession(long userId)
     {
@@ -246,7 +246,7 @@ public partial class LocalRaidSessionManager
     }
 
     /// <summary>
-    /// 移除会话
+    /// Remove the session
     /// </summary>
     public async Task RemoveSessionAsync(long userId)
     {
@@ -258,7 +258,7 @@ public partial class LocalRaidSessionManager
     }
 
     /// <summary>
-    /// 获取会话状态
+    /// Get the session state
     /// </summary>
     public LocalRaidSessionState GetSessionState(long userId)
     {

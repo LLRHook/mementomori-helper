@@ -20,7 +20,7 @@ interface AutomationSectionProps {
 }
 
 
-// 简单开关配置（没有 Cron）
+// Simple toggle configs (no Cron)
 const simpleSwitches = [
     { key: 'disableAll', labelKey: 'AUTO_SIMPLE_DISABLE_ALL' },
     { key: 'autoDungeonBattle', labelKey: 'AUTO_SIMPLE_DUNGEON' },
@@ -29,7 +29,7 @@ const simpleSwitches = [
     { key: 'autoRankUpCharacter', labelKey: 'AUTO_SIMPLE_RANK_UP_CHARACTER' },
 ] as const;
 
-// 带 Cron 的配置项
+// Configs with Cron
 const cronItems = [
     { switchKey: 'autoPvp', cronKey: 'pvpJobCron', labelKey: 'AUTO_CRON_PVP' },
     { switchKey: 'autoLegendLeague', cronKey: 'legendLeagueJobCron', labelKey: 'AUTO_CRON_LEGEND_LEAGUE' },
@@ -43,7 +43,7 @@ const cronItems = [
 // Not scheduled; only run from the button (the old version's quick actions)
 const manualActions = ['BountyQuestRemake', 'LegendInheritance', 'MatchlessInheritance'];
 
-// 独立的 Cron 配置（没有对应的开关）
+// Standalone Cron configs (no matching toggle)
 const standaloneCrons = [
     { key: 'dailyJobCron', labelKey: 'AUTO_STANDALONE_DAILY' },
     { key: 'hourlyJobCron', labelKey: 'AUTO_STANDALONE_HOURLY' },

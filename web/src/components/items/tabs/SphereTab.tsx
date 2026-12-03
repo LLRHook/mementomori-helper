@@ -31,18 +31,18 @@ export function SphereTab({ items }: SphereTabProps) {
             try {
                 setLoading(true);
 
-                // 异步加载Master表
+                // Load the Master table asynchronously
                 const sphereTable = await getTable<SphereMB>('SphereTable');
 
                 const masterTables = {
                     SphereTable: sphereTable,
                 };
 
-                // 过滤和格式化数据
+                // Filter and format the data
                 const formattedItems = items
                     .filter((item) => item.itemType === ItemType.Sphere && item.itemCount > 0)
                     .map((item) => {
-                        // 查找对应的符石配置，获取等级和分类ID
+                        // Look up the matching rune config to get the level and category ID
                         const sphereData = sphereTable.find((s) => s.id === item.itemId);
                         return {
                             ...item,

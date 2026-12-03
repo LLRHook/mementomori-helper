@@ -5,7 +5,7 @@ using MementoMori.Api.Infrastructure;
 namespace MementoMori.Api.Jobs;
 
 /// <summary>
-/// 自动更换圣装目标任务
+/// Auto-change Relic gacha target job
 /// </summary>
 public class AutoChangeGachaRelicJob : AccountJobBase
 {

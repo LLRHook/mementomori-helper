@@ -17,7 +17,7 @@ public partial class SettingsController : ControllerBase
     private readonly ILogger<SettingsController> _logger;
 
     /// <summary>
-    /// 获取玩家所有的配置项
+    /// Get all of the player's settings
     /// </summary>
     [HttpGet("{userId}")]
     public async Task<IActionResult> GetAllSettings(long userId)
@@ -27,7 +27,7 @@ public partial class SettingsController : ControllerBase
     }
 
     /// <summary>
-    /// 获取玩家特定的配置子项 (例如 AutoJob)
+    /// Get a specific settings section of the player (e.g. AutoJob)
     /// </summary>
     [HttpGet("{userId}/{key}")]
     public async Task<IActionResult> GetSetting(long userId, string key)
@@ -35,7 +35,7 @@ public partial class SettingsController : ControllerBase
         key = key.ToLowerInvariant();
         _logger.LogInformation("Getting setting {Key} for user {UserId}", key, userId);
         
-        // 统一走 PlayerSettingService 的便捷方法: 新键优先, 同时兼容旧键 (ShopConfig / GachaConfig / PlayerOption)
+        // Always go through the PlayerSettingService convenience methods: new keys take priority, and legacy keys stay supported (ShopConfig / GachaConfig / PlayerOption)
         object? result = key switch
         {
             SettingKeys.AutoJob => await _settingService.GetAutoJobSettingsAsync(userId),
@@ -58,7 +58,7 @@ public partial class SettingsController : ControllerBase
     }
 
     /// <summary>
-    /// 保存玩家特定的配置子项
+    /// Save a specific settings section of the player
     /// </summary>
     [HttpPost("{userId}/{key}")]
     public async Task<IActionResult> SaveSetting(long userId, string key, [FromBody] JsonElement value)
@@ -67,12 +67,12 @@ public partial class SettingsController : ControllerBase
         {
             key = key.ToLowerInvariant();
 
-            // 将 JsonElement 转换为 JSON 字符串，然后保存
+            // Convert the JsonElement to a JSON string, then save it
             var jsonString = JsonSerializer.Serialize(value, JsonSerializerOptions.Web);
             _logger.LogInformation("Saving setting {Key} for user {UserId}: {Json}", key, userId, jsonString);
             
-            // 使用反序列化+序列化的方式确保数据格式正确
-            // 根据 key 确定正确的类型
+            // Use deserialization + serialization to make sure the data format is correct
+            // Determine the correct type from the key
             object? typedValue = key switch
             {
                 SettingKeys.AutoJob => JsonSerializer.Deserialize<GameConfig.AutoJobModel>(jsonString, JsonSerializerOptions.Web),
@@ -95,10 +95,10 @@ public partial class SettingsController : ControllerBase
                 return BadRequest(new { error = "Invalid JSON data" });
             }
             
-            // 保存到数据库 (统一使用小写键名)
+            // Save to the database (always use lowercase key names)
             await _settingService.SaveSettingAsync(userId, key, typedValue);
             
-            // 如果更新的是 autojob 配置，需要刷新任务调度器
+            // If the autojob config was updated, the job scheduler needs to be refreshed
             if (key.Equals(SettingKeys.AutoJob, StringComparison.OrdinalIgnoreCase))
             {
                 _logger.LogInformation("AutoJob config updated for user {UserId}, refreshing job scheduler", userId);

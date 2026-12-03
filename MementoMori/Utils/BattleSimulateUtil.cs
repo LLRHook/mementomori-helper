@@ -38,21 +38,21 @@ public static class BattleSimulateUtil
         //
         // return effect.EffectType switch
         // {
-        //     EffectType.AttackPowerUp => $"攻击力提升: {effect.EffectValue}",
-        //     EffectType.DefenseDown => $"防御力降低: {effect.EffectValue}",
-        //     EffectType.CriticalResistRateDown => $"抗暴率降低: {effect.EffectValue}%",
-        //     EffectType.ReceiveDamageUp => $"承受伤害增加: {effect.EffectValue}%",
-        //     EffectType.GiveDamageDown => $"造成伤害降低: {effect.EffectValue}%",
-        //     EffectType.AvoidanceForbidden => "无法回避",
-        //     EffectType.Shield1 => $"护盾: {effect.EffectValue}",
-        //     EffectType.SpeedUp => $"速度提升: {effect.EffectValue}",
-        //     EffectType.CriticalRateUp=> $"暴击率提升: {effect.EffectValue}%",
-        //     EffectType.DefensePenetrationUp=> $"防御穿透提升: {effect.EffectValue}",
-        //     EffectType.GiveDamageUp=> $"输出伤害提升: {effect.EffectValue}%",
-        //     EffectType.DefenseUp=> $"防御提升: {effect.EffectValue}%",
-        //     EffectType.DebuffGuard=> $"弱化效果免疫",
-        //     EffectType.AvoidanceRateUp=> $"闪避率提升: {effect.EffectValue}%",
-        //     EffectType.CriticalResistRateUp=> $"抗爆率提升: {effect.EffectValue}%",
+        //     EffectType.AttackPowerUp => $"Attack up: {effect.EffectValue}",
+        //     EffectType.DefenseDown => $"Defense down: {effect.EffectValue}",
+        //     EffectType.CriticalResistRateDown => $"Crit resist rate down: {effect.EffectValue}%",
+        //     EffectType.ReceiveDamageUp => $"Damage taken up: {effect.EffectValue}%",
+        //     EffectType.GiveDamageDown => $"Damage dealt down: {effect.EffectValue}%",
+        //     EffectType.AvoidanceForbidden => "Cannot evade",
+        //     EffectType.Shield1 => $"Shield: {effect.EffectValue}",
+        //     EffectType.SpeedUp => $"Speed up: {effect.EffectValue}",
+        //     EffectType.CriticalRateUp=> $"Crit rate up: {effect.EffectValue}%",
+        //     EffectType.DefensePenetrationUp=> $"Defense penetration up: {effect.EffectValue}",
+        //     EffectType.GiveDamageUp=> $"Damage dealt up: {effect.EffectValue}%",
+        //     EffectType.DefenseUp=> $"Defense up: {effect.EffectValue}%",
+        //     EffectType.DebuffGuard=> $"Immune to debuffs",
+        //     EffectType.AvoidanceRateUp=> $"Evasion rate up: {effect.EffectValue}%",
+        //     EffectType.CriticalResistRateUp=> $"Crit resist rate up: {effect.EffectValue}%",
         //     _ => $"{effect.EffectType}: {effect.EffectValue}"
         // };
     }

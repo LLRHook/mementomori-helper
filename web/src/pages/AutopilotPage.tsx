@@ -16,7 +16,7 @@ import { ProgressChart } from '@/components/autopilot/ProgressChart';
 import { CronPicker } from '@/components/settings/CronPicker';
 import { Tour } from '@/components/autopilot/Tour';
 
-// 抽卡和组队会花钻石/改队伍, 界面上标出来
+// Gacha and team setup spend diamonds / change the team, so flag them in the UI
 const RISKY_STEPS = new Set(['AutoPullGacha', 'AutoBuildTeam', 'SmartRankUp']);
 
 export function AutopilotPage() {
@@ -44,7 +44,7 @@ export function AutopilotPage() {
         loadHistory();
     }, [userId, loadHistory]);
 
-    // 跑起来以后成长记录会陆续出现, 每 15 秒刷新一次
+    // Growth records appear gradually once it is running; refresh every 15 seconds
     useEffect(() => {
         const id = setInterval(loadHistory, 15000);
         return () => clearInterval(id);

@@ -3,30 +3,30 @@ using FreeSql.DataAnnotations;
 namespace MementoMori.Api.Infrastructure.Database;
 
 /// <summary>
-/// 玩家设置实体 - 用于存储各种配置子项（如 AutoJob, Shop 等）
+/// Player setting entity - stores various config sub-items (such as AutoJob, Shop, etc.)
 /// </summary>
 public class PlayerSettingEntity
 {
     /// <summary>
-    /// 玩家ID
+    /// Player ID
     /// </summary>
     [Column(IsPrimary = true)]
     public long UserId { get; set; }
 
     /// <summary>
-    /// 配置子项键名 (例如 'AutoJob', 'Shop')
+    /// Config sub-item key (e.g. 'AutoJob', 'Shop')
     /// </summary>
     [Column(IsPrimary = true)]
     public string SettingKey { get; set; } = string.Empty;
 
     /// <summary>
-    /// JSON 序列化的配置内容
+    /// JSON-serialized config content
     /// </summary>
-    [Column(StringLength = -1)] // TEXT 类型，不限制长度
+    [Column(StringLength = -1)] // TEXT type, unlimited length
     public string JsonValue { get; set; } = string.Empty;
 
     /// <summary>
-    /// 最后更新时间
+    /// Last update time
     /// </summary>
     public DateTime UpdatedAt { get; set; } = DateTime.Now;
 }

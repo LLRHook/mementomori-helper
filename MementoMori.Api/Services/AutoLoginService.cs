@@ -3,8 +3,8 @@ using MementoMori.Api.Infrastructure.Database;
 namespace MementoMori.Api.Services;
 
 /// <summary>
-/// 启动时把所有保存的账号重新登录一遍 (全新登录, 不复用旧 token), 登录后会注册定时任务.
-/// 这样重启/部署后不用手动点 "登录", 定时任务也会接着跑.
+/// At startup, log in again to every saved account (a fresh login, without reusing the old token); scheduled jobs are registered after login.
+/// This way there is no need to click "Login" manually after a restart/deploy, and the scheduled jobs keep running.
 /// </summary>
 public class AutoLoginService : BackgroundService
 {
@@ -26,11 +26,11 @@ public class AutoLoginService : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
-        // 本地开发时别跟服务器上的同一账号抢 session
+        // During local development, don't fight the server for the same account's session
         if (!_configuration.GetValue("AutoLogin:Enabled", true)) return;
 
         var accounts = await _db.Select<AccountEntity>().Where(a => a.ClientKey != "").ToListAsync(ct);
-        // AutoLogin == false: 旧配置明确关闭了自动登录, 等用户手动登录
+        // AutoLogin == false: the old config explicitly turned off automatic login; wait for the user to log in manually
         foreach (var account in accounts.Where(a => a.AutoLogin != false))
         {
             for (var attempt = 1; attempt <= Attempts && !ct.IsCancellationRequested; attempt++)
@@ -49,7 +49,7 @@ public class AutoLoginService : BackgroundService
                 }
                 catch (Exception e)
                 {
-                    // 刚启动时版本/Master 可能还没准备好, 等一会再试
+                    // Right after startup the version/Master may not be ready yet; wait a moment and retry
                     _logger.LogWarning(e, "Auto-login attempt {Attempt} for {UserId} threw", attempt, account.UserId);
                 }
 

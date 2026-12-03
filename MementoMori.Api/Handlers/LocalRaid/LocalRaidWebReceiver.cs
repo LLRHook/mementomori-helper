@@ -11,9 +11,9 @@ using MementoMori.Ortega.Share.Master;
 namespace MementoMori.Api.Handlers.LocalRaid;
 
 /// <summary>
-/// Web 端的 LocalRaid 接收器
-/// 将 MagicOnion 事件转发到 SignalR
-/// 实现 IMagicOnionLocalRaidNotificaiton（构造函数需要）和 IMagicOnionLocalRaidReceiver（SetupLocalRaid 需要）
+/// Web-side LocalRaid receiver
+/// Forwards MagicOnion events to SignalR
+/// Implements IMagicOnionLocalRaidNotificaiton (needed by the constructor) and IMagicOnionLocalRaidReceiver (needed by SetupLocalRaid)
 /// </summary>
 public class LocalRaidWebReceiver : 
     IMagicOnionLocalRaidNotificaiton,
@@ -38,13 +38,13 @@ public class LocalRaidWebReceiver :
     }
 
     /// <summary>
-    /// 发送事件到 SignalR 客户端
+    /// Send the event to the SignalR clients
     /// </summary>
     private async Task SendToClient(string method, object? arg = null)
     {
         try
         {
-            // 使用 Group 而不是 User，因为我们在 OnConnectedAsync 中已经将用户加入了组
+            // Use Group instead of User, because we already added the user to the group in OnConnectedAsync
             if (arg != null)
             {
                 await _hubContext.Clients.Group(_userId.ToString()).SendAsync(method, arg);
@@ -61,7 +61,7 @@ public class LocalRaidWebReceiver :
         }
     }
 
-    #region IMagicOnionLocalRaidNotificaiton 实现（构造函数需要）
+    #region IMagicOnionLocalRaidNotificaiton implementation (needed by the constructor)
 
     public void OnError(ErrorCode errorCode)
     {
@@ -126,7 +126,7 @@ public class LocalRaidWebReceiver :
 
     #endregion
 
-    #region IMagicOnionLocalRaidReceiver 实现（SetupLocalRaid 需要）
+    #region IMagicOnionLocalRaidReceiver implementation (needed by SetupLocalRaid)
 
     void IMagicOnionLocalRaidReceiver.OnGetRoomList(OnGetRoomListResponse response)
     {
@@ -225,7 +225,7 @@ public class LocalRaidWebReceiver :
 
     #endregion
 
-    #region IMagicOnionErrorReceiver 实现
+    #region IMagicOnionErrorReceiver implementation
 
     void IMagicOnionErrorReceiver.OnError(ErrorCode errorCode)
     {
@@ -240,7 +240,7 @@ public class LocalRaidWebReceiver :
 
     #endregion
 
-    #region 辅助方法
+    #region Helper methods
 
     private string GetErrorMessage(ErrorCode errorCode)
     {

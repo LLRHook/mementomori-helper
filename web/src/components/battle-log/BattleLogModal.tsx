@@ -29,7 +29,7 @@ export function BattleLogModal({
     const { battleEndInfo, battleCharacterReports } = battleData;
     const isWin = battleEndInfo.winGroupType === BattleFieldCharacterGroupType.Attacker;
 
-    // 分组角色
+    // Group characters
     const attackerCharacters = battleCharacterReports.filter(
         c => c.groupType === BattleFieldCharacterGroupType.Attacker
     );
@@ -37,11 +37,11 @@ export function BattleLogModal({
         c => c.groupType === BattleFieldCharacterGroupType.Receiver
     );
 
-    // 获取队伍名称
+    // Get team names
     const attackerName = attackerCharacters[0]?.playerName || t('BATTLE_LOG_MODAL_ALLY_TEAM');
     const defenderName = defenderCharacters[0]?.playerName || t('BATTLE_LOG_MODAL_ENEMY_TEAM');
 
-    // 检查是否有战斗日志数据
+    // Check whether battle log data exists
     const hasBattleLog = battleData.battleLog?.battleSubLogs && battleData.battleLog.battleSubLogs.length > 0;
 
     return (
@@ -66,9 +66,9 @@ export function BattleLogModal({
                     </DialogHeader>
 
                     <ScrollArea className="px-6 pb-6 max-h-[calc(90vh-140px)]">
-                        {/* 队伍对比 */}
+                        {/* Team comparison */}
                         <div className="flex gap-4">
-                            {/* 攻击方 */}
+                            {/* Attacker */}
                             <BattleTeamStats
                                 characters={attackerCharacters}
                                 teamName={attackerName}
@@ -76,7 +76,7 @@ export function BattleLogModal({
                                 groupType={BattleFieldCharacterGroupType.Attacker}
                             />
 
-                            {/* 防守方 */}
+                            {/* Defender */}
                             <BattleTeamStats
                                 characters={defenderCharacters}
                                 teamName={defenderName}
@@ -85,7 +85,7 @@ export function BattleLogModal({
                             />
                         </div>
 
-                        {/* 底部按钮 */}
+                        {/* Bottom buttons */}
                         <div className="flex justify-center gap-4 mt-6">
                             <Button variant="outline" onClick={onClose}>
                                 <X className="w-4 h-4 mr-1" />
@@ -105,7 +105,7 @@ export function BattleLogModal({
                 </DialogContent>
             </Dialog>
 
-            {/* 战斗重播弹窗 */}
+            {/* Battle replay dialog */}
             <BattleReplayModal
                 isOpen={isReplayOpen}
                 onClose={() => setIsReplayOpen(false)}

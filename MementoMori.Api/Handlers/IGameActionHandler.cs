@@ -3,18 +3,18 @@ using MementoMori.Api.Services;
 namespace MementoMori.Api.Handlers;
 
 /// <summary>
-/// 游戏动作处理器接口
+/// Game action handler interface
 /// </summary>
 public interface IGameActionHandler
 {
     /// <summary>
-    /// 动作显示名称
+    /// Action display name
     /// </summary>
     string ActionName { get; }
 
     /// <summary>
-    /// 执行动作逻辑
+    /// Run the action logic
     /// </summary>
-    /// <param name="context">账户上下文，包含 NetworkManager</param>
+    /// <param name="context">Account context, containing the NetworkManager</param>
     Task ExecuteAsync(AccountContext context);
 }

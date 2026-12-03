@@ -43,7 +43,7 @@ public partial class MementoMoriFuncs
                         .SelectMany(d => d.MissionStatusHistory)
                         .Where(d => d.Key == MissionStatusType.Locked || d.Key == MissionStatusType.Progress)
                         .SelectMany(d => d.Value).ToList();
-                    // 检查是否所有任务都已经完成
+                    // Check whether all missions are complete
                     if (unfinishedIds1.Count == 0 && missionInfo.UserMissionDtoInfoDict.TryGetValue(MissionType.PanelSheet2, out var info2))
                     {
                         var notReceived2 = info2.SelectMany(x => x.MissionStatusHistory[MissionStatusType.NotReceived]).ToList();
@@ -93,7 +93,7 @@ public partial class MementoMoriFuncs
             {
                 if (pair.Value.UserMissionActivityDtoInfo == null) continue;
 
-                // 客户端改为一次领取最高可领档位，并自动包含此前未领的较低档位
+                // The client now claims the highest claimable tier in one go, automatically including lower tiers not yet claimed
                 var maxRequiredCount = pair.Value.UserMissionActivityDtoInfo.RewardStatusDict
                     .Where(d => d.Value == MissionActivityRewardStatusType.NotReceived)
                     .Select(d => TotalActivityMedalRewardTable.GetById(d.Key).RequiredActivityMedalCount)

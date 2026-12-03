@@ -7,7 +7,7 @@ import { GlobalLogConsole } from '@/components/GlobalLogConsole';
 
 export function MainLayout() {
     const currentAccountId = useAccountStore((state) => state.currentAccountId);
-    const [navOpen, setNavOpen] = useState(false); // 手机上侧边栏是抽屉
+    const [navOpen, setNavOpen] = useState(false); // On phones the sidebar is a drawer
 
     if (!currentAccountId) {
         return <Navigate to="/accounts" replace />;

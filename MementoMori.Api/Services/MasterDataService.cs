@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging;
 namespace MementoMori.Api.Services;
 
 /// <summary>
-/// Master 数据同步服务 - 负责定时下载和同步游戏 Master 数据文件 (二进制)
+/// Master data sync service - periodically downloads and syncs the game Master data files (binary)
 /// </summary>
 [RegisterSingleton]
 [AutoConstructor]
@@ -43,7 +43,7 @@ public partial class MasterDataService : BackgroundService
         {
             try
             {
-                // 同步 Master 数据 (内部会自动刷新版本)
+                // Sync Master data (the version is refreshed automatically inside)
                 await SyncMasterDataAsync(stoppingToken);
             }
             catch (Exception ex)
@@ -51,20 +51,20 @@ public partial class MasterDataService : BackgroundService
                 _logger.LogError(ex, "Error occurred while syncing master data");
             }
 
-            // 3. 等待 1 小时
+            // 3. Wait 1 hour
             _logger.LogInformation("Next sync in 1 hour...");
             await Task.Delay(TimeSpan.FromHours(1), stoppingToken);
         }
     }
 
     /// <summary>
-    /// 同步 Master 数据文件
+    /// Sync the Master data files
     /// </summary>
     public async Task SyncMasterDataAsync(CancellationToken ct = default)
     {
         try
         {
-            // 确保版本信息是最新的
+            // Make sure the version info is up to date
             await _versionService.RefreshVersionAsync();
 
             if (string.IsNullOrEmpty(_versionService.MasterVersion) || string.IsNullOrEmpty(_versionService.MasterUriFormat))
@@ -75,7 +75,7 @@ public partial class MasterDataService : BackgroundService
 
             _logger.LogInformation("Starting Master data sync for version {Version}...", _versionService.MasterVersion);
 
-            // 下载 master-catalog
+            // Download master-catalog
             var catalogUrl = string.Format(_versionService.MasterUriFormat!, _versionService.MasterVersion, "master-catalog");
             var catalogBytes = await _unityHttpClient.GetByteArrayAsync(catalogUrl, ct);
             var catalog = MessagePackSerializer.Deserialize<MasterBookCatalog>(catalogBytes);
@@ -83,7 +83,7 @@ public partial class MasterDataService : BackgroundService
             int updatedCount = 0;
             int skippedCount = 0;
 
-            // 允许下载的语言包后缀（可选，如果想精简可以加过滤）
+            // Language pack suffixes allowed for download (optional; add a filter if you want to slim it down)
             HashSet<string> allowedLangMb = new()
             {
                 "TextResourceJaJpMB",
@@ -95,13 +95,13 @@ public partial class MasterDataService : BackgroundService
 
             foreach (var (name, info) in catalog.MasterBookInfoMap)
             {
-                // 过滤不需要的语言包
+                // Filter out language packs that are not needed
                 if (name.StartsWith("TextResource") && !allowedLangMb.Contains(name))
                     continue;
 
                 var localFile = Path.Combine(_masterPath, name);
                 
-                // 校验 MD5
+                // Verify MD5
                 if (File.Exists(localFile))
                 {
                     var localHash = await CalculateMd5Async(localFile);
@@ -112,7 +112,7 @@ public partial class MasterDataService : BackgroundService
                     }
                 }
 
-                // 下载更新
+                // Download the update
                 _logger.LogDebug("Downloading {Name}...", name);
                 var mbUrl = string.Format(_versionService.MasterUriFormat!, _versionService.MasterVersion, name);
                 var mbBytes = await _unityHttpClient.GetByteArrayAsync(mbUrl, ct);
@@ -125,7 +125,7 @@ public partial class MasterDataService : BackgroundService
 
             Masters.LoadAllMasters();
 
-            // 语言包可能刚被覆盖, 让本地化缓存下次请求重新读文件
+            // The language packs may have just been overwritten; make the localization cache re-read the files on the next request
             if (updatedCount > 0) LocalizationService.Invalidate();
         }
         catch (Exception ex)

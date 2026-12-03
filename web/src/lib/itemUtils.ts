@@ -28,8 +28,8 @@ export interface ItemMasterTables {
 }
 
 /**
- * 获取道具名称的通用工具函数
- * 参考 api\MementoMori.Ortega\Common\Utils\ItemUtil.cs
+ * Generic utility for getting an item name
+ * See api\MementoMori.Ortega\Common\Utils\ItemUtil.cs
  */
 export function getItemName(
     itemType: ItemType,
@@ -41,8 +41,8 @@ export function getItemName(
 }
 
 /**
- * 获取玩家持有的道具数量
- * 参考 api\MementoMori.Api\Extensions\UserSyncDataExtensions.cs
+ * Get the quantity of an item the player holds
+ * See api\MementoMori.Api\Extensions\UserSyncDataExtensions.cs
  */
 export function getUserItemCount(
     items: UserItemDtoInfo[] | undefined | null,
@@ -64,7 +64,7 @@ export function getUserItemCount(
 }
 
 /**
- * 内部实现，用于格式化道具名称
+ * Internal implementation, used to format item names
  */
 function formatItemName(
     itemType: ItemType,
@@ -130,12 +130,12 @@ function formatItemName(
 }
 
 /**
- * 根据 ItemType 和 ItemId 获取道具图标 URL
- * 适用于需要显示道具图标的任意场景
+ * Get an item icon URL from ItemType and ItemId
+ * Suitable for any scenario that needs to display an item icon
  *
- * 注意：对于普通道具 (default 分支)，图标文件名使用的是 ItemMB.id（主键），
- * 而非 UserItem.itemId。传入 masterTables 时会自动查表取 ItemMB.id；
- * 不传时降级直接使用 itemId（图标可能不准确）。
+ * Note: for regular items (the default branch), the icon file name uses ItemMB.id (the primary key),
+ * not UserItem.itemId. When masterTables is passed, ItemMB.id is looked up automatically;
+ * when omitted, it falls back to using itemId directly (the icon may be inaccurate).
  */
 export function getItemIconUrl(
     itemType: ItemType,
@@ -154,7 +154,7 @@ export function getItemIconUrl(
         case ItemType.Sphere:
             return AssetManager.sphere.getUrl(itemId);
         default: {
-            // 图标文件名使用的是 ItemMB.id（主键），需要从 master table 查找
+            // The icon file name uses ItemMB.id (the primary key), which must be looked up in the master table
             const mbId = masterTables?.ItemTable?.find(
                 m => m.itemType === itemType && m.itemId === itemId
             )?.id;

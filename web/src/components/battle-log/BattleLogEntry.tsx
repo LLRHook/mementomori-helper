@@ -10,9 +10,9 @@ import { useLocalizationStore } from '@/store/localization-store';
 import { useSkillName } from '@/hooks/useSkillName';
 import { useTranslation } from '@/hooks/useTranslation';
 
-/** 效果类型翻译键映射 */
+/** Effect type translation key map */
 const effectTypeKeys: Record<number, string> = {
-    // 增益效果
+    // Buffs
     [EffectType.SpeedUp]: 'BATTLE_LOG_EFFECT_SPEED_UP',
     [EffectType.MaxHpUp]: 'BATTLE_LOG_EFFECT_MAX_HP_UP',
     [EffectType.AttackPowerUp]: '[EffectGroupName550000000600101]',
@@ -38,7 +38,7 @@ const effectTypeKeys: Record<number, string> = {
     [EffectType.DebuffHitRateUp]: 'BATTLE_LOG_EFFECT_DEBUFF_HIT_RATE_UP',
     [EffectType.DebuffResistRateUp]: 'BATTLE_LOG_EFFECT_DEBUFF_RESIST_RATE_UP',
 
-    // 特殊增益
+    // Special buffs
     [EffectType.DamageGuard]: 'BATTLE_LOG_EFFECT_DAMAGE_GUARD',
     [EffectType.Shield1]: 'BATTLE_LOG_EFFECT_SHIELD1_BUFF',
     [EffectType.Shield2]: 'BATTLE_LOG_EFFECT_SHIELD2_BUFF',
@@ -52,7 +52,7 @@ const effectTypeKeys: Record<number, string> = {
     [EffectType.BuffCover]: '[SkillDescriptionLinkText16]',
     [EffectType.NonHit]: 'BATTLE_LOG_EFFECT_NON_HIT',
 
-    // 减益效果
+    // Debuffs
     [EffectType.SpeedDown]: 'BATTLE_LOG_EFFECT_SPEED_DOWN',
     [EffectType.MaxHpDown]: 'BATTLE_LOG_EFFECT_MAX_HP_DOWN',
     [EffectType.AttackPowerDown]: 'BATTLE_LOG_EFFECT_ATTACK_POWER_DOWN',
@@ -76,13 +76,13 @@ const effectTypeKeys: Record<number, string> = {
     [EffectType.CriticalRateDown]: 'BATTLE_LOG_EFFECT_CRITICAL_RATE_DOWN',
     [EffectType.CriticalResistRateDown]: 'BATTLE_LOG_EFFECT_CRITICAL_RESIST_RATE_DOWN',
 
-    // 控制效果
+    // Crowd control
     [EffectType.Stun]: '[SkillDescriptionLinkText7]',
     [EffectType.Confuse]: 'BATTLE_LOG_EFFECT_CONFUSE',
     [EffectType.Silence]: '[SkillDescriptionLinkText19]',
     [EffectType.Stubborn]: 'BATTLE_LOG_EFFECT_STUBBORN',
 
-    // 持续伤害
+    // Damage over time
     [EffectType.Poison]: 'BATTLE_LOG_EFFECT_POISON',
     [EffectType.Bleeding]: 'BATTLE_LOG_EFFECT_BLEEDING',
     [EffectType.Combustion]: 'BATTLE_LOG_EFFECT_COMBUSTION',
@@ -91,14 +91,14 @@ const effectTypeKeys: Record<number, string> = {
     [EffectType.AvoidanceForbidden]: 'BATTLE_LOG_EFFECT_AVOIDANCE_FORBIDDEN',
     [EffectType.BuffForbidden]: '[SkillDescriptionLinkText29]',
 
-    // 共鸣/献身
+    // Resonance / sacrifice
     [EffectType.DamageResonanceFromSelfAndDamageReduction]: 'BATTLE_LOG_EFFECT_RESONANCE_SELF',
     [EffectType.DamageResonanceFromHighHpEnemy]: 'BATTLE_LOG_EFFECT_RESONANCE_HIGH_HP',
     [EffectType.DamageResonanceFromLowHpEnemy]: 'BATTLE_LOG_EFFECT_RESONANCE_LOW_HP',
     [EffectType.DamageResonanceFromAllEnemy]: 'BATTLE_LOG_EFFECT_RESONANCE_ALL',
 };
 
-/** 技能显示类型翻译键映射 */
+/** Skill display type translation key map */
 const skillDisplayTypeKeys: Record<SkillDisplayType, string> = {
     [SkillDisplayType.None]: '',
     [SkillDisplayType.Heal]: 'BATTLE_LOG_SKILL_HEAL',
@@ -129,7 +129,7 @@ interface BattleLogEntryProps {
 }
 
 /**
- * 角色名字组件 - 从 Master 数据获取真实角色名，区分敌我颜色
+ * Character name component - gets the real character name from Master data, with ally/enemy colors
  */
 function CharacterName({ character }: { character: CharacterState | null }) {
     const t = useLocalizationStore(state => state.t);
@@ -159,13 +159,13 @@ function CharacterName({ character }: { character: CharacterState | null }) {
 }
 
 /**
- * 战斗日志条目组件
+ * Battle log entry component
  */
 export const BattleLogEntry = forwardRef<HTMLDivElement, BattleLogEntryProps>(
     ({ event, characters, isCurrent, isPast, onClick }, ref) => {
         const { t } = useTranslation();
 
-        // 通过 guid 查找角色
+        // Find the character by guid
         const getCharacterByGuid = (guid?: number) => {
             if (guid === undefined) return null;
             for (const [, char] of characters) {
@@ -177,11 +177,11 @@ export const BattleLogEntry = forwardRef<HTMLDivElement, BattleLogEntryProps>(
         const sourceChar = getCharacterByGuid(event.sourceGuid);
         const targetChar = getCharacterByGuid(event.targetGuid);
 
-        // 获取技能名称（必须在顶层调用 hook）
+        // Get the skill name (the hook must be called at the top level)
         const { name: activeSkillName } = useSkillName(event.skillId, false);
         const { name: passiveSkillName } = useSkillName(event.skillId, true);
 
-        // 获取效果文本
+        // Get the effect text
         const getEffectText = () => {
             if (event.addEffectGroups && event.addEffectGroups.length > 0) {
                 const effects = event.addEffectGroups.flatMap(eg => eg.effects || []);
@@ -195,7 +195,7 @@ export const BattleLogEntry = forwardRef<HTMLDivElement, BattleLogEntryProps>(
             return null;
         };
 
-        // 获取命中类型文本
+        // Get the hit type text
         const getHitTypeText = (hitType?: HitType) => {
             if (hitType === undefined || hitType === HitType.Hit) return null;
             switch (hitType) {
@@ -212,7 +212,7 @@ export const BattleLogEntry = forwardRef<HTMLDivElement, BattleLogEntryProps>(
             }
         };
 
-        // 渲染不同类型的事件
+        // Render different event types
         const renderContent = () => {
             switch (event.type) {
                 case 'turn_start':
@@ -256,20 +256,20 @@ export const BattleLogEntry = forwardRef<HTMLDivElement, BattleLogEntryProps>(
 
                     return (
                         <div className="flex items-center gap-1.5 flex-wrap">
-                            {/* 来源 */}
+                            {/* Source */}
                             {sourceChar && (
                                 <>
                                     <CharacterName character={sourceChar} />
                                     <span className="text-muted-foreground">→</span>
                                 </>
                             )}
-                            {/* 目标 */}
+                            {/* Target */}
                             <CharacterName character={targetChar} />
-                            {/* 攻击类型 */}
+                            {/* Attack type */}
                             {attackTypeText && (
                                 <span className="text-xs text-muted-foreground">[{attackTypeText}]</span>
                             )}
-                            {/* 数值/Miss */}
+                            {/* Value/Miss */}
                             <span className={cn(
                                 "font-bold ml-auto",
                                 isMiss && "text-gray-500",
@@ -278,11 +278,11 @@ export const BattleLogEntry = forwardRef<HTMLDivElement, BattleLogEntryProps>(
                             )}>
                                 {valueText}
                             </span>
-                            {/* 暴击/闪避标记 */}
+                            {/* Crit/Dodge marker */}
                             {hitText && (
                                 <span className="text-yellow-500 font-medium">[{hitText}]</span>
                             )}
-                            {/* 效果 */}
+                            {/* Effect */}
                             {effectText && (
                                 <span className="text-xs text-muted-foreground w-full">
                                     {t('BATTLE_LOG_GAIN_EFFECT')}{effectText}
@@ -300,11 +300,11 @@ export const BattleLogEntry = forwardRef<HTMLDivElement, BattleLogEntryProps>(
 
                     return (
                         <div className="flex items-center gap-1.5 flex-wrap">
-                            {/* 被动标记 */}
+                            {/* Passive marker */}
                             {event.isTurnPassive && (
                                 <span className="text-xs text-orange-500 font-medium">[{t('BATTLE_LOG_PASSIVE')}]</span>
                             )}
-                            {/* 来源 */}
+                            {/* Source */}
                             {sourceChar && (
                                 <>
                                     <CharacterName character={sourceChar} />
@@ -313,17 +313,17 @@ export const BattleLogEntry = forwardRef<HTMLDivElement, BattleLogEntryProps>(
                                     )}
                                 </>
                             )}
-                            {/* 目标 */}
+                            {/* Target */}
                             {targetChar && (!sourceChar || targetChar.guid !== sourceChar.guid) && (
                                 <CharacterName character={targetChar} />
                             )}
-                            {/* 技能名称 */}
+                            {/* Skill name */}
                             {event.skillId && (
                                 <span className="text-xs text-muted-foreground">
                                     [{event.type === 'passive' ? passiveSkillName : activeSkillName}]
                                 </span>
                             )}
-                            {/* 效果描述 */}
+                            {/* Effect description */}
                             {effectText && (
                                 <span className={cn(
                                     "text-sm",
@@ -333,7 +333,7 @@ export const BattleLogEntry = forwardRef<HTMLDivElement, BattleLogEntryProps>(
                                     {effectText}
                                 </span>
                             )}
-                            {/* 持续回合 */}
+                            {/* Duration (turns) */}
                             {event.addEffectGroups && event.addEffectGroups.length > 0 &&
                              event.addEffectGroups[0].effectTurn > 0 && event.addEffectGroups[0].effectTurn < 9999 && (
                                 <span className="text-xs text-muted-foreground">
@@ -353,7 +353,7 @@ export const BattleLogEntry = forwardRef<HTMLDivElement, BattleLogEntryProps>(
             }
         };
         
-        // 确定样式
+        // Determine style
         const isTurnMarker = event.type === 'turn_start' || event.type === 'turn_end';
         const isActionEvent = event.type === 'action';
         
@@ -363,17 +363,17 @@ export const BattleLogEntry = forwardRef<HTMLDivElement, BattleLogEntryProps>(
                 onClick={onClick}
                 className={cn(
                     "px-2 py-1.5 rounded text-sm transition-all cursor-pointer",
-                    // 回合标记特殊样式
+                    // Special style for turn markers
                     isTurnMarker && "bg-muted/50 border-y border-border/30 my-1",
-                    // 行动事件样式
+                    // Action event style
                     isActionEvent && "bg-primary/5 border-l-2 border-primary/30",
-                    // 当前播放事件样式
+                    // Currently playing event style
                     isCurrent && !isTurnMarker && "bg-primary/20 ring-1 ring-primary shadow-sm",
-                    // 已播放事件样式
+                    // Already played event style
                     isPast && !isCurrent && "opacity-80",
-                    // 未播放事件样式
+                    // Not yet played event style
                     !isPast && !isCurrent && "opacity-40",
-                    // 鼠标悬停
+                    // Mouse hover
                     !isTurnMarker && "hover:bg-muted/50"
                 )}
             >

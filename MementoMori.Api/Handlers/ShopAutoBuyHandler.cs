@@ -11,7 +11,7 @@ using MementoMori.Ortega.Share.Extensions;
 namespace MementoMori.Api.Handlers;
 
 /// <summary>
-/// 商店自动购买处理器
+/// Shop auto-buy handler
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
@@ -28,7 +28,7 @@ public partial class ShopAutoBuyHandler : IGameActionHandler
         var userId = context.AccountInfo.UserId;
         var nm = context.NetworkManager;
 
-        // 获取配置
+        // Get the config
         using var scope = _serviceProvider.CreateScope();
         var settingService = scope.ServiceProvider.GetRequiredService<PlayerSettingService>();
         var shopConfig = await settingService.GetShopSettingsAsync(userId);
@@ -41,11 +41,11 @@ public partial class ShopAutoBuyHandler : IGameActionHandler
 
         await _jobLogger.LogAsync(userId, Text.T("ShopChecking"));
 
-        // 1. 获取常规商店列表
+        // 1. Get the regular shop list
         var listResp = await nm.SendRequest<GetListRequest, GetListResponse>(new GetListRequest());
         var tabInfoList = listResp.TradeShopTabInfoList ?? new List<TradeShopTabInfo>();
 
-        // 2. 获取周活动商店 (Try-Catch 保护)
+        // 2. Get the weekly event shop (protected by Try-Catch)
         try
         {
             var weeklyTopicInfo = await nm.SendRequest<GetWeeklyTopicsInfoRequest, GetWeeklyTopicsInfoResponse>(new GetWeeklyTopicsInfoRequest());
@@ -75,7 +75,7 @@ public partial class ShopAutoBuyHandler : IGameActionHandler
             {
                 if (shopItem.IsSoldOut()) continue;
 
-                // 匹配逻辑
+                // Matching logic
                 if (!shopItem.IsFree())
                 {
                     var match = shopConfig.AutoBuyItems.FirstOrDefault(config =>
@@ -91,7 +91,7 @@ public partial class ShopAutoBuyHandler : IGameActionHandler
 
                     if (match == null) continue;
 
-                    // 余额检查
+                    // Balance check
                     if (shopItem.ConsumeItem1 != null &&
                         shopItem.ConsumeItem1.ItemCount > nm.UserSyncData.GetUserItemCount(shopItem.ConsumeItem1.ItemType, shopItem.ConsumeItem1.ItemId, true))
                         continue;
@@ -100,7 +100,7 @@ public partial class ShopAutoBuyHandler : IGameActionHandler
                         continue;
                 }
 
-                // 执行购买
+                // Perform the purchase
                 try
                 {
                     var buyReq = new BuyItemRequest

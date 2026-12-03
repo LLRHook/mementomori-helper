@@ -3,54 +3,54 @@ using FreeSql.DataAnnotations;
 namespace MementoMori.Api.Infrastructure.Database;
 
 /// <summary>
-/// 玩家账号实体 - 持久化存储
+/// Player account entity - persistent storage
 /// </summary>
 public class AccountEntity
 {
     /// <summary>
-    /// 玩家唯一ID
+    /// Unique player ID
     /// </summary>
     [Column(IsPrimary = true, IsIdentity = false)]
     public long UserId { get; set; }
 
     /// <summary>
-    /// 客户端密钥
+    /// Client key
     /// </summary>
     public string ClientKey { get; set; } = string.Empty;
 
     /// <summary>
-    /// 玩家备注名称
+    /// Player note / display name
     /// </summary>
     public string Name { get; set; } = string.Empty;
 
     /// <summary>
-    /// 启动时是否自动登录; null/true = 自动登录, false = 仅手动登录
-    /// (旧版 appsettings.user.json 里的 AutoLogin, 新账号默认 null)
+    /// Whether to log in automatically at startup; null/true = automatic login, false = manual login only
+    /// (AutoLogin from the legacy appsettings.user.json; new accounts default to null)
     /// </summary>
     public bool? AutoLogin { get; set; }
 
     /// <summary>
-    /// 最后登录时间
+    /// Last login time
     /// </summary>
     public DateTime? LastLoginTime { get; set; }
 
     /// <summary>
-    /// 最后登录的世界ID
+    /// World ID of the last login
     /// </summary>
     public long? CurrentWorldId { get; set; }
 
     /// <summary>
-    /// Ortega AccessToken（用于重启后复用会话）
+    /// Ortega AccessToken (reused to keep the session after a restart)
     /// </summary>
     public string OrtegaAccessToken { get; set; } = string.Empty;
 
     /// <summary>
-    /// 上次会话的 Game API Host（用于重启后直接恢复）
+    /// Game API Host of the previous session (used to restore it directly after a restart)
     /// </summary>
     public string GameApiHost { get; set; } = string.Empty;
 
     /// <summary>
-    /// Ortega 设备唯一标识（用于避免异地设备会话冲突）
+    /// Unique Ortega device identifier (avoids session conflicts between devices in different locations)
     /// </summary>
     public string OrtegaUuid { get; set; } = string.Empty;
 }

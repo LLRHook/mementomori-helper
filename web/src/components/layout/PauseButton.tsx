@@ -8,7 +8,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { jobsApi, type PauseState } from '@/api/jobs-service';
 
 /**
- * 暂停 bot: 停掉所有定时任务, 也就不会重新登录把电脑上的游戏挤下线
+ * Pause the bot: stops all scheduled tasks, so it won't log in again and kick the game on your PC offline
  */
 export function PauseButton() {
     const { t } = useTranslation();
@@ -26,7 +26,7 @@ export function PauseButton() {
 
     useEffect(() => {
         const first = setTimeout(load, 0);
-        const id = setInterval(load, 60000); // 到点自动恢复后刷新显示
+        const id = setInterval(load, 60000); // Refresh the display after the pause auto-resumes
         return () => { clearTimeout(first); clearInterval(id); };
     }, [load]);
 

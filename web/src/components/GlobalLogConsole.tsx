@@ -28,10 +28,10 @@ export function GlobalLogConsole() {
     const userClosedRef = useRef(false);
     const prevLogsLengthRef = useRef(0);
 
-    // 监听新日志，如果是 collapsed 状态且用户未手动关闭，则自动展开
+    // Watch for new logs; if collapsed and the user hasn't dismissed it manually, auto-expand
     useEffect(() => {
         if (logs.length > prevLogsLengthRef.current) {
-            // 有新日志
+            // New log arrived
             if (viewState === 'collapsed' && !userClosedRef.current) {
                 setViewState('compact');
             }
@@ -39,7 +39,7 @@ export function GlobalLogConsole() {
         prevLogsLengthRef.current = logs.length;
     }, [logs, viewState, setViewState]);
 
-    // SignalR 连接
+    // SignalR connection
     useEffect(() => {
         if (!currentAccountId) {
             setIsConnected(false);
@@ -75,17 +75,17 @@ export function GlobalLogConsole() {
         };
     }, [currentAccountId, addLog, setIsConnected]);
 
-    // 自动滚动到底部
+    // Auto-scroll to the bottom
     useEffect(() => {
         if (scrollRef.current && (viewState === 'expanded' || viewState === 'compact')) {
             scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
         }
     }, [logs, viewState]);
 
-    // 获取最新的3条日志（用于 compact 模式）
+    // Get the latest 3 logs (for compact mode)
     const recentLogs = logs.slice(-3);
 
-    // 收起状态 - 悬浮小球
+    // Collapsed state - floating bubble
     if (viewState === 'collapsed') {
         return (
             <button
@@ -113,7 +113,7 @@ export function GlobalLogConsole() {
         );
     }
 
-    // 紧凑状态 - 显示最近3条
+    // Compact state - show the latest 3
     if (viewState === 'compact') {
         return (
             <Card className="fixed bottom-6 right-6 z-50 w-80 shadow-xl border-zinc-700">
@@ -176,7 +176,7 @@ export function GlobalLogConsole() {
         );
     }
 
-    // 展开状态 - 完整日志
+    // Expanded state - full log
     return (
         <Card className="fixed bottom-6 right-6 z-50 w-[600px] h-[400px] shadow-2xl border-zinc-700 flex flex-col">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 py-2 px-4 bg-zinc-900 rounded-t-lg shrink-0">

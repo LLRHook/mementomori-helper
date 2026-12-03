@@ -8,7 +8,7 @@ using static MementoMori.Ortega.Share.Masters;
 namespace MementoMori.Api.Handlers;
 
 /// <summary>
-/// 自动BOSS挑战处理器（自动推进主线BOSS关卡）
+/// Auto boss challenge handler (automatically advances through the main-quest boss stages)
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
@@ -33,32 +33,32 @@ public partial class AutoBossChallengeHandler : IGameActionHandler
 
         try
         {
-            // 获取地图信息
+            // Get the map info
             await nm.SendRequest<MapInfoRequest, MapInfoResponse>(
                 new MapInfoRequest { IsUpdateOtherPlayerInfo = true });
 
-            // 尝试获取下一个任务
+            // Try to get the next quest
             try
             {
                 await nm.SendRequest<NextQuestRequest, NextQuestResponse>(new NextQuestRequest());
             }
             catch (NetworkManager.ApiErrorException ex) when (ex.ErrorCode == ErrorCode.BattleAutoNextQuestNotFound)
             {
-                // 忽略这个错误，继续执行
+                // Ignore this error and carry on
             }
 
-            // 持续挑战直到失败或达到目标
+            // Keep challenging until a loss or the target is reached
             while (true)
             {
                 try
                 {
                     var targetQuestId = nm.UserSyncData.UserBattleBossDtoInfo.BossClearMaxQuestId + 1;
                     
-                    // 获取任务信息
+                    // Get the quest info
                     await nm.SendRequest<GetQuestInfoRequest, GetQuestInfoResponse>(
                         new GetQuestInfoRequest { TargetQuestId = targetQuestId });
                     
-                    // 执行BOSS战斗
+                    // Run the boss battle
                     var bossResponse = await nm.SendRequest<BossRequest, BossResponse>(
                         new BossRequest { QuestId = targetQuestId });
                     
@@ -66,7 +66,7 @@ public partial class AutoBossChallengeHandler : IGameActionHandler
                     totalCount++;
                     if (win) winCount++;
 
-                    // 获取任务信息用于日志
+                    // Get the quest info for logging
                     var questInfo = QuestTable.GetById(targetQuestId);
                     var resultText = win ? Text.T("CommonVictory") : Text.T("CommonDefeat");
                     await _jobLogger.LogAsync(userId, 
@@ -74,11 +74,11 @@ public partial class AutoBossChallengeHandler : IGameActionHandler
 
                     if (win)
                     {
-                        // 胜利后更新地图信息
+                        // Update the map info after a win
                         await nm.SendRequest<MapInfoRequest, MapInfoResponse>(
                             new MapInfoRequest { IsUpdateOtherPlayerInfo = true });
                         
-                        // 尝试进入下一个任务
+                        // Try to enter the next quest
                         try
                         {
                             await nm.SendRequest<NextQuestRequest, NextQuestResponse>(new NextQuestRequest());
@@ -91,12 +91,12 @@ public partial class AutoBossChallengeHandler : IGameActionHandler
                     }
                     else
                     {
-                        // 失败则停止
+                        // Stop on a loss
                         await _jobLogger.LogAsync(userId, Text.T("BossAutoLostStopping"));
                         break;
                     }
 
-                    // 延迟一下避免请求过快
+                    // Short delay to avoid sending requests too fast
                     await Task.Delay(1000);
                 }
                 catch (Exception ex)

@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.StaticFiles;
 namespace MementoMori.Api.Controllers;
 
 /// <summary>
-/// 游戏图片的本地缓存: 第一次从资源服务器下载存到磁盘, 之后直接返回, 浏览器缓存一年
+/// Local cache for game images: downloaded from the asset server and saved to disk the first time, returned directly afterwards, cached by the browser for a year
 /// </summary>
 [ApiController]
 [Route("api/assets")]
@@ -22,7 +22,7 @@ public partial class AssetsController : ControllerBase
     private static readonly HttpClient Http = new() {Timeout = TimeSpan.FromSeconds(30)};
     private static readonly FileExtensionContentTypeProvider ContentTypes = new();
 
-    // 只允许普通的资源路径, 防止 ../ 之类跑出缓存目录
+    // Only allow ordinary asset paths, to prevent ../ and the like from escaping the cache directory
     [GeneratedRegex(@"^[A-Za-z0-9_\-/]+\.(png|jpg|jpeg|webp|json|atlas|txt)$")]
     private static partial Regex SafePath();
 

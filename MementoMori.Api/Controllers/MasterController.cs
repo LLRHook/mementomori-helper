@@ -17,16 +17,16 @@ public partial class MasterController : ControllerBase
     private readonly ILogger<MasterController> _logger;
 
     /// <summary>
-    /// 获取 Master 数据清单（包含版本和各表哈希）
+    /// Get the Master data manifest (including the version and each table hash)
     /// </summary>
     [HttpGet("manifest")]
     public IActionResult GetManifest()
     {
         var tables = Masters.GetAllTables().ToList();
         
-        // 特殊处理 TextResourceTable
-        // 我们不需要在通用清单中返回具体的 TextResource*MB
-        // 因为它们是按语言加载的
+        // Special handling for TextResourceTable
+        // We do not need to return the concrete TextResource*MB in the generic manifest
+        // because they are loaded per language
         var filteredTables = tables.Where(t => t.GetType().Name != "TextResourceTable").ToList();
 
         var manifest = new
@@ -44,7 +44,7 @@ public partial class MasterController : ControllerBase
     }
 
     /// <summary>
-    /// 获取全表数据
+    /// Get the full table data
     /// </summary>
     [HttpGet("table/{tableName}")]
     public IActionResult GetTable(string tableName)
@@ -55,7 +55,7 @@ public partial class MasterController : ControllerBase
             return NotFound(new { error = $"Table {tableName} not found" });
         }
 
-        // 获取底层数据数组
+        // Get the underlying data array
         var getDataMethod = table.GetType().GetMethod("GetArray");
         if (getDataMethod == null)
         {
@@ -70,7 +70,7 @@ public partial class MasterController : ControllerBase
     {
         try
         {
-            // 对于 TableBase<TM>，GetMasterBookName() 返回的是 TM 的类名 (如 CharacterMB)
+            // For TableBase<TM>, GetMasterBookName() returns the class name of TM (e.g. CharacterMB)
             var mbName = table.GetMasterBookName();
             if (string.IsNullOrEmpty(mbName)) return "unknown";
 

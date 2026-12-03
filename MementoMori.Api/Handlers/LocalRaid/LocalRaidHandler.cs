@@ -17,7 +17,7 @@ using MementoMori.Ortega.Share.Master.Interfaces;
 namespace MementoMori.Api.Handlers.LocalRaid;
 
 /// <summary>
-/// 自动时空洞窟（LocalRaid）处理器
+/// Auto Temple of Illusions (LocalRaid) handler
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
@@ -34,7 +34,7 @@ public partial class LocalRaidHandler : IGameActionHandler, IMagicOnionLocalRaid
         var userId = context.AccountInfo.UserId;
         var nm = context.NetworkManager;
 
-        // 获取配置
+        // Get the config
         using var scope = _serviceProvider.CreateScope();
         var settingService = scope.ServiceProvider.GetRequiredService<PlayerSettingService>();
         var localRaid = await settingService.GetLocalRaidSettingsAsync(userId);
@@ -42,36 +42,36 @@ public partial class LocalRaidHandler : IGameActionHandler, IMagicOnionLocalRaid
         var rewardItems = localRaid.RewardItems;
         if (rewardItems.Count == 0)
         {
-            // 默认奖励权重
+            // Default reward weights
             rewardItems.AddRange(new[]
             {
-                new GameConfig.WeightedItem { ItemType = ItemType.ExchangePlaceItem, ItemId = 4, Weight = 4 }, // 符石兑换券
-                new GameConfig.WeightedItem { ItemType = ItemType.CharacterTrainingMaterial, ItemId = 2, Weight = 3 }, // 潜能宝珠
-                new GameConfig.WeightedItem { ItemType = ItemType.EquipmentReinforcementItem, ItemId = 2, Weight = 2.5 }, // 强化秘药
-                new GameConfig.WeightedItem { ItemType = ItemType.CharacterTrainingMaterial, ItemId = 1, Weight = 2 }, // 经验珠
-                new GameConfig.WeightedItem { ItemType = ItemType.EquipmentReinforcementItem, ItemId = 1, Weight = 1 } // 强化水
+                new GameConfig.WeightedItem { ItemType = ItemType.ExchangePlaceItem, ItemId = 4, Weight = 4 }, // Rune exchange ticket
+                new GameConfig.WeightedItem { ItemType = ItemType.CharacterTrainingMaterial, ItemId = 2, Weight = 3 }, // Potential Orb
+                new GameConfig.WeightedItem { ItemType = ItemType.EquipmentReinforcementItem, ItemId = 2, Weight = 2.5 }, // Reinforcement Elixir
+                new GameConfig.WeightedItem { ItemType = ItemType.CharacterTrainingMaterial, ItemId = 1, Weight = 2 }, // EXP Orb
+                new GameConfig.WeightedItem { ItemType = ItemType.EquipmentReinforcementItem, ItemId = 1, Weight = 1 } // Reinforcement Water
             });
         }
 
         var createRoom = localRaid.SelfCreateRoom;
-        var questStep = 0; // 0 = 最佳关卡; DropToLowerQuest 时每一步降一级
+        var questStep = 0; // 0 = best stage; with DropToLowerQuest each step goes down one level
 
-        // 1. 获取活动信息
+        // 1. Get the event info
         var localRaidInfo = await nm.SendRequest<GetLocalRaidInfoRequest, GetLocalRaidInfoResponse>(new GetLocalRaidInfoRequest());
         var questId = GetQuestId(localRaidInfo, rewardItems, localRaid.QuestLevel, questStep);
 
         await _jobLogger.LogAsync(userId, Text.T("LocalRaidStarting", questId, createRoom));
 
-        // 2. 连接 MagicOnion
+        // 2. Connect to MagicOnion
         var joinWait = TimeSpan.FromMinutes(Math.Max(1, localRaid.JoinWaitMinutes));
         var lowerAfter = TimeSpan.FromMinutes(Math.Max(1, localRaid.LowerQuestAfterMinutes));
         var roomWait = TimeSpan.FromMinutes(Math.Max(1, localRaid.RoomWaitMinutes));
-        var cts = new CancellationTokenSource(TimeSpan.FromMinutes(Math.Max(1, localRaid.MaxTaskMinutes))); // 整个任务的时长上限, 防止卡住
+        var cts = new CancellationTokenSource(TimeSpan.FromMinutes(Math.Max(1, localRaid.MaxTaskMinutes))); // time limit for the whole job, to prevent getting stuck
         var joinSw = Stopwatch.StartNew();
         var logAction = new Action<string>(async msg => await _jobLogger.LogAsync(userId, msg));
 
-        // 加入模式等不到房间: 可选先降一级关卡再找 (DropToLowerQuest), 再可选自己开房单刷 (HostWhenNoRoom), 否则放弃.
-        // 自己开房连输 MaxSoloLosses 次: 可选降一级关卡继续, 否则停止. 全部受 MaxTaskMinutes 限制.
+        // Join mode finds no room: optionally drop one stage level and search again (DropToLowerQuest), then optionally host a room and solo it (HostWhenNoRoom), otherwise give up.
+        // After losing MaxSoloLosses times in a row in a self-hosted room: optionally drop one stage level and continue, otherwise stop. All of it is bounded by MaxTaskMinutes.
         while (!cts.IsCancellationRequested)
         {
         var soloLosses = 0;
@@ -81,7 +81,7 @@ public partial class LocalRaidHandler : IGameActionHandler, IMagicOnionLocalRaid
             client = await ConnectOnionAsync(nm, logAction, cts.Token);
             if (client == null) return;
 
-            // 这一轮加入等待: 剩余的加入时间, 或者 (可降级时) 先等 LowerQuestAfterMinutes
+            // Join wait for this round: the remaining join time, or (when dropping a level is allowed) first wait LowerQuestAfterMinutes
             var remaining = joinWait - joinSw.Elapsed;
             if (remaining < TimeSpan.FromMinutes(1)) remaining = TimeSpan.FromMinutes(1);
             var passWait = localRaid.DropToLowerQuest && HasLowerQuest(localRaidInfo, rewardItems, localRaid.QuestLevel, questStep) && lowerAfter < remaining
@@ -95,10 +95,10 @@ public partial class LocalRaidHandler : IGameActionHandler, IMagicOnionLocalRaid
             receiver.QuestId = questId;
             client.SetupLocalRaid(receiver, receiver);
 
-            // 3. 进入循环
+            // 3. Enter the loop
             while (!cts.Token.IsCancellationRequested)
             {
-                // 获取最新信息
+                // Get the latest info
                 localRaidInfo = await nm.SendRequest<GetLocalRaidInfoRequest, GetLocalRaidInfoResponse>(new GetLocalRaidInfoRequest());
                 questId = GetQuestId(localRaidInfo, rewardItems, localRaid.QuestLevel, questStep);
                 receiver.QuestId = questId;
@@ -115,7 +115,7 @@ public partial class LocalRaidHandler : IGameActionHandler, IMagicOnionLocalRaid
                     client.SendLocalRaidJoinRandomRoom(questId);
                 }
 
-                // 等待战斗开始
+                // Wait for the battle to start
                 while (!cts.Token.IsCancellationRequested)
                 {
                     await Task.Delay(2000, cts.Token);
@@ -130,7 +130,7 @@ public partial class LocalRaidHandler : IGameActionHandler, IMagicOnionLocalRaid
                         goto PassDone;
                     }
 
-                    // 进了房间但一直不开战 (房主挂机等), 退出再找别的房间
+                    // Joined a room but the battle never starts (host idle, etc.): leave and look for another room
                     if (receiver is LocalRaidJoinRoomReceiver joined && !receiver.IsBattleStarted && joined.InRoomSw?.Elapsed > roomWait)
                     {
                         joined.InRoomSw = null;
@@ -141,7 +141,7 @@ public partial class LocalRaidHandler : IGameActionHandler, IMagicOnionLocalRaid
                     if (receiver.IsBattleStarted)
                     {
                         if (receiver is LocalRaidJoinRoomReceiver started) started.InRoomSw = null;
-                        await Task.Delay(3000, cts.Token); // 等待服务器同步结果
+                        await Task.Delay(3000, cts.Token); // wait for the server to sync the result
                         try
                         {
                             var battleResult = await nm.SendRequest<GetLocalRaidBattleResultRequest, GetLocalRaidBattleResultResponse>(new GetLocalRaidBattleResultRequest());
@@ -164,7 +164,7 @@ public partial class LocalRaidHandler : IGameActionHandler, IMagicOnionLocalRaid
                         {
                             _logger.LogWarning(ex, "Failed to fetch battle result for user {UserId}", userId);
                         }
-                        break; // 进入下一场
+                        break; // go to the next battle
                     }
                 }
             }
@@ -189,14 +189,14 @@ public partial class LocalRaidHandler : IGameActionHandler, IMagicOnionLocalRaid
 
         PassDone:
         if (createRoom || cts.IsCancellationRequested) return;
-        // 加入等超时: 还在加入时间内且有更低的关卡 -> 降一级再找
+        // Join wait timed out: still within the join time and a lower stage exists -> drop one level and search again
         if (localRaid.DropToLowerQuest && joinSw.Elapsed < joinWait && HasLowerQuest(localRaidInfo, rewardItems, localRaid.QuestLevel, questStep))
         {
             questStep++;
             await _jobLogger.LogAsync(userId, Text.T("LocalRaidLowerQuest", GetQuestId(localRaidInfo, rewardItems, localRaid.QuestLevel, questStep)));
             continue;
         }
-        // 否则: 开启 HostWhenNoRoom 才自己开房间, 不然就放弃 (旧模式)
+        // Otherwise: only host a room if HostWhenNoRoom is enabled, else give up (legacy mode)
         if (!localRaid.HostWhenNoRoom) return;
         await _jobLogger.LogAsync(userId, Text.T("LocalRaidHostingOwnRoom"));
         createRoom = true;
@@ -205,13 +205,13 @@ public partial class LocalRaidHandler : IGameActionHandler, IMagicOnionLocalRaid
 
     private async Task<OrtegaMagicOnionClient?> ConnectOnionAsync(NetworkManager nm, Action<string> log, CancellationToken ct)
     {
-        // 模拟 NetworkManager.GetOnionClient()
-        // 由于新项目中没有直接提供这个方法，我们需要手动创建
-        // 根据之前对 NetworkManager.cs 的分析：
+        // Emulate NetworkManager.GetOnionClient()
+        // Since the new project does not provide this method directly, we need to create it manually
+        // Based on the earlier analysis of NetworkManager.cs:
         // _grpcChannel = GrpcChannel.ForAddress(new Uri($"https://{response.MagicOnionHost}:{response.MagicOnionPort}"));
         
-        // 这里需要反射获取私有字段，或者修改 NetworkManager 暴露。
-        // 为了最小化侵入，我们尝试通过反射获取 _grpcChannel 和 _authTokenOfMagicOnion
+        // Here we need to get the private fields via reflection, or change NetworkManager to expose them.
+        // To keep the intrusion minimal, we try to get _grpcChannel and _authTokenOfMagicOnion via reflection
         var type = typeof(NetworkManager);
         var channelField = type.GetField("_grpcChannel", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
         var tokenField = type.GetField("_authTokenOfMagicOnion", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
@@ -241,7 +241,7 @@ public partial class LocalRaidHandler : IGameActionHandler, IMagicOnionLocalRaid
             return null;
         }
 
-        // 启动 KeepAlive
+        // Start KeepAlive
         _ = Task.Run(async () =>
         {
             while (!ct.IsCancellationRequested)
@@ -254,7 +254,7 @@ public partial class LocalRaidHandler : IGameActionHandler, IMagicOnionLocalRaid
         return client;
     }
 
-    // step 0: 起始关卡 (手动等级, 或按奖励自动选); step N: 比它低的第 N 个关卡 (同一类: 活动本或常规本)
+    // step 0: starting stage (manual level, or auto-picked by reward); step N: the Nth stage below it (same category: event or regular dungeon)
     private long GetQuestId(GetLocalRaidInfoResponse response, List<GameConfig.WeightedItem> rewardItems, int questLevel, int step)
     {
         var best = GetStartQuestId(response, rewardItems, questLevel);
@@ -266,7 +266,7 @@ public partial class LocalRaidHandler : IGameActionHandler, IMagicOnionLocalRaid
     private bool HasLowerQuest(GetLocalRaidInfoResponse response, List<GameConfig.WeightedItem> rewardItems, int questLevel, int step) =>
         LowerQuests(response, GetStartQuestId(response, rewardItems, questLevel)).Count > step;
 
-    // 手动指定等级 (给低等级小号用): 该等级的关卡, 没有就取低于它的最高一级, 再没有就最低的; 0 = 按奖励自动选
+    // Manually specified level (for low-level alt accounts): the stage of that level, else the highest one below it, else the lowest; 0 = auto-pick by reward
     private long GetStartQuestId(GetLocalRaidInfoResponse response, List<GameConfig.WeightedItem> rewardItems, int questLevel)
     {
         if (questLevel <= 0) return GetBestQuestId(response, rewardItems);
@@ -295,7 +295,7 @@ public partial class LocalRaidHandler : IGameActionHandler, IMagicOnionLocalRaid
     {
         if (response.OpenEventLocalRaidQuestIds.Count > 0)
         {
-            // 优先打活动本
+            // Prefer the event dungeon
             var sorted = response.LocalRaidQuestInfos.OrderByDescending(d =>
             {
                 if (response.ClearCountDict.TryGetValue(d.Id, out var c) && c > 0) 
@@ -305,7 +305,7 @@ public partial class LocalRaidHandler : IGameActionHandler, IMagicOnionLocalRaid
             return sorted.First().Id;
         }
 
-        // 打常规本，根据奖励权重计算
+        // Play the regular dungeon, calculated from the reward weights
         return response.LocalRaidQuestInfos.Select(d =>
         {
             double score = 0;
@@ -343,7 +343,7 @@ public partial class LocalRaidHandler : IGameActionHandler, IMagicOnionLocalRaid
         };
     }
 
-    // IMagicOnionLocalRaidNotificaiton 实现 (通常用于 UI 更新，此处留空)
+    // IMagicOnionLocalRaidNotificaiton implementation (normally used for UI updates, left empty here)
     public void OnError(ErrorCode errorCode) { }
     public void OnReadyBattle() { }
     public void OnStartBattle() { }

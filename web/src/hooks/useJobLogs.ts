@@ -10,20 +10,20 @@ export interface JobLog {
 
 /**
  * SignalR Job Log Hook
- * @param userId 账户 ID
+ * @param userId Account ID
  */
 export function useJobLogs(userId: number | null) {
     const [logs, setLogs] = useState<JobLog[]>([]);
     const [isConnected, setIsConnected] = useState(false);
     const userIdRef = useRef(userId);
 
-    // 同步 userIdRef 以便在 effect 内部使用
+    // Sync userIdRef so it can be used inside the effect
     useEffect(() => {
         userIdRef.current = userId;
     }, [userId]);
 
     useEffect(() => {
-        // 只有当 userId 存在时才开始连接
+        // Only start connecting when userId exists
         if (!userId) {
             return;
         }
@@ -34,7 +34,7 @@ export function useJobLogs(userId: number | null) {
             .build();
 
         connection.on('ReceiveLog', (log: JobLog) => {
-            setLogs(prev => [log, ...prev].slice(0, 100)); // 保留最近 100 条
+            setLogs(prev => [log, ...prev].slice(0, 100)); // keep the latest 100 entries
         });
 
         const start = async () => {
@@ -49,7 +49,7 @@ export function useJobLogs(userId: number | null) {
         };
 
         start().then(() => {
-            setLogs([]); // 连接成功后清空旧日志
+            setLogs([]); // clear old logs once connected
         });
 
         return () => {

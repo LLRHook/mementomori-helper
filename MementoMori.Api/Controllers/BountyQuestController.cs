@@ -18,14 +18,14 @@ public partial class BountyQuestController : ControllerBase
     private readonly PlayerSettingService _settingService;
 
     /// <summary>
-    /// 派遣悬赏任务（支持单体或按类型批量）
+    /// Dispatch bounty quests (single, or in bulk by type)
     /// </summary>
     [HttpPost("dispatch")]
     public async Task<IActionResult> Dispatch([FromBody] CalculateBountyQuestFormationRequest request)
     {
         try
         {
-            // 1. 获取用户上下文
+            // 1. Get the user context
             if (!HttpContext.Items.TryGetValue("UserId", out var userIdObj) || userIdObj is not long userId)
             {
                 return Unauthorized(new { error = "User ID not found in request" });
@@ -34,12 +34,12 @@ public partial class BountyQuestController : ControllerBase
             var context = await _accountManager.GetOrCreateAsync(userId);
             var nm = context.NetworkManager;
 
-            // 2. 获取当前悬赏列表和玩家数据
+            // 2. Get the current bounty list and player data
             var getListResponse = await nm.SendRequest<GetListRequest, GetListResponse>(new GetListRequest());
             var userSyncData = nm.UserSyncData;
             var bountyQuestAuto = await _settingService.GetBountyQuestAutoSettingsAsync(userId);
 
-            // 3. 筛选需要派遣的任务
+            // 3. Filter the quests that need dispatching
             var questsToCalculate = getListResponse.BountyQuestInfos.AsEnumerable();
             if (request.BountyQuestId.HasValue)
             {
@@ -54,7 +54,7 @@ public partial class BountyQuestController : ControllerBase
                 return BadRequest(new { error = "Either BountyQuestId or BountyQuestType must be provided" });
             }
 
-            // 排除已经在进行中的任务
+            // Exclude quests that are already in progress
             var ongoingQuestIds = getListResponse.UserBountyQuestDtoInfos
                 .Where(d => d.BountyQuestEndTime > 0)
                 .Select(d => d.BountyQuestId)
@@ -67,8 +67,8 @@ public partial class BountyQuestController : ControllerBase
                 return Ok(new { successCount = 0, message = Text.T("BountyNoPendingQuests") });
             }
 
-            // 4. 调用计算逻辑
-            // 临时替换 getListResponse 中的任务列表，以便复用 CalcAutoFormation
+            // 4. Call the calculation logic
+            // Temporarily replace the quest list in getListResponse so CalcAutoFormation can be reused
             var originalInfos = getListResponse.BountyQuestInfos;
             getListResponse.BountyQuestInfos = targetQuests;
 

@@ -58,7 +58,7 @@ export function UseItemDialog({ open, onOpenChange, item, itemName, onSuccess }:
                 useCount: useCount,
             });
 
-            // 格式化奖励显示
+            // Format the reward display
             const itemTable = await getTable<ItemMB>('ItemTable');
             const masterTables = { ItemTable: itemTable };
 
@@ -75,7 +75,7 @@ export function UseItemDialog({ open, onOpenChange, item, itemName, onSuccess }:
                 description: t('ITEMS_USE_SUCCESS', [String(useCount), itemName]),
             });
 
-            // 通知父组件刷新数据
+            // Notify the parent component to refresh data
             onSuccess?.();
         } catch (error) {
             console.error('Failed to use item:', error);
@@ -96,7 +96,7 @@ export function UseItemDialog({ open, onOpenChange, item, itemName, onSuccess }:
         onOpenChange(false);
     };
 
-    // 重置状态当对话框打开时
+    // Reset state when the dialog opens
     useEffect(() => {
         if (open) {
             setUseCount(1);

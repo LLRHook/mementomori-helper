@@ -13,7 +13,7 @@ export interface UIStoreMission {
     missionType: number;
     status: MissionStatusType;
     progress: number;
-    // 以下通过 Master 数据填充
+    // Populated below from Master data
     title?: string;
     description?: string;
     target?: number;

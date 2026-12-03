@@ -11,7 +11,7 @@ namespace MementoMori.Funcs;
 public partial class MementoMoriFuncs
 {
     /// <summary>
-    ///     魔装继承
+    ///     Matchless Sacred Treasure inheritance
     /// </summary>
     public async Task AutoEquipmentMatchlessInheritance()
     {
@@ -19,17 +19,17 @@ public partial class MementoMoriFuncs
         {
             while (!token.IsCancellationRequested)
             {
-                // 批量精炼
+                // Batch refinement
                 var equipments = UserSyncData.UserEquipmentDtoInfos.Select(d => new
                 {
                     Equipment = d, EquipmentMB = EquipmentTable.GetById(d.EquipmentId)
                 });
 
-                // 找到所有 等级为S、魔装、未装备 的装备
+                // Find all equipment that is rarity S, Matchless Sacred Treasure and not equipped
                 var sEquipments = equipments.Where(d =>
-                        d.Equipment.CharacterGuid == "" && // 未装备
-                        d.Equipment.MatchlessSacredTreasureLv == 1 && // 魔装等级为 1
-                        (d.EquipmentMB.RarityFlags & EquipmentRarityFlags.S) != 0 // 稀有度为 S
+                        d.Equipment.CharacterGuid == "" && // Not equipped
+                        d.Equipment.MatchlessSacredTreasureLv == 1 && // Matchless Sacred Treasure level is 1
+                        (d.EquipmentMB.RarityFlags & EquipmentRarityFlags.S) != 0 // Rarity is S
                 ).ToList();
 
                 if (sEquipments.Count == 0)
@@ -46,22 +46,22 @@ public partial class MementoMoriFuncs
                     }
                     catch (ApiErrorException e) when (e.ErrorCode == ErrorCode.EquipmentMissingEquipment)
                     {
-                        // 没有可以精炼的装备了
+                        // No more equipment can be refined
                         log(ResourceStrings.NothingToSmelt);
                         break;
                     }
 
                     sEquipments = equipments.Where(d =>
-                            d.Equipment.CharacterGuid == "" && // 未装备
-                            d.Equipment.MatchlessSacredTreasureLv == 1 && // 魔装等级为 1
-                            (d.EquipmentMB.RarityFlags & EquipmentRarityFlags.S) != 0 // 稀有度为 S
+                            d.Equipment.CharacterGuid == "" && // Not equipped
+                            d.Equipment.MatchlessSacredTreasureLv == 1 && // Matchless Sacred Treasure level is 1
+                            (d.EquipmentMB.RarityFlags & EquipmentRarityFlags.S) != 0 // Rarity is S
                     ).ToList();
                 }
 
-                // 按照装备位置进行分组
+                // Group by equipment slot
                 foreach (var grouping in sEquipments.GroupBy(d => d.EquipmentMB.SlotType))
                 {
-                    // 当前能够接受继承的 D 级别装备
+                    // Rank D equipment that can currently accept inheritance
                     var currentTypeEquips = equipments.Where(d =>
                     {
                         return (d.EquipmentMB.RarityFlags & EquipmentRarityFlags.D) != 0 &&
@@ -72,12 +72,12 @@ public partial class MementoMoriFuncs
                     });
                     var processedDEquips = new List<UserItemDtoInfo>();
 
-                    // 还缺多少装备
+                    // How much equipment is still missing
                     var needMoreCount = grouping.Count() - currentTypeEquips.Count();
                     var slotType = grouping.Key;
                     if (needMoreCount > 0) await GetInheritatableEquipments(slotType, needMoreCount, log, processedDEquips);
 
-                    // 继承            
+                    // Inherit            
                     foreach (var x1 in grouping)
                     {
                         var mb = x1.EquipmentMB;
@@ -91,7 +91,7 @@ public partial class MementoMoriFuncs
 
     private async Task GetInheritatableEquipments(EquipmentSlotType slotType, int needMoreCount, Action<string> log, List<UserItemDtoInfo> processedDEquips)
     {
-        // 找到未解封的装备物品
+        // Find unsealed equipment items
         var equipItems = UserSyncData.UserItemDtoInfo.Where(d =>
         {
             if (d.ItemType != ItemType.Equipment) return false;
@@ -110,25 +110,25 @@ public partial class MementoMoriFuncs
                 if (needMoreCount <= 0) break;
                 var equipmentMb = EquipmentTable.GetById(equipItem.ItemId);
                 log($"{ResourceStrings.FindEquipmentCharacter} {equipmentMb.Memo}");
-                // 找到可以装备的一个角色
+                // Find a character that can equip it
                 var userCharacterDtoInfo = UserSyncData.UserCharacterDtoInfos.Where(d =>
                 {
                     var characterMb = CharacterTable.GetById(d.CharacterId);
-                    if ((characterMb.JobFlags & equipmentMb.EquippedJobFlags) == 0) return false; // 装备职业
+                    if ((characterMb.JobFlags & equipmentMb.EquippedJobFlags) == 0) return false; // Job required by the equipment
 
-                    if (d.Level >= equipmentMb.EquipmentLv) return true; // 装备等级
+                    if (d.Level >= equipmentMb.EquipmentLv) return true; // Equipment level
 
                     if (UserSyncData.UserLevelLinkMemberDtoInfos.Exists(x =>
                             d.Guid == x.UserCharacterGuid)
                         && UserSyncData.UserLevelLinkDtoInfo.PartyLevel >=
-                        equipmentMb.EquipmentLv) // 角色在等级链接里面并且等级链接大于装备等级
+                        equipmentMb.EquipmentLv) // The character is in the level link and the level link is higher than the equipment level
                         return true;
 
                     return false;
                 }).First();
 
 
-                // 获取角色某个位置的装备, 可能没有装备
+                // Get the character's equipment in a given slot; there may be none
                 var replacedEquip = UserSyncData.UserEquipmentDtoInfos.Where(d =>
                 {
                     var byId = EquipmentTable.GetById(d.EquipmentId);
@@ -136,7 +136,7 @@ public partial class MementoMoriFuncs
                            byId.SlotType == equipmentMb.SlotType;
                 }).FirstOrDefault();
 
-                // 替换装备
+                // Replace equipment
                 await GetResponse<ChangeEquipmentRequest, ChangeEquipmentResponse>(
                     new ChangeEquipmentRequest
                     {
@@ -152,7 +152,7 @@ public partial class MementoMoriFuncs
                         }
                     });
 
-                // 恢复装备
+                // Restore equipment
                 if (replacedEquip == null)
                 {
                     await GetResponse<RemoveEquipmentRequest, RemoveEquipmentResponse>(new RemoveEquipmentRequest
@@ -187,7 +187,7 @@ public partial class MementoMoriFuncs
     }
 
     /// <summary>
-    ///     圣装继承
+    ///     Legend Sacred Treasure inheritance
     /// </summary>
     public async Task AutoEquipmentLegendInheritance()
     {
@@ -196,15 +196,15 @@ public partial class MementoMoriFuncs
             while (!token.IsCancellationRequested)
             {
                 var usersyncData = await UserGetUserData();
-                // 找到所有 等级为S、魔装、未装备 的装备
+                // Find all equipment that is rarity S, Matchless Sacred Treasure and not equipped
                 var equipments = usersyncData.UserSyncData.UserEquipmentDtoInfos.Select(d => new
                 {
                     Equipment = d, EquipmentMB = EquipmentTable.GetById(d.EquipmentId)
                 });
                 var sEquipments = equipments.Where(d =>
-                        d.Equipment.CharacterGuid == "" && // 未装备
-                        d.Equipment.LegendSacredTreasureLv == 1 && // 圣装等级为 1
-                        (d.EquipmentMB.RarityFlags & EquipmentRarityFlags.S) != 0 // 稀有度为 S
+                        d.Equipment.CharacterGuid == "" && // Not equipped
+                        d.Equipment.LegendSacredTreasureLv == 1 && // Legend Sacred Treasure level is 1
+                        (d.EquipmentMB.RarityFlags & EquipmentRarityFlags.S) != 0 // Rarity is S
                 ).ToList();
 
                 if (sEquipments.Count == 0)
@@ -213,10 +213,10 @@ public partial class MementoMoriFuncs
                     break;
                 }
 
-                // 按照装备位置进行分组
+                // Group by equipment slot
                 foreach (var grouping in sEquipments.GroupBy(d => d.EquipmentMB.SlotType))
                 {
-                    // 当前能够接受继承的 D 级别装备
+                    // Rank D equipment that can currently accept inheritance
                     var currentTypeEquips = equipments.Where(d =>
                     {
                         return (d.EquipmentMB.RarityFlags & EquipmentRarityFlags.D) != 0 &&
@@ -227,11 +227,11 @@ public partial class MementoMoriFuncs
                     });
                     var processedDEquips = new List<UserItemDtoInfo>();
 
-                    // 还缺多少装备
+                    // How much equipment is still missing
                     var needMoreCount = grouping.Count() - currentTypeEquips.Count();
                     if (needMoreCount > 0) await GetInheritatableEquipments(grouping.Key, needMoreCount, log, processedDEquips);
 
-                    // 继承            
+                    // Inherit            
                     foreach (var x1 in grouping)
                     {
                         var mb = x1.EquipmentMB;
@@ -245,17 +245,17 @@ public partial class MementoMoriFuncs
 
     private async Task InheritantEquipment(EquipmentMB mb, UserEquipmentDtoInfo info, Action<string> log)
     {
-        // 同步数据
+        // Sync data
         await UserGetUserData();
 
         var userEquipmentDtoInfo = UserSyncData.UserEquipmentDtoInfos.Where(d =>
         {
             var equipmentMb = EquipmentTable.GetById(d.EquipmentId);
-            if (d.LegendSacredTreasureLv == 0 // 未被继承的装备
+            if (d.LegendSacredTreasureLv == 0 // Equipment not yet inherited
                 && d.MatchlessSacredTreasureLv == 0
                 && equipmentMb.EquipmentLv != 1
-                && equipmentMb.SlotType == mb.SlotType // 同一个位置 
-                && (equipmentMb.RarityFlags & EquipmentRarityFlags.D) != 0 // 稀有度为 D
+                && equipmentMb.SlotType == mb.SlotType // Same slot 
+                && (equipmentMb.RarityFlags & EquipmentRarityFlags.D) != 0 // Rarity is D
                )
                 return true;
 

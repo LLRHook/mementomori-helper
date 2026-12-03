@@ -11,7 +11,7 @@ using MementoMori.Ortega.Share;
 namespace MementoMori.Api.Handlers;
 
 /// <summary>
-/// 任务领取（领取奖励与活跃度）处理器
+/// Mission claim handler (claims rewards and activity points)
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
@@ -23,7 +23,7 @@ public partial class MissionRewardHandler : IGameActionHandler
 
     public string ActionName => Text.T("ActionMissionReward");
 
-    // 每组单独请求: 一组没开 (MissionNotOpenMission) 会让整个请求失败, 连活动任务都领不到
+    // One request per group: a group that is not open (MissionNotOpenMission) would fail the whole request, so even the event missions could not be claimed
     private static readonly MissionGroupType[] Groups =
     {
         MissionGroupType.Daily, MissionGroupType.Weekly, MissionGroupType.Main, MissionGroupType.Guild,
@@ -38,7 +38,7 @@ public partial class MissionRewardHandler : IGameActionHandler
 
         await _jobLogger.LogAsync(userId, Text.T("MissionChecking"));
 
-        // 1. 获取任务信息
+        // 1. Get the mission info
         var missionInfoResp = new GetMissionInfoResponse { MissionInfoDict = new() };
         foreach (var group in Groups)
         {
@@ -52,7 +52,7 @@ public partial class MissionRewardHandler : IGameActionHandler
             catch (NetworkManager.ApiErrorException) { }
         }
 
-        // 2. 领取普通任务奖励: 按组领, 面板任务前一张没完成会报 MissionNotClearedPrevSheetMission, 别连累其他组
+        // 2. Claim the normal mission rewards: claim per group; a panel mission whose previous sheet is not cleared reports MissionNotClearedPrevSheetMission, so do not let it drag down the other groups
         foreach (var (groupType, group) in missionInfoResp.MissionInfoDict)
         {
             if (group.UserMissionDtoInfoDict == null) continue;
@@ -71,7 +71,7 @@ public partial class MissionRewardHandler : IGameActionHandler
             }
         }
 
-        // 3. 领取活跃度奖励 (Activity Rewards)
+        // 3. Claim the activity rewards (Activity Rewards)
         foreach (var pair in missionInfoResp.MissionInfoDict)
         {
             var activityInfo = pair.Value.UserMissionActivityDtoInfo;
@@ -96,7 +96,7 @@ public partial class MissionRewardHandler : IGameActionHandler
                     }
                     catch (Exception ex)
                     {
-                        // 这个请求出错时游戏服务器会把会话弄没 (UncaughtException → NoSession), 别再试别的了
+                        // When this request errors, the game server drops the session (UncaughtException → NoSession), so do not try anything else
                         _logger.LogWarning(ex, "Failed to reward mission activity for user {UserId}", userId);
                         await _jobLogger.LogAsync(userId, Text.T("MissionCheckDone"));
                         return;

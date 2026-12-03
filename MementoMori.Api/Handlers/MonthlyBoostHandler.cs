@@ -6,7 +6,7 @@ using MementoMori.Ortega.Share.Enums;
 namespace MementoMori.Api.Handlers;
 
 /// <summary>
-/// 月卡奖励领取处理器
+/// Monthly card reward claim handler
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
@@ -57,7 +57,7 @@ public partial class MonthlyBoostHandler : IGameActionHandler
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "领取月卡奖励失败 for user {UserId}", userId);
+            _logger.LogWarning(ex, "Failed to claim monthly card rewards for user {UserId}", userId);
         }
     }
 }

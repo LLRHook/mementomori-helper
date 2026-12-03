@@ -4,7 +4,7 @@ import { JobStatusDto } from './generated/jobStatusDto';
 import { TriggerJobRequest } from './generated/triggerJobRequest';
 
 /**
- * 定时任务管理服务
+ * Scheduled job management service
  */
 export interface PauseState {
     paused: boolean;
@@ -17,7 +17,7 @@ export const jobsApi = {
         await apiClient.post(`/api/jobs/${userId}/action/${actionKey}`, null, { timeout: 0 });
     },
     getPause: async (userId: number) => (await apiClient.get<PauseState>(`/api/jobs/${userId}/pause`)).data,
-    /** hours 为 null = 一直暂停到手动恢复 */
+    /** hours null = paused until manually resumed */
     pause: async (userId: number, hours: number | null) => {
         await apiClient.post(`/api/jobs/${userId}/pause`, { hours });
     },
@@ -26,8 +26,8 @@ export const jobsApi = {
     },
 
     /**
-     * 获取账户的所有任务状态
-     * @param userId 账户 ID
+     * Get the status of all of an account's jobs
+     * @param userId Account ID
      */
     getStatus: async (userId: number): Promise<JobStatusDto[]> => {
         const response = await apiClient.get<JobStatusDto[]>(`/api/jobs/${userId}/status`);
@@ -35,8 +35,8 @@ export const jobsApi = {
     },
 
     /**
-     * 获取账户的自动化配置
-     * @param userId 账户 ID
+     * Get an account's automation config
+     * @param userId Account ID
      */
     getConfig: async (userId: number): Promise<AutoJobModel> => {
         const response = await apiClient.get<AutoJobModel>(`/api/jobs/${userId}/config`);
@@ -44,18 +44,18 @@ export const jobsApi = {
     },
 
     /**
-     * 更新账户的自动化配置并刷新任务
-     * @param userId 账户 ID
-     * @param config 配置对象
+     * Update an account's automation config and refresh its jobs
+     * @param userId Account ID
+     * @param config Config object
      */
     updateConfig: async (userId: number, config: AutoJobModel): Promise<void> => {
         await apiClient.post(`/api/jobs/${userId}/config`, config);
     },
 
     /**
-     * 立即触发某个任务
-     * @param userId 账户 ID
-     * @param jobType 任务类型名称
+     * Trigger a job immediately
+     * @param userId Account ID
+     * @param jobType Job type name
      */
     triggerJob: async (userId: number, jobType: string): Promise<void> => {
         const request: TriggerJobRequest = { jobType };

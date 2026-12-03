@@ -6,7 +6,7 @@ using MementoMori.Ortega.Share.Data.ApiInterface.Quest;
 namespace MementoMori.Api.Handlers;
 
 /// <summary>
-/// 自动战斗奖励领取处理器（挂机收益）
+/// Auto-battle reward claim handler (idle income)
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
@@ -26,15 +26,15 @@ public partial class AutoBattleRewardHandler : IGameActionHandler
 
         try
         {
-            // 1. 获取地图信息
+            // 1. Get the map info
             await nm.SendRequest<MapInfoRequest, MapInfoResponse>(
                 new MapInfoRequest { IsUpdateOtherPlayerInfo = true });
 
-            // 2. 执行自动战斗请求
+            // 2. Send the auto-battle request
             var autoResponse = await nm.SendRequest<AutoRequest, AutoResponse>(
                 new AutoRequest());
 
-            // 3. 领取奖励
+            // 3. Claim the rewards
             var bonus = await nm.SendRequest<RewardAutoBattleRequest, RewardAutoBattleResponse>(
                 new RewardAutoBattleRequest());
 
@@ -43,7 +43,7 @@ public partial class AutoBattleRewardHandler : IGameActionHandler
             await _jobLogger.LogAsync(userId, 
                 Text.T("JobAutoBattleRewardSummary", result.BattleCountWin, result.BattleCountAll - result.BattleCountWin, TimeSpan.FromMilliseconds(result.BattleTotalTime)));
 
-            // 记录收益
+            // Record the income
             if (result.GoldByPopulation > 0)
             {
                 await _jobLogger.LogAsync(userId, Text.T("JobGoldIncome", result.GoldByPopulation));

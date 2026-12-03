@@ -7,7 +7,7 @@ using MementoMori.Ortega.Share.MagicOnionShare.Request;
 namespace MementoMori.Api.Infrastructure;
 
 /// <summary>
-/// LocalRaid 实时通信 Hub
+/// LocalRaid real-time communication Hub
 /// </summary>
 public class LocalRaidHub : Hub
 {
@@ -23,7 +23,7 @@ public class LocalRaidHub : Hub
     }
 
     /// <summary>
-    /// 获取当前用户ID
+    /// Get the current user ID
     /// </summary>
     private long? GetUserId()
     {
@@ -43,10 +43,10 @@ public class LocalRaidHub : Hub
             _logger.LogInformation("LocalRaidHub: User {UserId} connected, ConnectionId: {ConnectionId}", 
                 userId, Context.ConnectionId);
             
-            // 将用户加入其个人组，便于定向推送
+            // Add the user to a personal group to allow targeted pushes
             await Groups.AddToGroupAsync(Context.ConnectionId, userId.Value.ToString());
             
-            // 自动创建 MagicOnion 会话
+            // Automatically create a MagicOnion session
             try
             {
                 var session = await _sessionManager.GetOrCreateSessionAsync(userId.Value);
@@ -68,16 +68,16 @@ public class LocalRaidHub : Hub
         {
             _logger.LogInformation("LocalRaidHub: User {UserId} disconnected", userId);
             
-            // 用户断开连接时，移除会话
+            // Remove the session when the user disconnects
             await _sessionManager.RemoveSessionAsync(userId.Value);
         }
         await base.OnDisconnectedAsync(exception);
     }
 
-    #region 会话管理
+    #region Session management
 
     /// <summary>
-    /// 加入 LocalRaid 会话
+    /// Join a LocalRaid session
     /// </summary>
     public async Task<LocalRaidSessionInfo> JoinSession()
     {
@@ -108,7 +108,7 @@ public class LocalRaidHub : Hub
     }
 
     /// <summary>
-    /// 离开 LocalRaid 会话
+    /// Leave the LocalRaid session
     /// </summary>
     public async Task LeaveSession()
     {
@@ -120,7 +120,7 @@ public class LocalRaidHub : Hub
     }
 
     /// <summary>
-    /// 获取当前会话状态
+    /// Get the current session state
     /// </summary>
     public async Task<LocalRaidSessionState> GetCurrentState()
     {
@@ -146,10 +146,10 @@ public class LocalRaidHub : Hub
 
     #endregion
 
-    #region 房间操作
+    #region Room operations
 
     /// <summary>
-    /// 获取房间列表
+    /// Get the room list
     /// </summary>
     public async Task GetRoomList(long questId)
     {
@@ -167,7 +167,7 @@ public class LocalRaidHub : Hub
     }
 
     /// <summary>
-    /// 创建房间
+    /// Create a room
     /// </summary>
     public async Task CreateRoom(OpenRoomRequest request)
     {
@@ -190,7 +190,7 @@ public class LocalRaidHub : Hub
     }
 
     /// <summary>
-    /// 加入房间
+    /// Join a room
     /// </summary>
     public async Task JoinRoom(JoinRoomRequest request)
     {
@@ -208,7 +208,7 @@ public class LocalRaidHub : Hub
     }
 
     /// <summary>
-    /// 随机加入房间
+    /// Join a random room
     /// </summary>
     public async Task JoinRandomRoom(long questId)
     {
@@ -226,7 +226,7 @@ public class LocalRaidHub : Hub
     }
 
     /// <summary>
-    /// 设置准备状态
+    /// Set ready state
     /// </summary>
     public async Task SetReady(bool isReady)
     {
@@ -243,7 +243,7 @@ public class LocalRaidHub : Hub
     }
 
     /// <summary>
-    /// 开始战斗
+    /// Start the battle
     /// </summary>
     public async Task StartBattle()
     {
@@ -261,7 +261,7 @@ public class LocalRaidHub : Hub
     }
 
     /// <summary>
-    /// 离开房间
+    /// Leave the room
     /// </summary>
     public async Task LeaveRoom()
     {
@@ -280,7 +280,7 @@ public class LocalRaidHub : Hub
     }
 
     /// <summary>
-    /// 更新房间条件
+    /// Update room conditions
     /// </summary>
     public async Task UpdateRoomCondition(UpdateRoomConditionRequest request)
     {
@@ -300,7 +300,7 @@ public class LocalRaidHub : Hub
     }
 
     /// <summary>
-    /// 邀请好友
+    /// Invite a friend
     /// </summary>
     public async Task InviteFriend(long friendPlayerId)
     {
@@ -318,7 +318,7 @@ public class LocalRaidHub : Hub
     }
 
     /// <summary>
-    /// 解散房间
+    /// Disband the room
     /// </summary>
     public async Task DisbandRoom()
     {

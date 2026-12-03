@@ -10,17 +10,17 @@ import { SkillCategory } from '@/api/generated/skillCategory';
 import { EffectType } from '@/api/generated/effectType';
 import { useTranslation } from '@/hooks/useTranslation';
 
-/** 重播状态机状态 */
+/** Replay state machine state */
 export type ReplayState = 'idle' | 'playing' | 'paused' | 'ended';
 
-/** 活跃效果 */
+/** Active effect */
 export interface ActiveEffect {
     effectType: EffectType;
     effectValue: number;
     effectCount: number;
 }
 
-/** 活跃效果组 */
+/** Active effect group */
 export interface ActiveEffectGroup {
     effectGroupId: number;
     skillCategory: SkillCategory;
@@ -29,9 +29,9 @@ export interface ActiveEffectGroup {
     granterGuid: number;
 }
 
-/** 角色状态 */
+/** Character state */
 export interface CharacterState {
-    id: string;  // 全局唯一ID: `${groupType}-${battleCharacterGuid}`
+    id: string;  // Globally unique ID: `${groupType}-${battleCharacterGuid}`
     guid: number;  // battleCharacterGuid
     unitId: number;
     unitType: number;
@@ -44,22 +44,22 @@ export interface CharacterState {
     effectGroups: ActiveEffectGroup[];
 }
 
-/** 伤害/治疗事件 */
+/** Damage/heal event */
 export interface DamageEvent {
     id: string;
     sourceGuid: number;
     targetGuid: number;
     targetGroupType: BattleFieldCharacterGroupType;
-    value: number;  // 正值为治疗，负值为伤害
+    value: number;  // positive = heal, negative = damage
     isCrit: boolean;
     skillId: number;
     timestamp: number;
 }
 
-/** 重播事件类型 */
+/** Replay event type */
 export type ReplayEventType = 'turn_start' | 'turn_end' | 'passive' | 'effect' | 'action' | 'damage' | 'heal';
 
-/** 重播事件 */
+/** Replay event */
 export interface ReplayEvent {
     id: string;
     turn: number;
@@ -80,33 +80,33 @@ export interface ReplayEvent {
     eventIndex?: number;
 }
 
-/** 状态快照 - 每个事件点预计算的完整状态 */
+/** State snapshot - full state precomputed at each event point */
 export interface BattleStateSnapshot {
-    index: number;                          // 在快照数组中的索引
-    turn: number;                           // 回合数
-    eventIndex: number;                     // 回合内事件索引
-    characters: Map<string, CharacterState>; // 所有角色状态
-    activeDamageEvents: DamageEvent[];      // 本步产生的伤害事件（用于动画）
-    event: ReplayEvent;                     // 当前事件
+    index: number;                          // Index in the snapshot array
+    turn: number;                           // Turn number
+    eventIndex: number;                     // Event index within the turn
+    characters: Map<string, CharacterState>; // All character states
+    activeDamageEvents: DamageEvent[];      // Damage events produced by this step (for animation)
+    event: ReplayEvent;                     // Current event
 }
 
 export interface UseBattleReplayReturn {
-    // 状态机
+    // State machine
     replayState: ReplayState;
     currentIndex: number;
     totalEvents: number;
     
-    // 当前状态（直接从快照读取）
+    // Current state (read directly from the snapshot)
     currentSnapshot: BattleStateSnapshot | null;
     currentTurn: number;
     characters: Map<string, CharacterState>;
     currentEvent: ReplayEvent | null;
     activeDamageEvents: DamageEvent[];
     
-    // 所有快照（用于日志展示）
+    // All snapshots (for log display)
     snapshots: BattleStateSnapshot[];
     
-    // 播放控制
+    // Playback controls
     play: () => void;
     pause: () => void;
     reset: () => void;
@@ -118,9 +118,9 @@ export interface UseBattleReplayReturn {
 }
 
 /**
- * 战斗重播 Hook - 状态机版本
+ * Battle replay hook - state machine version
  * 
- * 核心思想：预计算所有状态快照，播放时直接读取
+ * Core idea: precompute all state snapshots and read them directly during playback
  */
 export function useBattleReplay(battleData: BattleSimulationResult | null): UseBattleReplayReturn {
     const { t } = useTranslation();
@@ -129,7 +129,7 @@ export function useBattleReplay(battleData: BattleSimulationResult | null): UseB
     const playIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
     const eventIdCounter = useRef(0);
 
-    // ===== 步骤 1: 解析原始数据为事件列表 =====
+    // ===== Step 1: Parse the raw data into an event list =====
     const events = useMemo(() => {
         if (!battleData) return [];
         
@@ -149,12 +149,12 @@ export function useBattleReplay(battleData: BattleSimulationResult | null): UseB
             const isMiss = result.hitType === HitType.Miss;
             const isShieldBreak = result.hitType === HitType.ShieldBreak || result.hitType === HitType.ShieldBreakCritical;
             
-            // 伤害/治疗/Miss/破盾 事件
+            // Damage/heal/Miss/shield-break events
             if (hasHpChange || isMiss || isShieldBreak) {
                 const isHeal = result.skillDisplayType === SkillDisplayType.Heal || 
                                result.skillDisplayType === SkillDisplayType.SilenceHeal;
                 const eventType = isHeal ? 'heal' : 'damage';
-                // Miss 时 changeHp 为 0，否则根据类型计算
+                // changeHp is 0 on Miss, otherwise computed from the type
                 const changeHpValue = isMiss ? 0 : (isHeal ? Math.abs(result.changeHp) : -Math.abs(result.changeHp));
                 
                 allEvents.push({
@@ -176,11 +176,11 @@ export function useBattleReplay(battleData: BattleSimulationResult | null): UseB
                     eventIndex: allEvents.length,
                     timestamp: timestamp++
                 });
-                // 破盾时不再单独生成 effect 事件（已包含在 damage 事件中）
+                // No separate effect event is generated on shield break (already included in the damage event)
                 return;
             }
             
-            // 添加效果事件
+            // Add effect events
             if (hasAddEffects) {
                 allEvents.push({
                     id: `effect_${turn}_${globalEventIndex++}`,
@@ -285,11 +285,11 @@ export function useBattleReplay(battleData: BattleSimulationResult | null): UseB
         return allEvents;
     }, [battleData]);
     
-    // ===== 步骤 2: 预计算所有状态快照 =====
+    // ===== Step 2: Precompute all state snapshots =====
     const snapshots = useMemo(() => {
         if (!battleData || events.length === 0) return [];
         
-        // 创建初始角色状态
+        // Create the initial character states
         const createInitialCharacters = () => {
             const charMap = new Map<string, CharacterState>();
             battleData.battleCharacterReports?.forEach(report => {
@@ -311,7 +311,7 @@ export function useBattleReplay(battleData: BattleSimulationResult | null): UseB
             return charMap;
         };
         
-        // 辅助函数：查找角色
+        // Helper: find a character
         const findCharacter = (charMap: Map<string, CharacterState>, guid: number) => {
             for (const char of charMap.values()) {
                 if (char.guid === guid) return char;
@@ -319,7 +319,7 @@ export function useBattleReplay(battleData: BattleSimulationResult | null): UseB
             return undefined;
         };
         
-        // 辅助函数：克隆角色Map
+        // Helper: clone the character Map
         const cloneCharacters = (charMap: Map<string, CharacterState>) => {
             const cloned = new Map<string, CharacterState>();
             charMap.forEach((char, key) => {
@@ -334,7 +334,7 @@ export function useBattleReplay(battleData: BattleSimulationResult | null): UseB
             return cloned;
         };
         
-        // 辅助函数：应用效果组
+        // Helper: apply an effect group
         const applyEffectGroups = (
             charMap: Map<string, CharacterState>,
             targetGuid: number,
@@ -370,20 +370,20 @@ export function useBattleReplay(battleData: BattleSimulationResult | null): UseB
             }
         };
         
-        // 预计算所有快照
+        // Precompute all snapshots
         const result: BattleStateSnapshot[] = [];
         const currentChars = createInitialCharacters();
         let turnEventIndex = 0;
         let currentTurn = 1;
         
         events.forEach((event, index) => {
-            // 检测回合变化
+            // Detect turn changes
             if (event.turn !== currentTurn) {
                 currentTurn = event.turn;
                 turnEventIndex = 0;
             }
             
-            // 应用事件到当前状态
+            // Apply the event to the current state
             if ((event.type === 'damage' || event.type === 'heal') && event.changeHp !== undefined) {
                 const target = findCharacter(currentChars, event.targetGuid!);
                 if (target) {
@@ -393,7 +393,7 @@ export function useBattleReplay(battleData: BattleSimulationResult | null): UseB
                 }
             }
             
-            // 应用效果组
+            // Apply the effect group
             if (event.addEffectGroups?.length) {
                 applyEffectGroups(currentChars, event.targetGuid!, event.addEffectGroups, false);
             }
@@ -401,7 +401,7 @@ export function useBattleReplay(battleData: BattleSimulationResult | null): UseB
                 applyEffectGroups(currentChars, event.targetGuid!, event.removeEffectGroups, true);
             }
             
-            // 生成本步的伤害事件（用于动画）
+            // Generate this step's damage events (for animation)
             const activeDamageEvents: DamageEvent[] = [];
             if ((event.type === 'damage' || event.type === 'heal') && event.changeHp !== undefined) {
                 const target = findCharacter(currentChars, event.targetGuid!);
@@ -422,7 +422,7 @@ export function useBattleReplay(battleData: BattleSimulationResult | null): UseB
                 }
             }
             
-            // 创建快照（克隆当前状态）
+            // Create the snapshot (clone the current state)
             result.push({
                 index,
                 turn: event.turn,
@@ -438,11 +438,11 @@ export function useBattleReplay(battleData: BattleSimulationResult | null): UseB
         return result;
     }, [battleData, events, t]);
     
-    // ===== 步骤 3: 播放控制逻辑 =====
+    // ===== Step 3: Playback control logic =====
     const totalEvents = snapshots.length;
     const currentSnapshot = snapshots[currentIndex] || null;
     
-    // 播放
+    // Play
     const play = useCallback(() => {
         if (replayState === 'playing') return;
         setReplayState('playing');
@@ -462,7 +462,7 @@ export function useBattleReplay(battleData: BattleSimulationResult | null): UseB
         }, 1000);
     }, [replayState, totalEvents]);
     
-    // 暂停
+    // Pause
     const pause = useCallback(() => {
         setReplayState('paused');
         if (playIntervalRef.current) {
@@ -471,7 +471,7 @@ export function useBattleReplay(battleData: BattleSimulationResult | null): UseB
         }
     }, []);
     
-    // 重置
+    // Reset
     const reset = useCallback(() => {
         setReplayState('idle');
         setCurrentIndex(0);
@@ -481,25 +481,25 @@ export function useBattleReplay(battleData: BattleSimulationResult | null): UseB
         }
     }, []);
     
-    // 跳转到指定索引
+    // Jump to the given index
     const goTo = useCallback((index: number) => {
         setCurrentIndex(Math.max(0, Math.min(index, totalEvents - 1)));
     }, [totalEvents]);
     
-    // 下一个事件
+    // Next event
     const next = useCallback(() => {
         setCurrentIndex(prev => Math.min(prev + 1, totalEvents - 1));
     }, [totalEvents]);
     
-    // 上一个事件
+    // Previous event
     const prev = useCallback(() => {
         setCurrentIndex(prev => Math.max(prev - 1, 0));
     }, []);
     
-    // 下一回合
+    // Next turn
     const nextTurn = useCallback(() => {
         const currentTurn = currentSnapshot?.turn ?? 1;
-        // 找到下一个回合的第一个事件
+        // Find the first event of the next turn
         const nextIndex = snapshots.findIndex(s => s.turn > currentTurn);
         if (nextIndex >= 0) {
             setCurrentIndex(nextIndex);
@@ -508,24 +508,24 @@ export function useBattleReplay(battleData: BattleSimulationResult | null): UseB
         }
     }, [currentSnapshot?.turn, snapshots, totalEvents]);
     
-    // 上一回合
+    // Previous turn
     const prevTurn = useCallback(() => {
         const currentTurn = currentSnapshot?.turn ?? 1;
         if (currentTurn <= 1) {
             setCurrentIndex(0);
             return;
         }
-        // 找到当前回合的第一个事件，然后往前找一个
+        // Find the first event of the current turn, then step back one
         const currentTurnFirstIndex = snapshots.findIndex(s => s.turn === currentTurn);
         if (currentTurnFirstIndex > 0) {
-            // 找到上一回合的第一个事件
+            // Find the first event of the previous turn
             const prevTurn = currentTurn - 1;
             const prevTurnFirstIndex = snapshots.findIndex(s => s.turn === prevTurn);
             setCurrentIndex(Math.max(0, prevTurnFirstIndex));
         }
     }, [currentSnapshot?.turn, snapshots]);
     
-    // 清理定时器
+    // Clear the timer
     useEffect(() => {
         return () => {
             if (playIntervalRef.current) {
@@ -534,29 +534,29 @@ export function useBattleReplay(battleData: BattleSimulationResult | null): UseB
         };
     }, []);
     
-    // 战斗数据变化时重置
+    // Reset when the battle data changes
     useEffect(() => {
         setCurrentIndex(0);
         setReplayState('idle');
     }, [battleData]);
     
     return {
-        // 状态机
+        // State machine
         replayState,
         currentIndex,
         totalEvents,
         
-        // 当前状态
+        // Current state
         currentSnapshot,
         currentTurn: currentSnapshot?.turn ?? 1,
         characters: currentSnapshot?.characters ?? new Map(),
         currentEvent: currentSnapshot?.event ?? null,
         activeDamageEvents: currentSnapshot?.activeDamageEvents ?? [],
         
-        // 所有快照
+        // All snapshots
         snapshots,
         
-        // 控制方法
+        // Control methods
         play,
         pause,
         reset,

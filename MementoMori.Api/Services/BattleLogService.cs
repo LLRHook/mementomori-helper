@@ -6,7 +6,7 @@ using MementoMori.Ortega.Share.Enums;
 namespace MementoMori.Api.Services;
 
 /// <summary>
-/// 战斗日志服务
+/// Battle log service
 /// </summary>
 [RegisterSingleton]
 public class BattleLogService
@@ -15,7 +15,7 @@ public class BattleLogService
     private readonly ILogger<BattleLogService> _logger;
 
     /// <summary>
-    /// 需要拦截保存战斗日志的 API 列表
+    /// List of APIs whose responses are intercepted to save battle logs
     /// </summary>
     private static readonly HashSet<string> BattleApis = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -37,7 +37,7 @@ public class BattleLogService
     }
 
     /// <summary>
-    /// 尝试保存战斗日志 (失败不影响主流程)
+    /// Try to save the battle log (a failure does not affect the main flow)
     /// </summary>
     public async Task TrySaveBattleLogAsync(long userId, string apiUri, object response)
     {
@@ -54,29 +54,29 @@ public class BattleLogService
                 return;
             }
 
-            // 检查是否已存在 (防止重复保存)
+            // Check whether it already exists (prevents duplicate saves)
             var exists = await _db.Select<BattleLogEntity>()
                 .AnyAsync(b => b.BattleToken == entity.BattleToken);
 
             if (exists)
             {
-                _logger.LogDebug("战斗日志已存在: {BattleToken}", entity.BattleToken);
+                _logger.LogDebug("Battle log already exists: {BattleToken}", entity.BattleToken);
                 return;
             }
 
             await _db.Insert(entity).ExecuteAffrowsAsync();
-            _logger.LogInformation("战斗日志已保存: {BattleToken}, 类型: {BattleType}, 胜利: {IsWin}",
+            _logger.LogInformation("Battle log saved: {BattleToken}, type: {BattleType}, win: {IsWin}",
                 entity.BattleToken, entity.BattleType, entity.IsWin);
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "保存战斗日志失败: {ApiUri}", apiUri);
-            // 不影响主流程
+            _logger.LogError(ex, "Failed to save battle log: {ApiUri}", apiUri);
+            // Does not affect the main flow
         }
     }
 
     /// <summary>
-    /// 从响应中提取战斗数据
+    /// Extract battle data from the response
     /// </summary>
     private BattleLogEntity? ExtractBattleData(long userId, string apiUri, object response)
     {
@@ -85,7 +85,7 @@ public class BattleLogService
             BattleResult? battleResult = null;
             BattleSimulationResult? simulationResult = null;
 
-            // 根据 API 路径提取战斗结果
+            // Extract the battle result based on the API path
             switch (apiUri.ToLowerInvariant())
             {
                 case "battle/boss":
@@ -119,7 +119,7 @@ public class BattleLogService
                     break;
             }
 
-            // 统一处理
+            // Unified handling
             if (battleResult != null)
             {
                 simulationResult = battleResult.SimulationResult;
@@ -127,7 +127,7 @@ public class BattleLogService
 
             if (simulationResult == null)
             {
-                _logger.LogWarning("无法从响应中提取战斗结果: {ApiUri}", apiUri);
+                _logger.LogWarning("Unable to extract the battle result from the response: {ApiUri}", apiUri);
                 return null;
             }
 
@@ -155,13 +155,13 @@ public class BattleLogService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "提取战斗数据失败: {ApiUri}", apiUri);
+            _logger.LogError(ex, "Failed to extract battle data: {ApiUri}", apiUri);
             return null;
         }
     }
 
     /// <summary>
-    /// 获取对象属性值
+    /// Get the object property value
     /// </summary>
     private T? GetPropertyValue<T>(object obj, string propertyName) where T : class
     {
@@ -170,7 +170,7 @@ public class BattleLogService
             var property = obj.GetType().GetProperty(propertyName);
             if (property == null)
             {
-                // 尝试小写开头
+                // Try the lowercase-initial name
                 property = obj.GetType().GetProperty(char.ToLowerInvariant(propertyName[0]) + propertyName.Substring(1));
             }
 
@@ -183,7 +183,7 @@ public class BattleLogService
     }
 
     /// <summary>
-    /// 计算战斗时长
+    /// Calculate the battle duration
     /// </summary>
     private long CalculateBattleDuration(BattleTime? battleTime)
     {
@@ -192,12 +192,12 @@ public class BattleLogService
             return 0;
         }
 
-        // 两个都是毫秒时间戳; EndBattle 以前没 setter 读不到 (=0), 算出来是负数
+        // Both are millisecond timestamps; EndBattle used to have no setter so it could not be read (=0), which gave a negative result
         return battleTime.EndBattle > battleTime.StartBattle ? battleTime.EndBattle - battleTime.StartBattle : 0;
     }
 
     /// <summary>
-    /// 获取用户战斗日志列表
+    /// Get the user's battle log list
     /// </summary>
     public async Task<List<BattleLogEntity>> GetUserBattleLogsAsync(
         long userId,
@@ -232,7 +232,7 @@ public class BattleLogService
     }
 
     /// <summary>
-    /// 获取战斗日志总数
+    /// Get the total battle log count
     /// </summary>
     public async Task<long> GetUserBattleLogCountAsync(
         long userId,
@@ -262,7 +262,7 @@ public class BattleLogService
     }
 
     /// <summary>
-    /// 根据 Token 获取战斗日志详情
+    /// Get battle log details by Token
     /// </summary>
     public async Task<BattleLogEntity?> GetByTokenAsync(string battleToken, long userId)
     {
@@ -272,7 +272,7 @@ public class BattleLogService
     }
 
     /// <summary>
-    /// 删除战斗日志
+    /// Delete battle logs
     /// </summary>
     public async Task<bool> DeleteAsync(string battleToken, long userId)
     {
@@ -284,7 +284,7 @@ public class BattleLogService
     }
 
     /// <summary>
-    /// 批量删除旧日志 (后台清理用)
+    /// Batch-delete old logs (for background cleanup)
     /// </summary>
     public async Task<long> DeleteOldLogsAsync(DateTime beforeDate)
     {

@@ -2,8 +2,8 @@ import apiClient from './axios-client';
 
 export const settingsApi = {
     /**
-     * 获取玩家所有的配置项
-     * @param userId 账户 ID
+     * Get all of a player's settings
+     * @param userId Account ID
      */
     getAllSettings: async (userId: number): Promise<Record<string, unknown>> => {
         const response = await apiClient.get<Record<string, unknown>>(`/api/settings/${userId}`);
@@ -11,9 +11,9 @@ export const settingsApi = {
     },
 
     /**
-     * 获取玩家特定的配置子项 (例如 autojob, shop, dungeonbattle)
-     * @param userId 账户 ID
-     * @param key 配置键名
+     * Get a specific settings sub-item of a player (e.g. autojob, shop, dungeonbattle)
+     * @param userId Account ID
+     * @param key Settings key name
      */
     getSetting: async <T>(userId: number, key: string): Promise<T> => {
         const response = await apiClient.get<T>(`/api/settings/${userId}/${key}`);
@@ -21,10 +21,10 @@ export const settingsApi = {
     },
 
     /**
-     * 保存玩家特定的配置子项
-     * @param userId 账户 ID
-     * @param key 配置键名
-     * @param value 配置内容
+     * Save a specific settings sub-item of a player
+     * @param userId Account ID
+     * @param key Settings key name
+     * @param value Settings value
      */
     saveSetting: async (userId: number, key: string, value: unknown): Promise<{ success: boolean }> => {
         const response = await apiClient.post<{ success: boolean }>(`/api/settings/${userId}/${key}`, value);

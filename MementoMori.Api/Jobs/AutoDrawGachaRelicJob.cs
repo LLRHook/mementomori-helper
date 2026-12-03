@@ -5,7 +5,7 @@ using MementoMori.Api.Infrastructure;
 namespace MementoMori.Api.Jobs;
 
 /// <summary>
-/// 自动抽取圣装任务
+/// Auto-draw Relic gacha job
 /// </summary>
 public class AutoDrawGachaRelicJob : AccountJobBase
 {

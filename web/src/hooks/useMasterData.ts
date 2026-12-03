@@ -8,9 +8,9 @@ interface MasterState {
 }
 
 /**
- * 通用 Hook 用于获取 Master 数据
- * @param tableName 表名，如 'CharacterTable'
- * @param id 记录 ID
+ * Generic hook for getting Master data
+ * @param tableName Table name, e.g. 'CharacterTable'
+ * @param id Record ID
  * @returns { data: T | null, loading: boolean }
  */
 export function useMasterData<T extends MasterBookBase>(tableName: string, id: number | string | undefined) {
@@ -51,8 +51,8 @@ export function useMasterData<T extends MasterBookBase>(tableName: string, id: n
 }
 
 /**
- * Hook 用于获取 Master 全表数据
- * @param tableName 表名
+ * Hook for getting a full Master table
+ * @param tableName Table name
  * @returns { data: T[] | null, loading: boolean }
  */
 export function useMasterTable<T extends MasterBookBase>(tableName: string) {

@@ -7,7 +7,7 @@ using MementoMori.Ortega.Share.Data.Battle.Result;
 namespace MementoMori.Api.Handlers;
 
 /// <summary>
-/// BOSS快速战斗处理器（快速战斗3次）
+/// Boss quick battle handler (3 quick battles)
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
@@ -27,15 +27,15 @@ public partial class BossQuickBattleHandler : IGameActionHandler
 
         try
         {
-            // 获取当前BOSS关卡
+            // Get the current boss stage
             var bossClearMaxQuestId = nm.UserSyncData.UserBattleBossDtoInfo.BossClearMaxQuestId;
             
-            // 检查是否可用快速战斗功能
+            // Check whether the quick battle feature is available
             bool isQuickAvailable = await IsBossBattleQuickAvailable(nm);
 
             if (isQuickAvailable)
             {
-                // 使用快速战斗功能（一次执行3次）
+                // Use the quick battle feature (3 battles in one go)
                 var bossQuickResponse = await nm.SendRequest<BossQuickRequest, BossQuickResponse>(
                     new BossQuickRequest
                     {
@@ -51,7 +51,7 @@ public partial class BossQuickBattleHandler : IGameActionHandler
             }
             else
             {
-                // 普通模式，执行3次单独战斗
+                // Normal mode: run 3 separate battles
                 await _jobLogger.LogAsync(userId, Text.T("BossQuickUsingNormal"));
                 
                 for (var i = 0; i < 3; i++)
@@ -73,7 +73,7 @@ public partial class BossQuickBattleHandler : IGameActionHandler
                         await _jobLogger.LogAsync(userId, Text.T("BossQuickBattleDone", i + 1));
                         await LogBattleReward(userId, bossResponse.BattleRewardResult);
 
-                        // 延迟一下，避免请求过快
+                        // Short delay to avoid sending requests too fast
                         if (i < 2) await Task.Delay(500);
                     }
                     catch (Exception ex) when (ex.Message.Contains("NotEnoughBossChallengeCount"))
@@ -98,7 +98,7 @@ public partial class BossQuickBattleHandler : IGameActionHandler
 
     private async Task<bool> IsBossBattleQuickAvailable(NetworkManager nm)
     {
-        // 检查VIP是否解锁快速战斗功能
+        // Check whether VIP unlocks the quick battle feature
         var vipLevel = nm.UserSyncData.UserStatusDtoInfo.Vip;
         var vipTable = MementoMori.Ortega.Share.Masters.VipTable.GetByLevel(vipLevel);
         
@@ -107,7 +107,7 @@ public partial class BossQuickBattleHandler : IGameActionHandler
             return true;
         }
 
-        // 检查是否通过关卡进度解锁
+        // Check whether it is unlocked through stage progress
         var bossClearMaxQuestId = nm.UserSyncData.UserBattleBossDtoInfo.BossClearMaxQuestId;
         var openContent = MementoMori.Ortega.Share.Masters.OpenContentTable.GetByOpenCommandType(
             MementoMori.Ortega.Share.Enums.OpenCommandType.BossBattleQuick);

@@ -4,7 +4,7 @@ using Quartz;
 namespace MementoMori.Api.Jobs;
 
 /// <summary>
-/// 暂停到期: 清掉暂停, 重新注册所有定时任务
+/// Pause expired: clear the pause and re-register all scheduled jobs
 /// </summary>
 public class ResumeJob : IJob
 {

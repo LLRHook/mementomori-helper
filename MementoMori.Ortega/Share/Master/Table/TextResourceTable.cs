@@ -59,7 +59,7 @@ public class TextResourceTable : ITable
     }
 
     /// <summary>
-    /// 读某个语言的全部文本, 不改服务器自己用的语言 (以前前端拉语言包会把全局语言切过去)
+    /// Read all text for a given language without changing the language the server itself uses (previously, the frontend pulling a language pack would switch the global language)
     /// </summary>
     public Dictionary<string, string> ReadAll(LanguageType languageType)
     {
@@ -238,7 +238,7 @@ public class TextResourceTable : ITable
     }
 
     /// <summary>
-    /// 语言对应的 Master 文件名 (不带路径)。外部 (如本地化缓存) 需要据此判断文件是否被更新过。
+    /// Master file name for a language (without path). Outside callers (e.g. the localization cache) use it to tell whether the file has been updated.
     /// </summary>
     public static string GetMbName(LanguageType languageType)
     {

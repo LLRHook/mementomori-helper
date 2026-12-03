@@ -5,7 +5,7 @@ using MementoMori.Api.Infrastructure;
 namespace MementoMori.Api.Jobs;
 
 /// <summary>
-/// 基础 Job 类，提供通用的账户获取逻辑
+/// Base Job class providing common account-retrieval logic
 /// </summary>
 public abstract class AccountJobBase : IJob
 {
@@ -33,19 +33,19 @@ public abstract class AccountJobBase : IJob
 
         try
         {
-            // 1. 获取账户上下文
+            // 1. Get the account context
             var accountContext = await AccountManager.GetOrCreateAsync(userId);
 
-            // 2. 随机抖动 (Jitter) - 仅针对定时触发的任务，手动触发的可以不抖动
+            // 2. Random jitter - only for scheduled triggers; manually triggered jobs can skip it
             if (context.Trigger.Key.Name.Contains("trigger"))
             {
                 await RandomJitterAsync(userId, jobLogger);
             }
 
-            // 3. 确保已登录（如果没有有效 Session 则尝试静默登录）
+            // 3. Make sure the account is logged in (try a silent login if there is no valid Session)
             await EnsureLoggedInAsync(accountContext, jobLogger);
 
-            // 4. 执行业务逻辑
+            // 4. Run the business logic
             await ExecuteAsync(context, accountContext);
         }
         catch (Exception ex)
@@ -58,15 +58,15 @@ public abstract class AccountJobBase : IJob
     protected virtual async Task RandomJitterAsync(long userId, JobLogger jobLogger)
     {
         var random = new Random();
-        var delaySeconds = random.Next(5, 31); // 5-30秒随机，避免并发峰值
+        var delaySeconds = random.Next(5, 31); // 5-30 s random, to avoid concurrency peaks
         Logger.LogInformation("Job {JobType} for user {UserId} will start after jitter delay of {Delay}s", GetType().Name, userId, delaySeconds);
-        // await jobLogger.LogAsync(userId, $"等待执行抖动 ({delaySeconds}s)...");
+        // await jobLogger.LogAsync(userId, $"Waiting for execution jitter ({delaySeconds}s)...");
         await Task.Delay(TimeSpan.FromSeconds(delaySeconds));
     }
 
     protected virtual async Task EnsureLoggedInAsync(AccountContext accountContext, JobLogger jobLogger)
     {
-        // TODO: 完善 Session 有效性检查。目前仅检查内存状态
+        // TODO: Improve the Session validity check. Currently only the in-memory state is checked
         if (accountContext.AccountInfo.IsLoggedIn)
         {
             return;

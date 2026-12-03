@@ -1,7 +1,7 @@
 /**
- * Ortega 版 Atlas 资源管理（基于 `Ortega_Common_Manager_AtlasManager`）
- * - 保留函数与分支逻辑，最终返回拼接后的 URL
- * - URL 规则使用 [`src/lib/asset-constants.ts`](src/lib/asset-constants.ts) 的 `BASE_URL_LOCAL`
+ * Ortega-style Atlas asset management (based on `Ortega_Common_Manager_AtlasManager`)
+ * - Keeps the functions and branching logic, and finally returns the assembled URL
+ * - URL rules use `BASE_URL_LOCAL` from [`src/lib/asset-constants.ts`](src/lib/asset-constants.ts)
  */
 
 import { BattleFieldCharacterGroupType } from '@/api/generated/battleFieldCharacterGroupType';
@@ -81,7 +81,7 @@ export class OrtegaAtlasManager {
     }
 
     static load() {
-        // URL 版不需要资源加载，保留接口。
+        // The URL version needs no asset loading; the interface is kept.
     }
 
     static isAllLoaded(): boolean {
@@ -89,7 +89,7 @@ export class OrtegaAtlasManager {
     }
 
     static onDestroy() {
-        // URL 版不需要资源释放，保留接口。
+        // The URL version needs no asset release; the interface is kept.
     }
 
     static getSprite(name: string): string {

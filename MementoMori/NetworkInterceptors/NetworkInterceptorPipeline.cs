@@ -20,7 +20,7 @@ public class NetworkInterceptorPipeline
 
         foreach (var interceptor in _interceptors.AsReadOnly().Reverse())
         {
-            var next = handler; // 这里保存当前的 Next
+            var next = handler; // Save the current Next here
             handler = async r => await interceptor.InterceptAsync(r, req1 => next(req1));
         }
 

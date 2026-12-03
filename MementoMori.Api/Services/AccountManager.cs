@@ -7,7 +7,7 @@ using MementoMori.Api.Utils;
 namespace MementoMori.Api.Services;
 
 /// <summary>
-/// 账户上下文 - 每个账户的独立实例
+/// Account context - an independent instance per account
 /// </summary>
 public class AccountContext
 {
@@ -17,8 +17,8 @@ public class AccountContext
 }
 
 /// <summary>
-/// 账户管理器 - 单例服务
-/// 管理所有游戏账号及其独立的业务实例，使用 SQLite (FreeSql) 持久化
+/// Account manager - singleton service
+/// Manages all game accounts and their independent business instances, persisted with SQLite (FreeSql)
 /// </summary>
 [RegisterSingleton]
 [AutoConstructor]
@@ -28,11 +28,11 @@ public partial class AccountManager
     private readonly IServiceProvider _serviceProvider;
     private readonly IFreeSql _fsql;
     
-    // 内存中的活跃账户上下文（包含 NetworkManager 和实时登录状态）
+    // Active account contexts in memory (including NetworkManager and live login state)
     private readonly ConcurrentDictionary<long, Lazy<Task<AccountContext>>> _activeAccounts = new();
 
     /// <summary>
-    /// 获取或创建账户上下文
+    /// Get or create the account context
     /// </summary>
     public async Task<AccountContext> GetOrCreateAsync(long userId)
     {
@@ -42,7 +42,7 @@ public partial class AccountManager
             {
                 _logger.LogInformation("Creating account context for user {UserId}", id);
 
-                // 从数据库加载账户信息
+                // Load account info from the database
                 var entity = await _fsql.Select<AccountEntity>()
                     .Where(a => a.UserId == id)
                     .FirstAsync();
@@ -54,26 +54,26 @@ public partial class AccountManager
 
                 var accountInfo = MapToDto(entity);
 
-                // 为该账户创建独立的 NetworkManager 实例
+                // Create an independent NetworkManager instance for this account
                 var networkManager = _serviceProvider.GetRequiredService<NetworkManager>();
                 networkManager.UserId = id;
                 networkManager.SessionLost += () => UpdateLoginStatus(id, false);
 
-                // 恢复持久化的 AccessToken（若存在）
+                // Restore the persisted AccessToken (if present)
                 if (!string.IsNullOrWhiteSpace(entity.OrtegaAccessToken))
                 {
                     networkManager.MoriHttpClientHandler.SetAccessToken(entity.OrtegaAccessToken);
                     _logger.LogInformation("Restored persisted access token for user {UserId}", id);
                 }
 
-                // 恢复持久化的设备 UUID（若存在）
+                // Restore the persisted device UUID (if present)
                 if (!string.IsNullOrWhiteSpace(entity.OrtegaUuid))
                 {
                     networkManager.MoriHttpClientHandler.SetOrtegaUuid(entity.OrtegaUuid, false);
                     _logger.LogInformation("Restored persisted ortega uuid for user {UserId}", id);
                 }
 
-                // 恢复已持久化的 Game API Host（不发请求，避免 CommonNoSession）
+                // Restore the persisted Game API Host (no request is sent, to avoid CommonNoSession)
                 if (!string.IsNullOrWhiteSpace(entity.GameApiHost))
                 {
                     try
@@ -87,7 +87,7 @@ public partial class AccountManager
                     }
                 }
 
-                // 监听 token 轮换并持久化
+                // Listen for token rotation and persist it
                 networkManager.MoriHttpClientHandler.AccessTokenUpdated += token =>
                 {
                     try
@@ -100,7 +100,7 @@ public partial class AccountManager
                     }
                 };
 
-                // 监听设备 UUID 更新并持久化
+                // Listen for device UUID updates and persist them
                 networkManager.MoriHttpClientHandler.OrtegaUuidUpdated += uuid =>
                 {
                     try
@@ -113,10 +113,10 @@ public partial class AccountManager
                     }
                 };
 
-                // 确保当前使用的 UUID 已落库（首次接入旧数据时补写）
+                // Make sure the UUID currently in use is stored in the database (written back when old data is first adopted)
                 PersistOrtegaUuid(id, networkManager.MoriHttpClientHandler.OrtegaUuid);
 
-                // 监听 GameApiHost 更新并持久化
+                // Listen for GameApiHost updates and persist them
                 networkManager.GameApiHostUpdated += gameApiHost =>
                 {
                     try
@@ -129,7 +129,7 @@ public partial class AccountManager
                     }
                 };
 
-                // 创建账户上下文
+                // Create the account context
                 var context = new AccountContext
                 {
                     AccountInfo = accountInfo,
@@ -141,21 +141,21 @@ public partial class AccountManager
     }
 
     /// <summary>
-    /// 获取所有账户信息
+    /// Get all account info
     /// </summary>
     public List<AccountDto> GetAllAccountInfos()
     {
         var entities = _fsql.Select<AccountEntity>().ToList();
         var dtos = entities.Select(MapToDto).ToList();
 
-        // 填充内存中的登录状态
+        // Fill in the in-memory login state
         foreach (var dto in dtos)
         {
             if (_activeAccounts.TryGetValue(dto.UserId, out var lazyContext) && lazyContext.IsValueCreated)
             {
-                // 注意：这里可能需要从已创建的 context 中获取实际状态，
-                // 但为了简单，我们假设只要在 activeAccounts 中且已登录就是 true
-                // 实际上 UpdateLoginStatus 会同步更新这些 DTO
+                // Note: the actual state may need to be fetched from an already created context here,
+                // but for simplicity we assume that any account in activeAccounts that is logged in counts as true
+                // Actually, UpdateLoginStatus synchronously updates these properties of the DTO
                 dto.IsLoggedIn = lazyContext.Value.Result.AccountInfo.IsLoggedIn;
             }
         }
@@ -164,7 +164,7 @@ public partial class AccountManager
     }
 
     /// <summary>
-    /// 添加账户信息
+    /// Add account info
     /// </summary>
     public AccountDto AddAccount(long userId, string clientKey, string name)
     {
@@ -186,14 +186,14 @@ public partial class AccountManager
     }
 
     /// <summary>
-    /// 删除账号
+    /// Delete an account
     /// </summary>
     public async Task DeleteAccountAsync(long userId)
     {
-        // 从数据库删除
+        // Delete from the database
         await _fsql.Delete<AccountEntity>().Where(a => a.UserId == userId).ExecuteAffrowsAsync();
         
-        // 从活跃缓存中移除并释放资源
+        // Remove from the active cache and release resources
         if (_activeAccounts.TryRemove(userId, out var lazyContext))
         {
             if (lazyContext.IsValueCreated)
@@ -206,11 +206,11 @@ public partial class AccountManager
     }
 
     /// <summary>
-    /// 更新账号登录状态（仅内存更新持久化部分字段）
+    /// Update the account login status (updates memory and persists some fields)
     /// </summary>
     public void UpdateLoginStatus(long userId, bool isLoggedIn, long? worldId = null)
     {
-        // 1. 更新数据库中的持久化字段（LastLoginTime, CurrentWorldId）
+        // 1. Update the persisted fields in the database (LastLoginTime, CurrentWorldId)
         if (isLoggedIn)
         {
             _fsql.Update<AccountEntity>()
@@ -220,7 +220,7 @@ public partial class AccountManager
                 .ExecuteAffrows();
         }
 
-        // 2. 更新内存中活跃上下文的状态
+        // 2. Update the state of the active in-memory context
         if (_activeAccounts.TryGetValue(userId, out var lazyContext) && lazyContext.IsValueCreated)
         {
             var accountInfo = lazyContext.Value.Result.AccountInfo;
@@ -281,7 +281,7 @@ public partial class AccountManager
             Name = entity.Name,
             LastLoginTime = entity.LastLoginTime,
             CurrentWorldId = entity.CurrentWorldId,
-            IsLoggedIn = false // 初始状态为未登录，由 UpdateLoginStatus 或内存状态决定
+            IsLoggedIn = false // Initial state is not logged in; determined by UpdateLoginStatus or the in-memory state
         };
     }
 }

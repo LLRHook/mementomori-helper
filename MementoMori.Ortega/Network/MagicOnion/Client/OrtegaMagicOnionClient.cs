@@ -15,15 +15,15 @@ using MementoMori.Ortega.Share.MagicOnionShare.Response;
 namespace MementoMori.Ortega.Network.MagicOnion.Client
 {
     /// <summary>
-    /// 游戏的 MagicOnion 客户端实现，处理所有实时通信功能。
-    /// 包括本地突袭、公会战、聊天等功能。
+    /// Game MagicOnion client implementation; handles all real-time communication features.
+    /// Includes local raid, guild war, chat and more.
     /// </summary>
     public class OrtegaMagicOnionClient : MagicOnionClient<IOrtegaSender, IOrtegaReceiver>, IOrtegaReceiver, IDisconnectReceiver
     {
-        #region 聊天相关方法
+        #region Chat methods
 
         /// <summary>
-        /// 初始化聊天信息列表
+        /// Initialize the chat message lists
         /// </summary>
         public void InitChat()
         {
@@ -38,18 +38,18 @@ namespace MementoMori.Ortega.Network.MagicOnion.Client
         }
 
         /// <summary>
-        /// 获取指定类型的最新聊天信息
+        /// Get the latest chat message of the given type
         /// </summary>
-        /// <param name="chatType">聊天类型</param>
-        /// <param name="chatViewType">聊天视图类型</param>
-        /// <returns>最新的有效聊天信息，如果没有则返回 null</returns>
+        /// <param name="chatType">Chat type</param>
+        /// <param name="chatViewType">Chat view type</param>
+        /// <returns>The latest valid chat message, or null if there is none</returns>
         public ChatInfo GetLatestChatInfo(ChatType chatType, ChatViewType chatViewType)
         {
             if (_chatInfoList == null) return null;
             
             if (_chatInfoList.TryGetValue(chatType, out var list))
             {
-                // 从后往前遍历，找到第一个不被过滤的聊天信息
+                // Iterate from the end to find the first chat message that is not filtered out
                 for (int i = list.Count - 1; i >= 0; i--)
                 {
                     var chatInfo = list[i];
@@ -63,20 +63,20 @@ namespace MementoMori.Ortega.Network.MagicOnion.Client
         }
 
         /// <summary>
-        /// 检查聊天信息是否应该被过滤（被屏蔽的玩家或共享信息）
+        /// Check whether a chat message should be filtered out (blocked player or shared info)
         /// </summary>
-        /// <param name="chatInfo">聊天信息</param>
-        /// <param name="chatViewType">聊天视图类型</param>
-        /// <returns>true 表示应该被过滤，false 表示保留</returns>
+        /// <param name="chatInfo">Chat message</param>
+        /// <param name="chatViewType">Chat view type</param>
+        /// <returns>true if it should be filtered out, false to keep it</returns>
         private bool IsRemoveBlockPlayerAndSharedInfoChat(ChatInfo chatInfo, ChatViewType chatViewType)
         {
-            // 检查玩家是否被屏蔽
+            // Check whether the player is blocked
             // if (_blockedPlayerIds != null && _blockedPlayerIds.Contains(chatInfo.PlayerId))
             // {
             //     return true;
             // }
             
-            // 如果 chatViewType 不是 Chat（即 GuildChat 或 PlayVideoComment），检查是否是共享信息
+            // If chatViewType is not Chat (i.e. GuildChat or PlayVideoComment), check whether it is shared info
             if (chatViewType != ChatViewType.Chat && chatInfo.IsSharedInfo())
             {
                 return true;
@@ -86,7 +86,7 @@ namespace MementoMori.Ortega.Network.MagicOnion.Client
         }
 
         /// <summary>
-        /// 获取指定类型的聊天信息列表
+        /// Get the chat message list of the given type
         /// </summary>
         public List<ChatInfo> GetChatInfos(ChatType chatType)
         {
@@ -103,7 +103,7 @@ namespace MementoMori.Ortega.Network.MagicOnion.Client
         }
 
         /// <summary>
-        /// 获取所有世界频道的玩家ID
+        /// Get the player IDs of all world channels
         /// </summary>
         public List<long> GetAllWorldPlayerIds()
         {
@@ -126,7 +126,7 @@ namespace MementoMori.Ortega.Network.MagicOnion.Client
         }
 
         /// <summary>
-        /// 获取聊天选项数据
+        /// Get chat option data
         /// </summary>
         public ChatOptionData GetChatOptionData(ChatType chatType, ChatIdentityInfo chatIdentityInfo)
         {
@@ -144,7 +144,7 @@ namespace MementoMori.Ortega.Network.MagicOnion.Client
         }
 
         /// <summary>
-        /// 添加聊天选项数据
+        /// Add chat option data
         /// </summary>
         public void AddChatOptionData(ChatOptionData chatOptionData)
         {
@@ -152,7 +152,7 @@ namespace MementoMori.Ortega.Network.MagicOnion.Client
         }
 
         /// <summary>
-        /// 清除公会聊天记录
+        /// Clear guild chat history
         /// </summary>
         public void ClearGuildChat()
         {
@@ -163,7 +163,7 @@ namespace MementoMori.Ortega.Network.MagicOnion.Client
         }
 
         /// <summary>
-        /// 清除SvS聊天记录
+        /// Clear SvS chat history
         /// </summary>
         public void ClearSvsChat()
         {
@@ -174,7 +174,7 @@ namespace MementoMori.Ortega.Network.MagicOnion.Client
         }
 
         /// <summary>
-        /// 清除世界聊天记录
+        /// Clear world chat history
         /// </summary>
         public void ClearWorldChat()
         {
@@ -185,7 +185,7 @@ namespace MementoMori.Ortega.Network.MagicOnion.Client
         }
 
         /// <summary>
-        /// 清除屏蔽聊天记录
+        /// Clear blocked chat history
         /// </summary>
         public void ClearBlockChat()
         {
@@ -196,7 +196,7 @@ namespace MementoMori.Ortega.Network.MagicOnion.Client
         }
 
         /// <summary>
-        /// 发送聊天消息
+        /// Send a chat message
         /// </summary>
         public void SendChatMessageAsync(ChatType chatType, string message)
         {
@@ -212,26 +212,26 @@ namespace MementoMori.Ortega.Network.MagicOnion.Client
         }
 
         /// <summary>
-        /// 发送加入公会聊天
+        /// Send join guild chat
         /// </summary>
         public void SendChatJoinGuildAsync()
         {
             TryReconnect();
-            // 加入公会聊天频道，无需发送特定请求
+            // Join the guild chat channel; no specific request needs to be sent
         }
 
         /// <summary>
-        /// 过滤被屏蔽玩家的聊天
+        /// Filter chat from blocked players
         /// </summary>
         private List<ChatInfo> GetRemovedBlockPlayerChat(List<ChatInfo> chatList)
         {
-            // TODO: 实现屏蔽玩家过滤逻辑
+            // TODO: Implement blocked-player filter logic
             return chatList ?? new List<ChatInfo>();
         }
 
         #endregion
 
-        #region 构造函数和初始化
+        #region Constructor and initialization
 
         public OrtegaMagicOnionClient(GrpcChannel channel, long playerId, string authToken, IMagicOnionLocalRaidNotificaiton localRaidNotificaiton)
             : base(channel, playerId, authToken)
@@ -251,7 +251,7 @@ namespace MementoMori.Ortega.Network.MagicOnion.Client
 
         #endregion
 
-        #region Setup 方法
+        #region Setup methods
 
         public void SetupLocalRaid(IMagicOnionLocalRaidReceiver localRaidReceiver, IMagicOnionErrorReceiver errorReceiver)
         {
@@ -326,7 +326,7 @@ namespace MementoMori.Ortega.Network.MagicOnion.Client
 
         #endregion
 
-        #region 基础方法
+        #region Basic methods
 
         public long GetPlayerId()
         {
@@ -359,7 +359,7 @@ namespace MementoMori.Ortega.Network.MagicOnion.Client
 
         #endregion
 
-        #region IOrtegaReceiver 实现
+        #region IOrtegaReceiver implementation
 
         void IDisconnectReceiver.OnDisconnect()
         {
@@ -376,7 +376,7 @@ namespace MementoMori.Ortega.Network.MagicOnion.Client
 
         void IOrtegaReceiver.OnError(ErrorCode errorCode)
         {
-            // 处理 LocalRaid 相关错误
+            // Handle LocalRaid-related errors
             if (errorCode > ErrorCode.MagicOnionLocalRaidLeaveRoomNotExistRoom)
             {
                 if (errorCode == ErrorCode.MagicOnionLocalRaidExpiredLocalRaidQuest ||
@@ -392,7 +392,7 @@ namespace MementoMori.Ortega.Network.MagicOnion.Client
                 _currentLocalRaidPartyInfo = null;
             }
 
-            // 认证失败
+            // Authentication failed
             if (errorCode == ErrorCode.MagicOnionAuthenticationFail)
             {
                 FailedAuthentication();
@@ -404,7 +404,7 @@ namespace MementoMori.Ortega.Network.MagicOnion.Client
 
         #endregion
 
-        #region GvG 公会战方法
+        #region GvG guild war methods
 
         public void SendGvgAddCastleParty(BattleType battleType, long castleId, List<long> characterIds, int memberCount)
         {
@@ -542,7 +542,7 @@ namespace MementoMori.Ortega.Network.MagicOnion.Client
         }
 
         /// <summary>
-        /// 设置城池备注
+        /// Set castle note
         /// </summary>
         public void SetGvgMemo(BattleType battleType, long castleId, GvgCastleMemoMarkType memoMarkType, string memoMessage)
         {
@@ -567,7 +567,7 @@ namespace MementoMori.Ortega.Network.MagicOnion.Client
         }
 
         /// <summary>
-        /// 重置城池备注
+        /// Reset castle note
         /// </summary>
         public void ResetGvgMemo(BattleType battleType, long castleId)
         {
@@ -588,7 +588,7 @@ namespace MementoMori.Ortega.Network.MagicOnion.Client
 
         #endregion
 
-        #region GvG 接收器实现
+        #region GvG receiver implementation
 
         void IOrtegaReceiver.OnGlobalGvgEndCastleBattle(OnEndCastleBattleResponse response)
         {
@@ -662,7 +662,7 @@ namespace MementoMori.Ortega.Network.MagicOnion.Client
 
         #endregion
 
-        #region 其他接收器实现
+        #region Other receiver implementations
 
         void IOrtegaReceiver.OnNoticeGuildTowerInfo(GuildTowerInfoResponse response)
         {
@@ -688,7 +688,7 @@ namespace MementoMori.Ortega.Network.MagicOnion.Client
         {
             if (response.ReactChatInfoList.IsNullOrEmpty()) return;
 
-            // 按是否是自己发送的排序（自己的在前面）
+            // Sort by whether it was sent by the player (own messages first)
             var orderedList = response.ReactChatInfoList
                 .OrderByDescending(x => x.ReactPlayerId == _playerId)
                 .ToList();
@@ -707,7 +707,7 @@ namespace MementoMori.Ortega.Network.MagicOnion.Client
                     chatOptionData.ChatReactionCountMap = new Dictionary<ChatReactionType, int>();
                 }
 
-                // 更新反应计数
+                // Update reaction counts
                 if (chatOptionData.ChatReactionCountMap.ContainsKey(reactChatInfo.ChatReactionType))
                 {
                     chatOptionData.ChatReactionCountMap[reactChatInfo.ChatReactionType]++;
@@ -717,7 +717,7 @@ namespace MementoMori.Ortega.Network.MagicOnion.Client
                     chatOptionData.ChatReactionCountMap[reactChatInfo.ChatReactionType] = 1;
                 }
 
-                // 更新自己的反应类型
+                // Update the player's own reaction type
                 if (reactChatInfo.ReactPlayerId == _playerId)
                 {
                     chatOptionData.MyChatReactionType = reactChatInfo.ChatReactionType;
@@ -747,7 +747,7 @@ namespace MementoMori.Ortega.Network.MagicOnion.Client
 
         void IOrtegaReceiver.OnNoticePrivateMessage(OnNoticePrivateMessageResponse response)
         {
-            // TODO: 检查是否被屏蔽
+            // TODO: Check whether blocked
             // var isBlocked = UserDataManager.Instance.IsBlockedPlayer(response.PlayerId);
             // if (isBlocked) return;
 
@@ -813,7 +813,7 @@ namespace MementoMori.Ortega.Network.MagicOnion.Client
 
         #endregion
 
-        #region LocalRaid 本地突袭方法
+        #region LocalRaid methods
 
         public LocalRaidPartyInfo GetCurrentLocalRaidPartyInfo()
         {
@@ -1029,7 +1029,7 @@ namespace MementoMori.Ortega.Network.MagicOnion.Client
 
         #endregion
 
-        #region LocalRaid 接收器实现
+        #region LocalRaid receiver implementation
 
         void IOrtegaReceiver.OnDisbandRoom()
         {
@@ -1044,7 +1044,7 @@ namespace MementoMori.Ortega.Network.MagicOnion.Client
 
         void IOrtegaReceiver.OnInvite(OnInviteResponse response)
         {
-            // 如果已经在房间中，自动拒绝其他邀请
+            // If already in a room, automatically decline other invitations
             if (_currentLocalRaidPartyInfo != null)
             {
                 if (_currentLocalRaidPartyInfo.RoomId != response.RoomId && _sender != null)
@@ -1065,7 +1065,7 @@ namespace MementoMori.Ortega.Network.MagicOnion.Client
             _currentLocalRaidPartyInfo = response.LocalRaidPartyInfo;
             _localRaidReceiver?.OnJoinRoom(response);
 
-            // 如果不是房主且是被邀请的，通知
+            // If not the room owner and was invited, notify
             if (_currentLocalRaidPartyInfo != null && _currentLocalRaidPartyInfo.LeaderPlayerId != _playerId)
             {
                 if (IsLocalRaidInvitedInRoom())
@@ -1090,7 +1090,7 @@ namespace MementoMori.Ortega.Network.MagicOnion.Client
         {
             _localRaidReceiver?.OnRefuse();
 
-            // 如果是房主，通知被拒绝
+            // If the room owner, notify of the rejection
             if (_currentLocalRaidPartyInfo != null && _currentLocalRaidPartyInfo.LeaderPlayerId == _playerId)
             {
                 _localRaidNotificaiton?.OnRefused();
@@ -1102,7 +1102,7 @@ namespace MementoMori.Ortega.Network.MagicOnion.Client
         {
             _localRaidReceiver?.OnStartBattle();
 
-            // 如果不是房主且不是自动开始，通知
+            // If not the room owner and not auto-start, notify
             if (_currentLocalRaidPartyInfo != null)
             {
                 if (_currentLocalRaidPartyInfo.LeaderPlayerId != _playerId && !_currentLocalRaidPartyInfo.IsAutoStart)
@@ -1123,7 +1123,7 @@ namespace MementoMori.Ortega.Network.MagicOnion.Client
             _currentLocalRaidPartyInfo = response.LocalRaidPartyInfo;
             _localRaidReceiver?.OnUpdateRoom(response);
 
-            // 如果是房主，检查是否所有人都准备好了且是自动开始
+            // If the room owner, check whether everyone is ready and it is auto-start
             if (_currentLocalRaidPartyInfo != null && _currentLocalRaidPartyInfo.LeaderPlayerId == _playerId)
             {
                 if (_currentLocalRaidPartyInfo.IsAutoStart && IsLocalRaidReadyInRoom())
@@ -1135,7 +1135,7 @@ namespace MementoMori.Ortega.Network.MagicOnion.Client
 
         #endregion
 
-        #region 私有字段
+        #region Private fields
 
         private IMagicOnionChatReceiver _chatReceiver;
         private IMagicOnionGvgReceiver _gvgLocalReceiver;

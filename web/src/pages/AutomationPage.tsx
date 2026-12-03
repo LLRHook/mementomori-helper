@@ -34,7 +34,7 @@ import { ItemsConfig } from '@/api/generated/itemsConfig';
 import { GuildTowerOption } from '@/api/generated/guildTowerOption';
 import { JobStatusDto } from '@/api/generated/jobStatusDto';
 
-// 导入子模块组件
+// Import sub-module components
 import { AutomationSection } from '@/components/settings/AutomationSection';
 import { BattleSection } from '@/components/settings/BattleSection';
 import { SocialSection } from '@/components/settings/SocialSection';
@@ -49,7 +49,7 @@ export function AutomationPage() {
     const [activeAccountName, setActiveAccountName] = useState('');
     const [status, setStatus] = useState<JobStatusDto[]>([]);
 
-    // 各模块配置状态
+    // Per-module config state
     const [autoJob, setAutoJob] = useState<AutoJobModel>(() => ({ ...new AutoJobModel() }));
     const [battleLeague, setBattleLeague] = useState<PvpOption>(() => ({ ...new PvpOption() }));
     const [legendLeague, setLegendLeague] = useState<PvpOption>(() => ({ ...new PvpOption() }));
@@ -63,7 +63,7 @@ export function AutomationPage() {
     const [items, setItems] = useState<ItemsConfig>(() => ({ ...new ItemsConfig() }));
     const [guildTower, setGuildTower] = useState<GuildTowerOption>(() => ({ ...new GuildTowerOption() }));
 
-    // 加载配置数据
+    // Load config data
     const loadSettings = useCallback(async (userId: number) => {
         setLoading(true);
         try {
@@ -131,7 +131,7 @@ export function AutomationPage() {
         }
     }, [currentAccountId, loadSettings]);
 
-    // 定时刷新任务状态 (每30秒)
+    // Periodically refresh task status (every 30 seconds)
     useEffect(() => {
         if (!currentAccountId) return;
 
@@ -148,7 +148,7 @@ export function AutomationPage() {
         return () => clearInterval(interval);
     }, [currentAccountId]);
 
-    // 刷新任务状态
+    // Refresh task status
     const refreshJobStatus = async () => {
         if (!currentAccountId) return;
         try {
@@ -159,13 +159,13 @@ export function AutomationPage() {
         }
     };
 
-    // 保存配置处理
+    // Save config handler
     const handleSave = async (key: string, value: unknown) => {
         if (!currentAccountId) return;
         try {
             await settingsApi.saveSetting(currentAccountId, key, value);
 
-            // 如果是 autojob 配置，刷新任务状态
+            // If this is an autojob config, refresh task status
             if (key === 'autojob') {
                 await refreshJobStatus();
             }

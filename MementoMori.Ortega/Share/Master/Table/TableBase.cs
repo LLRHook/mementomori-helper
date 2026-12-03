@@ -119,7 +119,7 @@ namespace MementoMori.Ortega.Share.Master.Table
 		}
 
 		// [FieldOffset(Offset = "0x0")]
-		// 服务器不再下发的表 (如 BountyQuestEventMB) 没有文件, 保持空表而不是 null
+		// Tables the server no longer sends (e.g. BountyQuestEventMB) have no file; keep an empty table instead of null
 		protected TM[] _datas = Array.Empty<TM>();
 	}
 }

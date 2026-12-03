@@ -15,7 +15,7 @@ const LANGUAGE_LABELS: Record<string, string> = {
 
 const LANGUAGES = SUPPORTED_LANGUAGES.map(code => ({ code, label: LANGUAGE_LABELS[code] ?? code }));
 
-/** 浅色/深色切换 (顶栏和账号页共用) */
+/** Light/dark toggle (shared by the top bar and the account page) */
 export function ThemeToggle() {
     const { t } = useLocalizationStore();
     const [theme, setTheme] = useState<Theme>(getTheme);
@@ -31,7 +31,7 @@ export function ThemeToggle() {
     );
 }
 
-/** 语言菜单: 显示当前语言, 不只是一个地球 */
+/** Language menu: shows the current language, not just a globe */
 export function LanguageMenu() {
     const { t, currentLanguage, setLanguage } = useLocalizationStore();
     return (

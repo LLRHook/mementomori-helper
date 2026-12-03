@@ -11,10 +11,10 @@ export const apiClient = axios.create({
     timeout: 30000, // 30 seconds
 });
 
-// 请求拦截器
+// Request interceptor
 apiClient.interceptors.request.use(
     (config) => {
-        // 可以在这里添加认证 token 等
+        // Auth tokens etc. can be added here
         return config;
     },
     (error) => {
@@ -22,21 +22,21 @@ apiClient.interceptors.request.use(
     }
 );
 
-// 响应拦截器
+// Response interceptor
 apiClient.interceptors.response.use(
     (response) => {
         return response;
     },
     (error) => {
-        // 统一错误处理
+        // Unified error handling
         if (error.response) {
-            // 服务器返回错误状态码
+            // The server returned an error status code
             console.error('API Error:', error.response.status, error.response.data);
         } else if (error.request) {
-            // 请求已发出但没有收到响应
+            // The request was sent but no response was received
             console.error('Network Error:', error.message);
         } else {
-            // 其他错误
+            // Other errors
             console.error('Error:', error.message);
         }
         return Promise.reject(error);

@@ -30,7 +30,7 @@ export const useLogStore = create<LogState>()((set, get) => ({
 
     addLog: (log: JobLog) => {
         set((state) => ({
-            logs: [...state.logs, log].slice(-MAX_LOGS) // 新日志追加到末尾，保留最近100条
+            logs: [...state.logs, log].slice(-MAX_LOGS) // Append new log to the end, keep the latest 100
         }));
     },
 

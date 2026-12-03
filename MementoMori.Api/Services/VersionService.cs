@@ -13,7 +13,7 @@ using Microsoft.Extensions.Logging;
 namespace MementoMori.Api.Services;
 
 /// <summary>
-/// 版本服务 - 负责探测和维护游戏版本信息
+/// Version service - detects and maintains the game version info
 /// </summary>
 [RegisterSingleton]
 [AutoConstructor]
@@ -31,12 +31,12 @@ public partial class VersionService
     [AutoConstructorInitializer]
     private void Initialize()
     {
-        // 从配置初始化
+        // Initialize from config
         AppVersion = _configuration["Auth:AppVersion"] ?? "2.14.0";
     }
 
     /// <summary>
-    /// 刷新并探测最新版本
+    /// Refresh and detect the latest version
     /// </summary>
     public async Task RefreshVersionAsync()
     {
@@ -45,7 +45,7 @@ public partial class VersionService
         {
             _logger.LogInformation("Refreshing game version info...");
 
-            // 1. 尝试从官网获取最新版本
+            // 1. Try to get the latest version from the official site
             string? webVersion = await TryGetVersionFromWebAsync();
             if (webVersion != null)
             {
@@ -53,7 +53,7 @@ public partial class VersionService
                 _logger.LogInformation("Found latest version from web: {Version}", AppVersion);
             }
 
-            // 2. 验证版本并获取 MasterUriFormat
+            // 2. Verify the version and get MasterUriFormat
             await ProbeAndVerifyVersionAsync();
         }
         catch (Exception ex)
@@ -92,7 +92,7 @@ public partial class VersionService
         var authUrl = _configuration["Auth:AuthUrl"] ?? "https://prd1-auth.mememori-boi.com/api/";
         var baseUri = new Uri(authUrl);
         
-        // 获取 GetDataUriRequest 的 API 路径
+        // Get the API path of GetDataUriRequest
         var path = typeof(GetDataUriRequest).GetCustomAttribute<OrtegaAuthAttribute>()?.Uri ?? "auth/get-data-uri";
         var uri = new Uri(baseUri, path);
 
@@ -128,7 +128,7 @@ public partial class VersionService
                     var statusCode = statusCodes.FirstOrDefault();
                     if (statusCode == "0")
                     {
-                        // 成功！更新版本信息
+                        // Success! Update the version info
                         AppVersion = currentTryVersion;
                         
                         if (response.Headers.TryGetValues("ortegamasterversion", out var masterVersions))
@@ -152,7 +152,7 @@ public partial class VersionService
 
                     if (error.ErrorCode == ErrorCode.CommonRequireClientUpdate)
                     {
-                        // 需要更新版本，尝试递增
+                        // The version needs updating; try incrementing
                         var version = new Version(currentTryVersion);
                         if (buildAddCount > 0)
                         {

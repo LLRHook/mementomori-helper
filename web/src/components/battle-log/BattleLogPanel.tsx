@@ -12,8 +12,8 @@ interface BattleLogPanelProps {
 }
 
 /**
- * 战斗日志面板组件 - 状态机版本
- * 显示完整的战斗日志，自动滚动到当前播放位置
+ * Battle log panel component - state machine version
+ * Shows the full battle log and auto-scrolls to the currently playing position
  */
 export function BattleLogPanel({
     snapshots,
@@ -25,7 +25,7 @@ export function BattleLogPanel({
     const containerRef = useRef<HTMLDivElement>(null);
     const currentEventRef = useRef<HTMLDivElement>(null);
     
-    // 按回合分组快照
+    // Group snapshots by turn
     const groupedSnapshots = useMemo(() => {
         const grouped = new Map<number, BattleStateSnapshot[]>();
         snapshots.forEach(snapshot => {
@@ -38,7 +38,7 @@ export function BattleLogPanel({
         return grouped;
     }, [snapshots]);
     
-    // 自动滚动到当前事件
+    // Auto-scroll to the current event
     useEffect(() => {
         if (currentEventRef.current && containerRef.current) {
             const container = containerRef.current;
@@ -56,7 +56,7 @@ export function BattleLogPanel({
         }
     }, [currentIndex]);
     
-    // 判断事件状态
+    // Determine event state
     const getEventStatus = useCallback((index: number) => {
         if (index === currentIndex) return 'current';
         if (index < currentIndex) return 'past';
@@ -79,7 +79,7 @@ export function BattleLogPanel({
             <div className="py-2 px-1">
                 {Array.from(groupedSnapshots.entries()).map(([turn, turnSnapshots]) => (
                     <div key={turn} className="mb-2">
-                        {/* 回合分隔标题 */}
+                        {/* Turn separator heading */}
                         <div className="sticky top-0 z-10 bg-gradient-to-b from-muted via-muted to-transparent pb-2 pt-1">
                             <div className="flex items-center gap-2 px-2">
                                 <div className="h-px flex-1 bg-border" />
@@ -90,7 +90,7 @@ export function BattleLogPanel({
                             </div>
                         </div>
                         
-                        {/* 该回合的事件列表 */}
+                        {/* Event list for this turn */}
                         <div className="space-y-0.5">
                             {turnSnapshots.map((snapshot) => {
                                 const status = getEventStatus(snapshot.index);
@@ -113,7 +113,7 @@ export function BattleLogPanel({
                     </div>
                 ))}
                 
-                {/* 空状态 */}
+                {/* Empty state */}
                 {snapshots.length === 0 && (
                     <div className="flex items-center justify-center h-32 text-muted-foreground">
                         {t('BATTLE_LOG_PANEL_EMPTY')}

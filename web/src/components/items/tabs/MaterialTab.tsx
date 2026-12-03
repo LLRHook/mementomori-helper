@@ -46,7 +46,7 @@ export function MaterialTab({ items }: MaterialTabProps) {
             try {
                 setLoading(true);
 
-                // 异步加载Master表
+                // Load the Master table asynchronously
                 const itemTable = await getTable<ItemMB>('ItemTable');
                 const equipmentSetMaterialTable = await getTable<EquipmentSetMaterialMB>('EquipmentSetMaterialTable');
 
@@ -55,7 +55,7 @@ export function MaterialTab({ items }: MaterialTabProps) {
                     EquipmentSetMaterialTable: equipmentSetMaterialTable,
                 };
 
-                // 过滤和格式化数据
+                // Filter and format the data
                 const formattedItems = items
                     .filter((item) => MATERIAL_TYPES.includes(item.itemType) && item.itemCount > 0)
                     .map((item) => ({

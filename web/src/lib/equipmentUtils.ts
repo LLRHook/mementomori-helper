@@ -4,7 +4,7 @@ import { EquipmentRarityFlags } from '@/api/generated/equipmentRarityFlags';
 import { BattleParameterType } from '@/api/generated/battleParameterType';
 
 /**
- * 组合后的 UI 装备类型
+ * Combined UI equipment type
  */
 export interface UIEquipment extends UserEquipmentDtoInfo {
     master?: EquipmentMB;
@@ -15,11 +15,11 @@ export interface UIEquipment extends UserEquipmentDtoInfo {
     setName?: string;
     equippedByName?: string;
     power: number;
-    sphereCategoryIds?: (number | undefined)[]; // 每个插槽的符石 categoryId
+    sphereCategoryIds?: (number | undefined)[]; // categoryId of the sphere in each slot
 }
 
 /**
- * 获取稀有度对应的颜色类名
+ * Get the color class name for a rarity
  */
 export function getRarityColor(rarity: EquipmentRarityFlags): string {
     if (rarity >= EquipmentRarityFlags.LR) return 'bg-gradient-to-r from-orange-500 to-red-600';
@@ -33,7 +33,7 @@ export function getRarityColor(rarity: EquipmentRarityFlags): string {
 }
 
 /**
- * 获取稀有度名称
+ * Get the rarity name
  */
 export function getRarityName(rarity: EquipmentRarityFlags): string {
     if (rarity >= EquipmentRarityFlags.LR) return 'LR';
@@ -50,7 +50,7 @@ export function getRarityName(rarity: EquipmentRarityFlags): string {
 }
 
 /**
- * 获取装备部位对应的图标
+ * Get the icon for an equipment slot
  */
 export function getSlotIcon(slot: EquipmentSlotType): string {
     const icons: Record<number, string> = {
@@ -65,7 +65,7 @@ export function getSlotIcon(slot: EquipmentSlotType): string {
 }
 
 /**
- * 获取装备部位的中文名称
+ * Get the display name of an equipment slot
  */
 export function getSlotName(slot: EquipmentSlotType): string {
     const names: Record<number, string> = {
@@ -80,32 +80,32 @@ export function getSlotName(slot: EquipmentSlotType): string {
 }
 
 /**
- * 计算装备的总战斗力
+ * Calculate the equipment's total combat power
  */
 export function calculateEquipmentPower(equipment: UserEquipmentDtoInfo, master?: EquipmentMB): number {
     let power = 0;
 
-    // 1. 基础属性贡献 (来自 Master)
+    // 1. Base stat contribution (from Master)
     if (master?.battleParameterChangeInfo) {
         const param = master.battleParameterChangeInfo;
         const weight = getStatWeight(param.battleParameterType);
         power += (param.value || 0) * weight;
     }
 
-    // 2. 附加属性贡献 (来自四维)
+    // 2. Additional stat contribution (from the four stats)
     power += (equipment.additionalParameterMuscle || 0) * 1.2;
     power += (equipment.additionalParameterEnergy || 0) * 1.2;
     power += (equipment.additionalParameterIntelligence || 0) * 1.2;
     power += (equipment.additionalParameterHealth || 0) * 1.2;
 
-    // 3. 强化等级加成
+    // 3. Enhancement level bonus
     power += (equipment.reinforcementLv || 0) * 100;
 
-    // 4. 圣装/魔装加成
+    // 4. Sacred Treasure bonus
     power += (equipment.legendSacredTreasureLv || 0) * 50;
     power += (equipment.matchlessSacredTreasureLv || 0) * 50;
 
-    // 5. 稀有度系数
+    // 5. Rarity multiplier
     const rarity = master?.rarityFlags || EquipmentRarityFlags.None;
     let multiplier = 1.0;
     if (rarity >= EquipmentRarityFlags.LR) multiplier = 2.5;
@@ -132,7 +132,7 @@ function getStatWeight(type: BattleParameterType): number {
 }
 
 /**
- * 格式化属性名称
+ * Format an attribute name
  */
 export function formatStatName(type: BattleParameterType): string {
     const names: Partial<Record<BattleParameterType, string>> = {
@@ -152,7 +152,7 @@ export function formatStatName(type: BattleParameterType): string {
 }
 
 /**
- * 格式化属性值显示
+ * Format an attribute value for display
  */
 export function formatStatValue(type: BattleParameterType, value: number): string {
     const percentTypes = [
@@ -172,14 +172,14 @@ export function formatStatValue(type: BattleParameterType, value: number): strin
 }
 
 /**
- * 检查装备是否可以强化
+ * Check whether the equipment can be enhanced
  */
 export function canEnhance(equipment: UIEquipment): boolean {
     return (equipment.reinforcementLv || 0) < 100;
 }
 
 /**
- * 检查装备是否可以打磨
+ * Check whether the equipment can be refined
  */
 export function canRefine(equipment: UIEquipment): boolean {
     const rarity = equipment.rarity || EquipmentRarityFlags.None;
@@ -187,7 +187,7 @@ export function canRefine(equipment: UIEquipment): boolean {
 }
 
 /**
- * 检查装备是否可以继承
+ * Check whether the equipment can be inherited
  */
 export function canInherit(equipment: UIEquipment): boolean {
     return (
@@ -198,7 +198,7 @@ export function canInherit(equipment: UIEquipment): boolean {
 }
 
 /**
- * 计算符石插槽使用率
+ * Calculate the sphere slot usage rate
  */
 export function getRuneSlotUsage(equipment: UserEquipmentDtoInfo): { used: number; total: number; percentage: number } {
     let used = 0;
@@ -213,7 +213,7 @@ export function getRuneSlotUsage(equipment: UserEquipmentDtoInfo): { used: numbe
 }
 
 /**
- * 获取强化等级显示颜色
+ * Get the display color for the enhancement level
  */
 export function getEnhanceLevelColor(enhanceLevel: number, maxLevel: number): string {
     const percentage = (enhanceLevel / maxLevel) * 100;
@@ -226,7 +226,7 @@ export function getEnhanceLevelColor(enhanceLevel: number, maxLevel: number): st
 }
 
 /**
- * 排序装备列表
+ * Sort the equipment list
  */
 export function sortEquipment(
     equipment: UIEquipment[],

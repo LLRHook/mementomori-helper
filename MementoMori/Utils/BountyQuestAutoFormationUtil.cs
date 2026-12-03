@@ -93,9 +93,9 @@ public static class BountyQuestAutoFormationUtil
                         target = GetCharacterByRarity(userCharacterDtoInfos, selectedCharacterGuids, selectedCharacterId, CharacterRarityFlags.None, requiredElementTypes);
 
                     if (target == null) break;
-                    // 从待匹配元素中移除该元素
+                    // Remove this element from the elements still to be matched
                     requiredElementTypes.Remove(CharacterTable.GetById(target.CharacterId).ElementType);
-                    // 从候选卡片里面移除该角色
+                    // Remove this character from the candidate cards
                     if (requiredRarityCount > 0) requiredRarityCount--;
                     selectedCharacterId.Add(target.CharacterId);
                     questMemberInfos.Add(new BountyQuestMemberInfo
@@ -123,7 +123,7 @@ public static class BountyQuestAutoFormationUtil
                 if (requiredElementTypes.Count > 0 || requiredRarityCount > 0) continue;
 
                 bountyQuestStartInfos.Add(bountyQuestStartInfo);
-                // 排除 GUID
+                // Exclude GUID
                 selectedCharacterGuids.AddRange(questMemberInfos.Select(d => d.UserCharacterGuid));
             }
         }
@@ -140,13 +140,13 @@ public static class BountyQuestAutoFormationUtil
     {
         foreach (var dtoInfo in userCharacterDtoInfos)
         {
-            // 每种类型的赏金任务组, 不能包含同一张卡
+            // Each bounty quest group of a given type cannot contain the same card
             if (guids.Contains(dtoInfo.Guid)) continue;
-            // 每个赏金任务, 不能包含同一个角色
+            // Each bounty quest cannot contain the same character
             if (characterIds.Contains(dtoInfo.CharacterId)) continue;
-            // 稀有度要求
+            // Rarity requirement
             if (rarityFlags > dtoInfo.RarityFlags) continue;
-            // 元素要求
+            // Element requirement
             if (elementTypes != null && !elementTypes.Contains(CharacterTable.GetById(dtoInfo.CharacterId).ElementType)) continue;
 
             return dtoInfo;
@@ -188,8 +188,8 @@ public static class BountyQuestAutoFormationUtil
         }
 
         return characterDtoInfos
-            .OrderByDescending(d => d.RarityFlags < CharacterRarityFlags.LR ? d.RarityFlags : CharacterRarityFlags.LR) // 按稀有度排序
-            .ThenByDescending(d => maxRarityCharacterCountDictionary[characterMbCache[d.CharacterId].ElementType]) // 然后按元素的最高稀有度的角色数量排序
+            .OrderByDescending(d => d.RarityFlags < CharacterRarityFlags.LR ? d.RarityFlags : CharacterRarityFlags.LR) // Sort by rarity
+            .ThenByDescending(d => maxRarityCharacterCountDictionary[characterMbCache[d.CharacterId].ElementType]) // Then sort by the number of characters at the element's highest rarity
             .ThenBy(d => characterMbCache[d.CharacterId].ElementType)
             .ThenBy(d => d.CharacterId)
             .ToList();

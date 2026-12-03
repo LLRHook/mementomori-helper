@@ -17,7 +17,7 @@ using ItemApi = MementoMori.Ortega.Share.Data.ApiInterface.Item;
 namespace MementoMori.Api.Autopilot;
 
 /// <summary>
-/// 升级: 组队模式按 LevelLinkMB 一步步升; 普通模式升前5名里最低的那个
+/// Level up: team mode levels step by step per LevelLinkMB; normal mode levels the lowest of the top 5
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
@@ -36,7 +36,7 @@ public partial class AutoLevelUpHandler : IGameActionHandler
         var link = data.UserLevelLinkDtoInfo;
         if (link is {IsPartyMode: true})
         {
-            // 组队模式: 同等级内 addExp, 跨等级 levelUp
+            // Team mode: addExp within the same level, levelUp across levels
             var before = $"{link.PartyLevel}.{link.PartySubLevel}";
             var table = LevelLinkTable.GetArray().OrderBy(d => d.Id).ToList();
             while (true)
@@ -59,12 +59,12 @@ public partial class AutoLevelUpHandler : IGameActionHandler
             return;
         }
 
-        // 普通模式: 等级链接等级 = 前5名最低等级, 所以每次升最低的那个
+        // Normal mode: the level link level = the lowest level among the top 5, so always level the lowest one
         var start = data.UserCharacterDtoInfos.ToDictionary(d => d.Guid, d => d.Level);
         var linkBefore = link?.PartyLevel ?? 0;
         var skip = new HashSet<string>();
         var config = await _settings.GetSettingAsync<AutopilotConfig>(userId, AutopilotJob.SettingKey) ?? new();
-        var ticketsLeft = config.UseRewardTickets ? 50 : 0; // 每次运行最多用 50 个
+        var ticketsLeft = config.UseRewardTickets ? 50 : 0; // use at most 50 per run
         while (true)
         {
             data = nm.UserSyncData;
@@ -75,7 +75,7 @@ public partial class AutoLevelUpHandler : IGameActionHandler
                 .Where(d => d.Level < OrtegaConst.LevelLink.MaxCharacterLevel.GetValueOrDefault(d.RarityFlags, 240))
                 .MinBy(d => d.Level);
             if (c == null) break;
-            // 一次请求升到 "追上第二低的那个" 为止 (能付得起的部分), 等级链接等级靠前5名最低等级
+            // One request levels up until it "catches up with the second lowest" (as far as affordable); the level link level follows the lowest of the top 5
             var cap = OrtegaConst.LevelLink.MaxCharacterLevel.GetValueOrDefault(c.RarityFlags, 240);
             var others = data.UserCharacterDtoInfos.Where(d => !data.IsLevelLinkMember(d.Guid)).OrderByDescending(d => d.Level).Take(5).Where(d => d.Guid != c.Guid).ToList();
             var target = Math.Min(cap, Math.Max(c.Level + 1, others.Count > 0 ? others.Min(d => d.Level) : cap));
@@ -92,7 +92,7 @@ public partial class AutoLevelUpHandler : IGameActionHandler
 
             if (dest == c.Level)
             {
-                // 下一级的材料不够: 用挂机奖励道具 (金币/经验珠/潜在宝珠 N 小时) 补, 补上了就再算一次
+                // Next level materials are insufficient: top up with idle-reward items (gold/exp orbs/potential orbs, N hours), then recompute once topped up
                 if (ticketsLeft > 0 && await UseRewardTicketAsync(nm, userId, CharacterLevelTable.GetArray().FirstOrDefault(d => d.Level == c.Level + 1)?.RequiredItemList))
                 {
                     ticketsLeft--;
@@ -108,7 +108,7 @@ public partial class AutoLevelUpHandler : IGameActionHandler
             }
             catch (Exception e)
             {
-                // ponytail: 稀有度上限没精确算, 报错就跳过这个角色
+                // ponytail: the rarity cap is not computed exactly; skip this character on error
                 await _log.LogAsync(userId, $"Level up {CharName(c.CharacterId)}: {e.Message}", "Warning");
                 skip.Add(c.Guid);
             }
@@ -124,7 +124,7 @@ public partial class AutoLevelUpHandler : IGameActionHandler
         if (changed.Count == 0) await _log.LogAsync(userId, "Level up: not enough gold/potions");
     }
 
-    // 缺哪种材料就用哪种道具, 只用 1/2 小时的 (6/8/24 小时的留给玩家自己); 育成套装三样都给, 最后才用
+    // Use whichever item covers the missing material, only the 1/2-hour ones (6/8/24-hour ones are left for the player); the growth set gives all three, so use it last
     private static readonly Dictionary<(ItemType, long), QuestQuickTicketType[]> Tickets = new()
     {
         [(ItemType.Gold, 1)] = [QuestQuickTicketType.GoldHours1, QuestQuickTicketType.GoldHours2],
@@ -135,7 +135,7 @@ public partial class AutoLevelUpHandler : IGameActionHandler
     private static readonly QuestQuickTicketType[] Luxury =
         [QuestQuickTicketType.LuxuryHours1, QuestQuickTicketType.LuxuryHours2];
 
-    /// <summary>用掉一个能补上缺的材料的道具; 没有可用的返回 false</summary>
+    /// <summary>Use up one item that covers the missing material; returns false if none is available</summary>
     private async Task<bool> UseRewardTicketAsync(NetworkManager nm, long userId, IEnumerable<UserItem>? cost)
     {
         if (cost == null) return false;
@@ -161,7 +161,7 @@ public partial class AutoLevelUpHandler : IGameActionHandler
 }
 
 /// <summary>
-/// 给主队每个位置换上能穿的战力最高的装备 (继承强化等级)
+/// Swap in the highest-power equippable gear for every slot of the main team (inheriting the reinforcement level)
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
@@ -187,7 +187,7 @@ public partial class AutoEquipBestHandler : IGameActionHandler
                 var currentPower = current == null ? -1 : EquipmentTable.GetById(current.EquipmentId).PerformancePoint;
                 bool Fits(EquipmentMB mb) => mb.SlotType == slot && (mb.EquippedJobFlags & job) != 0 && mb.EquipmentLv <= level && mb.PerformancePoint > currentPower;
 
-                // 背包里的: 未强化的叠在 item 里, 强化过的是没主人的 EquipmentDtoInfo
+                // In the inventory: unreinforced ones are stacked in item, reinforced ones are ownerless EquipmentDtoInfo
                 var bestItem = data.UserItemDtoInfo
                     .Where(d => d.ItemType == ItemType.Equipment && d.ItemCount > 0)
                     .Select(d => EquipmentTable.GetById(d.ItemId)).Where(mb => mb != null && Fits(mb))
@@ -205,9 +205,9 @@ public partial class AutoEquipBestHandler : IGameActionHandler
                     EquipmentGuid = useDto ? bestDto.dto.Guid : null,
                     EquipmentId = mb.Id,
                     EquipmentSlotType = slot,
-                    // 新装备没强化过才继承, 免得覆盖
+                    // Only inherit if the new equipment has not been reinforced, to avoid overwriting
                     IsInherit = current != null && (!useDto || bestDto.dto.ReinforcementLv == 0),
-                    // null = 全部继承 (选择性继承要解锁后才能用, 否则 232061)
+                    // null = inherit everything (selective inheritance needs to be unlocked first, otherwise 232061)
                     EquipmentInheritanceTypeList = null
                 });
                 descriptions.Add(current == null ? $"{slot}: {EquipName(mb.Id)}" : $"{slot}: {EquipName(current.EquipmentId)} → {EquipName(mb.Id)}");
@@ -231,7 +231,7 @@ public partial class AutoEquipBestHandler : IGameActionHandler
 }
 
 /// <summary>
-/// 主队装备轮流 +1 直到没钱/材料 (装备等级是强化上限)
+/// Main-team equipment takes turns getting +1 until out of gold/materials (the equipment level is the reinforcement cap)
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
@@ -269,13 +269,13 @@ public partial class AutoReinforceTeamHandler : IGameActionHandler
 }
 
 /// <summary>
-/// 符石: 合成重复的低级符石 → 主队装备开第一个孔 → 空孔塞最高级的 (同一件装备不放同类)
+/// Runes: merge duplicate low-level runes → open the first socket on main-team equipment → fill empty sockets with the highest-level ones (no duplicate type on the same equipment)
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
 public partial class AutoSphereHandler : IGameActionHandler
 {
-    // ponytail: 合成只花金币 (Lv1-5), 金币低于这个数就不合成, 优先留给升级
+    // ponytail: merging only costs gold (Lv1-5); below this amount of gold, do not merge, and keep the gold for leveling up
     private const long ComposeGoldReserve = 1_000_000;
 
     private readonly GrowthTracker _tracker;
@@ -333,7 +333,7 @@ public partial class AutoSphereHandler : IGameActionHandler
             var used = slots.Where(id => id > 0).Select(id => SphereTable.GetById(id).CategoryId).ToHashSet();
             var pool = Owned().SelectMany(s => Enumerable.Repeat(s.id, (int) Math.Min(s.count, 4))).ToList();
             var added = new List<string>();
-            // 攻击类符石只能放 武器/饰品/手, 防御类只能放 头/甲/鞋 (ErrorCode 232001)
+            // Attack runes can only go into weapon/accessory/gloves, defense runes only into helmet/armor/boots (ErrorCode 232001)
             var attackSlot = mb.SlotType is EquipmentSlotType.Weapon or EquipmentSlotType.Sub or EquipmentSlotType.Gauntlet;
             for (var i = 0; i < current.SphereUnlockedCount && i < 4; i++)
             {
@@ -367,7 +367,7 @@ public partial class AutoSphereHandler : IGameActionHandler
 }
 
 /// <summary>
-/// 把空的等级链接格子填满 (主队优先, 然后稀有度高的), 不动前5名基础角色
+/// Fill the empty level link slots (main team first, then higher rarity), leaving the top 5 base characters alone
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
@@ -396,13 +396,13 @@ public partial class AutoFillLevelLinkHandler : IGameActionHandler
         var candidates = data.UserCharacterDtoInfos
             .Where(d => !baseFive.Contains(d.Guid) && !baseIds.Contains(d.CharacterId) && !data.IsLevelLinkMember(d.Guid))
             .OrderByDescending(d => wanted.Contains(d.CharacterId)).ThenByDescending(d => team.Contains(d.Guid)).ThenByDescending(d => d.RarityFlags).ThenByDescending(d => d.Level)
-            .Select(d => d.CharacterId).Distinct().ToList(); // 同角色只放一个
+            .Select(d => d.CharacterId).Distinct().ToList(); // only one per character
         var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        // 格子从 0 开始编号; 冷却中的格子放不了, 跳过免得每次报错
+        // Slots are numbered from 0; slots on cooldown cannot be filled, so skip them to avoid an error every time
         var freeCells = Enumerable.Range(0, link.MemberMaxCount)
             .Where(n => !members.Any(m => m.CellNo == n && (!string.IsNullOrEmpty(m.UserCharacterGuid) || m.UnavailableTime > now))).ToList();
 
-        // 理想队伍里有人进不了链接 (链接满了) → 请走链接里不在理想队/主队的最弱角色; 格子要冷却, 之后的运行再放进来
+        // Someone in the ideal team cannot enter the link (link is full) → remove the weakest character in the link who is not in the ideal team/main team; the slot needs to cool down, so they get placed in a later run
         var emptyCells = link.MemberMaxCount - members.Count(m => !string.IsNullOrEmpty(m.UserCharacterGuid));
         var waiting = candidates.Count(wanted.Contains) - emptyCells;
         if (waiting > 0)
@@ -435,7 +435,7 @@ public partial class AutoFillLevelLinkHandler : IGameActionHandler
             }
             catch (Exception e)
             {
-                await _log.LogAsync(userId, $"Level Link slot {cell}: {e.Message}", "Warning"); // 冷却中的格子会报错, 跳过
+                await _log.LogAsync(userId, $"Level Link slot {cell}: {e.Message}", "Warning"); // slots on cooldown raise an error, skip
             }
         }
     }

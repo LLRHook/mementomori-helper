@@ -10,7 +10,7 @@ using MementoMori.Ortega.Share.Enums;
 namespace MementoMori.Api.Handlers;
 
 /// <summary>
-/// 公会塔自动战斗处理器
+/// Guild tower auto-battle handler
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
@@ -41,7 +41,7 @@ public partial class GuildTowerHandler : IGameActionHandler
                 return;
             }
 
-            // 获取公会ID
+            // Get the guild ID
             var guildId = await nm.SendRequest<GetGuildIdRequest, GetGuildIdResponse>(new GetGuildIdRequest());
             if (guildId.GuildId == 0)
             {
@@ -52,7 +52,7 @@ public partial class GuildTowerHandler : IGameActionHandler
             var guildTowerInfo = await nm.SendRequest<GetGuildTowerInfoRequest, GetGuildTowerInfoResponse>(
                 new GetGuildTowerInfoRequest());
 
-            // 自动报名
+            // Auto sign-up
             if (!guildTowerInfo.IsAlreadyEntryToday)
             {
                 if (!guildTowerSettings.AutoEntry)
@@ -61,7 +61,7 @@ public partial class GuildTowerHandler : IGameActionHandler
                     return;
                 }
 
-                // 按战斗力排序选择前20个角色
+                // Sort by combat power and pick the top 20 characters
                 var guids = nm.UserSyncData.UserCharacterDtoInfos
                     .Select(d => new { Dto = d, Power = BattlePowerCalculatorUtil.GetUserCharacterBattlePower(nm, d) })
                     .OrderByDescending(d => d.Power)
@@ -82,7 +82,7 @@ public partial class GuildTowerHandler : IGameActionHandler
                     new GetGuildTowerInfoRequest());
             }
 
-            // 自动挑战
+            // Auto challenge
             if (guildTowerSettings.AutoChallenge)
             {
                 var winCount = 0;
@@ -91,7 +91,7 @@ public partial class GuildTowerHandler : IGameActionHandler
                     var nextFloor = Masters.GuildTowerFloorTable.GetById(guildTowerInfo.CurrentFloorMBId);
                     if (nextFloor == null) break;
 
-                    // 获取最少使用的职业
+                    // Get the least-used class
                     var entryCharactersWithInfo = guildTowerInfo.GuildTowerEntryCharacterList
                         .Select(d => new
                         {
@@ -116,12 +116,12 @@ public partial class GuildTowerHandler : IGameActionHandler
 
                     if (guids.Count == 0) break;
 
-                    // 从最高难度开始尝试
+                    // Start trying from the highest difficulty
                     var isWin = false;
                     for (var i = nextFloor.SelectableDifficultyList.Count - 1; i >= 0 && !isWin; i--)
                     {
                         var retryCount = Math.Max(1, guildTowerSettings.AutoChallengeRetryCount);
-                        retryCount = Math.Min(retryCount, 10); // 限制最大重试次数
+                        retryCount = Math.Min(retryCount, 10); // limit the maximum number of retries
 
                         for (var j = 0; j < retryCount; j++)
                         {
@@ -149,7 +149,7 @@ public partial class GuildTowerHandler : IGameActionHandler
                             }
                             catch
                             {
-                                // 继续尝试
+                                // Keep trying
                             }
                         }
                     }
@@ -161,7 +161,7 @@ public partial class GuildTowerHandler : IGameActionHandler
                 await _jobLogger.LogAsync(userId, Text.T("GuildTowerChallengeDone", winCount));
             }
 
-            // 领取层奖励
+            // Claim the floor rewards
             if (guildTowerSettings.AutoReceiveReward)
             {
                 guildTowerInfo = await nm.SendRequest<GetGuildTowerInfoRequest, GetGuildTowerInfoResponse>(
@@ -188,7 +188,7 @@ public partial class GuildTowerHandler : IGameActionHandler
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "公会塔处理失败 for user {UserId}", userId);
+            _logger.LogWarning(ex, "Guild tower handling failed for user {UserId}", userId);
         }
     }
 }

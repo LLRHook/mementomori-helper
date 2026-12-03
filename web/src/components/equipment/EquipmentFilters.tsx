@@ -86,9 +86,9 @@ export function EquipmentFilters({
 
     return (
         <div className="space-y-4">
-            {/* 搜索和基础筛选 */}
+            {/* Search and basic filters */}
             <div className="flex flex-col md:flex-row gap-4">
-                {/* 搜索框 */}
+                {/* Search box */}
                 <div className="relative flex-1">
                     <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <Input
@@ -107,7 +107,7 @@ export function EquipmentFilters({
                     )}
                 </div>
 
-                {/* 排序 */}
+                {/* Sorting */}
                 <Select value={sortBy} onValueChange={(value: SortOption) => onSortChange(value)}>
                     <SelectTrigger className="w-full md:w-[180px]">
                         <SelectValue placeholder={t('EQUIPMENT_FILTER_SORT')} />
@@ -120,7 +120,7 @@ export function EquipmentFilters({
                     </SelectContent>
                 </Select>
 
-                {/* 高级筛选按钮 */}
+                {/* Advanced filter button */}
                 <Button
                     variant={showAdvanced ? "default" : "outline"}
                     onClick={() => setShowAdvanced(!showAdvanced)}
@@ -136,7 +136,7 @@ export function EquipmentFilters({
                 </Button>
             </div>
 
-            {/* 部位筛选 */}
+            {/* Slot filter */}
             <Tabs value={selectedSlot.toString()} onValueChange={(value) => onSlotChange(value === 'all' ? 'all' : parseInt(value))}>
                 <TabsList className="grid w-full grid-cols-7">
                     <TabsTrigger value="all">{t('[CommonAllLabel]')}</TabsTrigger>
@@ -149,10 +149,10 @@ export function EquipmentFilters({
                 </TabsList>
             </Tabs>
 
-            {/* 高级筛选面板 */}
+            {/* Advanced filter panel */}
             {showAdvanced && (
                 <div className="border rounded-lg p-4 space-y-4 bg-muted/30">
-                    {/* 稀有度筛选 */}
+                    {/* Rarity filter */}
                     <div className="space-y-2">
                         <label className="text-sm font-medium">{t('EQUIPMENT_FILTER_RARITY_FILTER')}</label>
                         <div className="flex flex-wrap gap-2">
@@ -172,7 +172,7 @@ export function EquipmentFilters({
                         </div>
                     </div>
 
-                    {/* 装备状态筛选 */}
+                    {/* Equipped status filter */}
                     <div className="space-y-2">
                         <label className="text-sm font-medium">{t('EQUIPMENT_FILTER_EQUIPMENT_STATUS')}</label>
                         <Tabs value={equippedFilter} onValueChange={(value: string) => onEquippedFilterChange(value as EquippedFilterOption)}>
@@ -184,7 +184,7 @@ export function EquipmentFilters({
                         </Tabs>
                     </div>
 
-                    {/* 套装筛选 */}
+                    {/* Set filter */}
                     <div className="space-y-2">
                         <label className="text-sm font-medium">{t('EQUIPMENT_FILTER_SET_FILTER')}</label>
                         <Select value={setFilter} onValueChange={onSetFilterChange}>
@@ -198,7 +198,7 @@ export function EquipmentFilters({
                         </Select>
                     </div>
 
-                    {/* 重置按钮 */}
+                    {/* Reset button */}
                     {hasActiveFilters && (
                         <Button
                             variant="ghost"

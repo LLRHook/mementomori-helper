@@ -40,7 +40,7 @@ export function EquipmentCard({
             className="hover:shadow-lg transition-all cursor-pointer group relative overflow-hidden"
             onClick={() => onViewDetails?.(equipment)}
         >
-            {/* 套装标识 */}
+            {/* Set marker */}
             {equipment.setName && (
                 <div className="absolute top-2 right-2 z-10">
                     <Badge variant="secondary">
@@ -83,7 +83,7 @@ export function EquipmentCard({
             </CardHeader>
 
             <CardContent className="space-y-3">
-                {/* 战斗力 */}
+                {/* Combat power */}
                 <div className="flex items-center justify-between p-2 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-950 dark:to-purple-950 rounded-lg">
                     <span className="text-sm font-medium flex items-center gap-1">
                         <Swords className="w-4 h-4" />
@@ -94,7 +94,7 @@ export function EquipmentCard({
                     </span>
                 </div>
 
-                {/* 强化等级 */}
+                {/* Enhancement level */}
                 <div className="grid grid-cols-3 gap-2 text-xs">
                     <div className="flex flex-col items-center p-1.5 bg-muted rounded">
                         <span className="text-muted-foreground">{t('[CommonReinforcementStrengthenLabel]')}</span>
@@ -110,10 +110,10 @@ export function EquipmentCard({
                     </div>
                 </div>
 
-                {/* 基础属性和符石插槽 - 左右布局 */}
+                {/* Base stats and rune slots - left/right layout */}
                 {(equipment.master?.battleParameterChangeInfo || runeUsage.total > 0) && (
                     <div className="flex gap-2">
-                        {/* 基础属性 */}
+                        {/* Base stats */}
                         {equipment.master?.battleParameterChangeInfo && (
                             <div className="flex-1 space-y-1">
                                 <div className="text-xs text-muted-foreground font-medium">{t('[CharacterEquipmentBasicEffect]')}</div>
@@ -131,7 +131,7 @@ export function EquipmentCard({
                             </div>
                         )}
 
-                        {/* 符石插槽 */}
+                        {/* Rune slots */}
                         {runeUsage.total > 0 && (
                             <div className={`space-y-1 ${equipment.master?.battleParameterChangeInfo ? 'w-auto' : 'flex-1'}`}>
                                 <div className="text-xs text-muted-foreground font-medium">{t('[CommonSphereLabel]')}</div>
@@ -168,7 +168,7 @@ export function EquipmentCard({
                     </div>
                 )}
 
-                {/* 操作按钮 */}
+                {/* Action buttons */}
                 <div className="grid grid-cols-2 gap-2 pt-2">
                     {equipment.characterGuid ? (
                         <Button

@@ -15,16 +15,16 @@ export interface SkillInfo {
 }
 
 /**
- * 从效果组ID转换为技能ID
- * effectId: 3900300101 -> skillId: 39003 (取前5位)
+ * Convert an effect group ID to a skill ID
+ * effectId: 3900300101 -> skillId: 39003 (take the first 5 digits)
  */
 function effectGroupIdToSkillId(effectGroupId: number): number {
     return Math.floor(effectGroupId / 100000);
 }
 
 /**
- * 判断是否为主动技能
- * 结尾是1或2的是主动技能
+ * Check whether it is an active skill
+ * IDs ending in 1 or 2 are active skills
  */
 function isActiveSkill(skillId: number): boolean {
     const lastDigit = skillId % 10;
@@ -32,7 +32,7 @@ function isActiveSkill(skillId: number): boolean {
 }
 
 /**
- * 获取单个技能信息
+ * Get info for a single skill
  */
 export function useSkillInfoFromEffectGroup(effectGroupId: number): SkillInfo {
     const getRecord = useMasterStore(state => state.getRecord);
@@ -54,7 +54,7 @@ export function useSkillInfoFromEffectGroup(effectGroupId: number): SkillInfo {
         
         async function loadSkillInfo() {
             try {
-                // 获取 EffectGroupMB 以获取描述 key
+                // Get EffectGroupMB to obtain the description key
                 const effectGroupMB = await getRecord<EffectGroupMB>('EffectGroupTable', effectGroupId);
                 const descriptionKey = effectGroupMB?.descriptionKey || '';
                 
@@ -107,7 +107,7 @@ export function useSkillInfoFromEffectGroup(effectGroupId: number): SkillInfo {
 }
 
 /**
- * 批量获取技能信息
+ * Get skill info in batch
  */
 export function useSkillInfosFromEffectGroups(effectGroupIds: number[]): Map<number, SkillInfo> {
     const getRecord = useMasterStore(state => state.getRecord);
@@ -134,7 +134,7 @@ export function useSkillInfosFromEffectGroups(effectGroupIds: number[]): Map<num
                 let descriptionKey = '';
                 
                 try {
-                    // 获取 EffectGroupMB 以获取描述 key
+                    // Get EffectGroupMB to obtain the description key
                     const effectGroupMB = await getRecord<EffectGroupMB>('EffectGroupTable', effectGroupId);
                     if (effectGroupMB) {
                         descriptionKey = effectGroupMB.descriptionKey;

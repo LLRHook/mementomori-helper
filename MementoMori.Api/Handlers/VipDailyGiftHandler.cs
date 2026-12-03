@@ -5,7 +5,7 @@ using MementoMori.Ortega.Share.Data.ApiInterface.Vip;
 namespace MementoMori.Api.Handlers;
 
 /// <summary>
-/// VIP每日礼包领取处理器
+/// VIP daily gift claim handler
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
@@ -32,7 +32,7 @@ public partial class VipDailyGiftHandler : IGameActionHandler
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "领取VIP礼包失败 for user {UserId}", userId);
+                _logger.LogWarning(ex, "Failed to claim the VIP gift for user {UserId}", userId);
             }
         }
         else

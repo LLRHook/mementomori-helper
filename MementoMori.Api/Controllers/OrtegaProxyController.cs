@@ -7,8 +7,8 @@ using System.Text.Json;
 namespace MementoMori.Api.Controllers
 {
     /// <summary>
-    /// Ortega API 通用代理控制器
-    /// 动态处理所有 Ortega API 请求
+    /// Generic Ortega API proxy controller
+    /// Dynamically handles all Ortega API requests
     /// </summary>
     [ApiController]
     [Route("api/ortega")]
@@ -22,11 +22,11 @@ namespace MementoMori.Api.Controllers
         private readonly AccountManager _accountManager;
 
         /// <summary>
-        /// 通用 Ortega API 代理端点
+        /// Generic Ortega API proxy endpoint
         /// </summary>
-        /// <param name="category">API 类别（如 user, mission, shop）</param>
-        /// <param name="ortegaAction">API 操作（如 getUserData, getMissionInfo）</param>
-        /// <returns>API 响应</returns>
+        /// <param name="category">API category (e.g. user, mission, shop)</param>
+        /// <param name="ortegaAction">API action (e.g. getUserData, getMissionInfo)</param>
+        /// <returns>API response</returns>
         [HttpPost("{category}/{ortegaAction}")]
         public async Task<IActionResult> ProxyRequest(
             [FromRoute] string category,
@@ -34,18 +34,18 @@ namespace MementoMori.Api.Controllers
         {
             try
             {
-                // 构建 Ortega API URI
+                // Build the Ortega API URI
                 var apiUri = $"{category}/{ortegaAction}";
 
                 _logger.LogInformation("ProxyRequest received: Category={Category}, Action={Action}, URI={ApiUri}", category, ortegaAction, apiUri);
 
-                // 从 Header 获取 UserId（由 UserIdAuthenticationMiddleware 设置）
+                // Get the UserId from the header (set by UserIdAuthenticationMiddleware)
                 if (!HttpContext.Items.TryGetValue("UserId", out var userIdObj) || userIdObj is not long userId)
                 {
                     return Unauthorized(new { error = "User ID not found in request" });
                 }
 
-                // 拦截 user/getUserData 请求，直接返回 UserSyncData
+                // Intercept the user/getUserData request and return UserSyncData directly
                 if (apiUri.Equals("user/getUserData", StringComparison.OrdinalIgnoreCase))
                 {
                     var accountContext = await _accountManager.GetOrCreateAsync(userId);
@@ -58,7 +58,7 @@ namespace MementoMori.Api.Controllers
                     return Ok(interceptedResponse);
                 }
 
-                // 查找 API 信息
+                // Look up the API info
                 var apiInfo = _discoveryService.GetApiInfo(apiUri);
                 if (apiInfo == null)
                 {
@@ -66,23 +66,23 @@ namespace MementoMori.Api.Controllers
                     return NotFound(new { error = $"API '{apiUri}' not found" });
                 }
 
-                // 读取请求体
+                // Read the request body
                 string requestJson;
                 using (var reader = new StreamReader(Request.Body))
                 {
                     requestJson = await reader.ReadToEndAsync();
                     if (string.IsNullOrWhiteSpace(requestJson))
                     {
-                        requestJson = "{}"; // 空请求体
+                        requestJson = "{}"; // empty request body
                     }
                 }
 
                 _logger.LogInformation("Proxying request to {ApiUri} for user {UserId}", apiUri, userId);
 
-                // 调用 Ortega API
+                // Call the Ortega API
                 var response = await _invoker.InvokeAsync(userId, requestJson, apiInfo.RequestType, apiInfo.ResponseType);
 
-                // 尝试保存战斗日志 (失败不影响主流程)
+                // Try to save the battle log (failure does not affect the main flow)
                 _ = Task.Run(async () =>
                 {
                     try
@@ -91,11 +91,11 @@ namespace MementoMori.Api.Controllers
                     }
                     catch (Exception ex)
                     {
-                        _logger.LogError(ex, "保存战斗日志时发生错误");
+                        _logger.LogError(ex, "Error while saving the battle log");
                     }
                 });
 
-                // 返回响应
+                // Return the response
                 return Ok(response);
             }
             catch (InvalidOperationException ex)
@@ -122,9 +122,9 @@ namespace MementoMori.Api.Controllers
         }
 
         /// <summary>
-        /// 获取所有可用的 Ortega API 列表
+        /// Get the list of all available Ortega APIs
         /// </summary>
-        /// <returns>API 列表</returns>
+        /// <returns>API list</returns>
         [HttpGet("list")]
         public IActionResult ListApis()
         {
@@ -149,7 +149,7 @@ namespace MementoMori.Api.Controllers
 
 
         /// <summary>
-        /// 调试 API 发现逻辑
+        /// Debug the API discovery logic
         /// </summary>
         [HttpGet("debug")]
         public IActionResult ListDebugInfo()

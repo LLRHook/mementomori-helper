@@ -6,7 +6,7 @@ using MementoMori.Ortega.Share.Enums;
 namespace MementoMori.Api.Handlers;
 
 /// <summary>
-/// 好友管理处理器
+/// Friend management handler
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
@@ -29,7 +29,7 @@ public partial class FriendManageHandler : IGameActionHandler
         {
             var friendManageSettings = await _playerSettingService.GetFriendManageSettingsAsync(userId);
 
-            // 自动移除不活跃好友
+            // Auto-remove inactive friends
             if (friendManageSettings.AutoRemoveInactiveFriend)
             {
                 var info = await nm.SendRequest<GetPlayerInfoListRequest, GetPlayerInfoListResponse>(
@@ -38,11 +38,11 @@ public partial class FriendManageHandler : IGameActionHandler
                 var removedCount = 0;
                 foreach (var playerInfo in info.PlayerInfoList)
                 {
-                    // 跳过白名单
+                    // Skip the whitelist
                     if (friendManageSettings.AutoRemoveWhitelist?.Contains(playerInfo.PlayerId) == true)
                         continue;
 
-                    // 7天未登录
+                    // Not logged in for 7 days
                     if (playerInfo.LastLoginTime < TimeSpan.FromDays(7))
                         continue;
 
@@ -54,7 +54,7 @@ public partial class FriendManageHandler : IGameActionHandler
                     }
                     catch (Exception ex)
                     {
-                        _logger.LogWarning(ex, "移除好友失败 {PlayerId} for user {UserId}", playerInfo.PlayerId, userId);
+                        _logger.LogWarning(ex, "Failed to remove friend {PlayerId} for user {UserId}", playerInfo.PlayerId, userId);
                     }
                 }
 
@@ -64,7 +64,7 @@ public partial class FriendManageHandler : IGameActionHandler
                 }
             }
 
-            // 自动接受好友请求
+            // Auto-accept friend requests
             if (friendManageSettings.AutoAcceptFriendRequest)
             {
                 var info = await nm.SendRequest<GetPlayerInfoListRequest, GetPlayerInfoListResponse>(
@@ -78,7 +78,7 @@ public partial class FriendManageHandler : IGameActionHandler
                 }
             }
 
-            // 自动发送好友请求
+            // Auto-send friend requests
             if (friendManageSettings.AutoSendFriendRequest)
             {
                 var info = await nm.SendRequest<GetPlayerInfoListRequest, GetPlayerInfoListResponse>(
@@ -99,7 +99,7 @@ public partial class FriendManageHandler : IGameActionHandler
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "好友管理失败 for user {UserId}", userId);
+            _logger.LogWarning(ex, "Friend management failed for user {UserId}", userId);
         }
     }
 }

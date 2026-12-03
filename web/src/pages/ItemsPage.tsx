@@ -37,13 +37,13 @@ export function ItemsPage() {
                 setInitialLoading(true);
             }
 
-            // 确保Master数据已加载
+            // Make sure Master data is loaded
             await sync();
 
-            // 直接调用API获取用户数据
+            // Call the API directly to fetch user data
             const userData = await ortegaApi.user.getUserData({});
 
-            // 设置道具数据
+            // Set item data
             if (userData.userSyncData) {
                 setItems(userData.userSyncData.userItemDtoInfo || []);
                 setUserEquipments(userData.userSyncData.userEquipmentDtoInfos || []);
@@ -69,7 +69,7 @@ export function ItemsPage() {
     }, [currentAccountId]);
 
     const handleUseItem = async (item: UserItemDtoInfo) => {
-        // 获取道具名称
+        // Get item name
         const itemTable = await getTable<ItemMB>('ItemTable');
         const masterTables = { ItemTable: itemTable };
         const name = getItemName(item.itemType, item.itemId, masterTables, t);
@@ -80,7 +80,7 @@ export function ItemsPage() {
     };
 
     const handleUseSuccess = () => {
-        // 刷新数据（保持当前 Tab 选中状态）
+        // Refresh data (keep the current Tab selected)
         loadData(true);
     };
 
@@ -96,7 +96,7 @@ export function ItemsPage() {
 
     return (
         <div className="w-full p-6 space-y-6">
-            {/* Tab导航和内容 */}
+            {/* Tab navigation and content */}
             <Card className="p-6">
                 {refreshing && (
                     <div className="flex items-center gap-2 text-sm text-muted-foreground mb-3">
@@ -151,7 +151,7 @@ export function ItemsPage() {
                 </Tabs>
             </Card>
 
-            {/* 使用道具对话框 */}
+            {/* Use item dialog */}
             <UseItemDialog
                 open={dialogOpen}
                 onOpenChange={setDialogOpen}

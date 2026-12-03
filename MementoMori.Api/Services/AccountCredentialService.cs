@@ -6,7 +6,7 @@ using Newtonsoft.Json.Linq;
 namespace MementoMori.Api.Services;
 
 /// <summary>
-/// 账号凭证服务 - 通过密码获取 ClientKey
+/// Account credential service - uses a password to get the ClientKey
 /// </summary>
 [RegisterScoped]
 [AutoConstructor]
@@ -18,21 +18,21 @@ public partial class AccountCredentialService
     private readonly VersionService _versionService;
 
     /// <summary>
-    /// 通过密码（引继码）获取 ClientKey
-    /// 迁移自 MementoMoriFuncs.GetClientKey
+    /// Using the password (transfer code) to get the ClientKey
+    /// Migrated from MementoMoriFuncs.GetClientKey
     /// </summary>
     public async Task<string> GetClientKeyAsync(long userId, string password)
     {
         try
         {
-            // 1. 获取 AuthToken
+            // 1. Get AuthToken
             var authToken = await GetAuthTokenAsync();
             if (authToken == 0)
             {
                 throw new InvalidOperationException("Failed to get AuthToken");
             }
 
-            // 2. 创建临时用户
+            // 2. Create a temporary user
             var createUserResponse = await _networkManager.SendRequest<CreateUserRequest, CreateUserResponse>(
                 new CreateUserRequest
                 {
@@ -49,7 +49,7 @@ public partial class AccountCredentialService
 
             _logger.LogInformation("Created temporary user: {UserId}", createUserResponse.UserId);
 
-            // 3. 获取引继用户数据
+            // 3. Get the transfer user data
             var getComebackUserDataResponse = await _networkManager.SendRequest<GetComebackUserDataRequest, GetComebackUserDataResponse>(
                 new GetComebackUserDataRequest
                 {
@@ -62,7 +62,7 @@ public partial class AccountCredentialService
 
             _logger.LogInformation("Got comeback data, OneTimeToken obtained");
 
-            // 4. 执行引继
+            // 4. Perform the transfer
             var comebackUserResponse = await _networkManager.SendRequest<ComebackUserRequest, ComebackUserResponse>(
                 new ComebackUserRequest
                 {
@@ -83,7 +83,7 @@ public partial class AccountCredentialService
     }
 
     /// <summary>
-    /// 获取 AuthToken
+    /// Get AuthToken
     /// </summary>
     private async Task<int> GetAuthTokenAsync()
     {

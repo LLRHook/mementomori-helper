@@ -5,7 +5,7 @@ using MementoMori.Ortega.Share.Data.Mission;
 namespace MementoMori.Api.Models;
 
 /// <summary>
-/// 获取任务信息请求
+/// Get mission info request
 /// </summary>
 [ExportTsClass]
 public class ApiGetMissionInfoRequest
@@ -14,7 +14,7 @@ public class ApiGetMissionInfoRequest
 }
 
 /// <summary>
-/// 获取任务信息响应
+/// Get mission info response
 /// </summary>
 [ExportTsClass]
 public class ApiGetMissionInfoResponse
@@ -25,7 +25,7 @@ public class ApiGetMissionInfoResponse
 }
 
 /// <summary>
-/// 领取任务奖励请求
+/// Claim mission reward request
 /// </summary>
 [ExportTsClass]
 public class ApiClaimMissionRequest
@@ -34,7 +34,7 @@ public class ApiClaimMissionRequest
 }
 
 /// <summary>
-/// 领取任务奖励响应
+/// Claim mission reward response
 /// </summary>
 [ExportTsClass]
 public class ApiClaimMissionResponse
@@ -45,7 +45,7 @@ public class ApiClaimMissionResponse
 }
 
 /// <summary>
-/// 领取功勋/活跃度奖励请求
+/// Claim merit/activity reward request
 /// </summary>
 [ExportTsClass]
 public class ApiClaimActivityRewardRequest
@@ -55,7 +55,7 @@ public class ApiClaimActivityRewardRequest
 }
 
 /// <summary>
-/// 领取功勋/活跃度奖励响应
+/// Claim merit/activity reward response
 /// </summary>
 [ExportTsClass]
 public class ApiClaimActivityRewardResponse

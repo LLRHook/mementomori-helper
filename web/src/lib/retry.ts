@@ -1,6 +1,6 @@
 /**
- * 后端每次启动都会把账号重新登录一遍 (AutoLoginService), 这期间 user/getUserData 返回的还是空数据.
- * 首次进入页面时用这个轮询到真有数据为止, 不然要手动退出再进一次.
+ * On every start the backend logs the accounts in again (AutoLoginService); during that time user/getUserData still returns empty data.
+ * On first page load, poll with this until real data arrives; otherwise you would have to log out and back in manually.
  */
 export async function untilReady<T>(
     load: () => Promise<T>,
@@ -13,7 +13,7 @@ export async function untilReady<T>(
             const value = await load();
             if (ready(value)) return value;
         } catch {
-            // 后端可能还在启动, 继续等
+            // The backend may still be starting; keep waiting
         }
         if (attempt < attempts - 1) await new Promise((resolve) => setTimeout(resolve, intervalMs));
     }

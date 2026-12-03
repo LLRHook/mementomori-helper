@@ -31,7 +31,7 @@ export function SetPieceTab({ items }: SetPieceTabProps) {
             try {
                 setLoading(true);
 
-                // 异步加载Master表
+                // Load the Master table asynchronously
                 const equipmentCompositeTable = await getTable<EquipmentCompositeMB>('EquipmentCompositeTable');
                 const equipmentTable = await getTable<EquipmentMB>('EquipmentTable');
 
@@ -40,11 +40,11 @@ export function SetPieceTab({ items }: SetPieceTabProps) {
                     EquipmentTable: equipmentTable,
                 };
 
-                // 过滤和格式化数据
+                // Filter and format the data
                 const formattedItems = items
                     .filter((item) => item.itemType === ItemType.EquipmentFragment && item.itemCount > 0)
                     .map((item) => {
-                        // 查找对应的装备碎片配置，获取装备ID
+                        // Look up the matching equipment fragment config to get the equipment ID
                         const composite = equipmentCompositeTable.find((c) => c.id === item.itemId);
                         const equipmentId = composite?.equipmentId ?? item.itemId;
                         return {

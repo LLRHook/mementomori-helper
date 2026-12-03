@@ -78,23 +78,23 @@ export function ShopPage() {
     const [sphereList, setSphereList] = useState<SphereMB[]>([]);
     const [tradeShopSphereMap, setTradeShopSphereMap] = useState<Record<number, TradeShopSphereMB>>({});
 
-    // 符石购买状态
+    // Rune purchase state
     const [sphereBuyState, setSphereBuyState] = useState<Record<number, { lv: number; count: number }>>({});
 
-    // 自动购买配置
+    // Auto-buy config
     const [shopConfig, setShopConfig] = useState<ShopConfig>(() => ({ ...new ShopConfig() }));
 
-    // 自动购买对话框状态
+    // Auto-buy dialog state
     const [autoBuyDialogOpen, setAutoBuyDialogOpen] = useState(false);
     const [currentAutoBuyTabId, setCurrentAutoBuyTabId] = useState<number>(0);
     const [currentAutoBuyTabItems, setCurrentAutoBuyTabItems] = useState<TradeShopItem[]>([]);
-    const [selectedAutoBuyItem, setSelectedAutoBuyItem] = useState<string>(''); // "itemType-itemId" 格式
-    const [selectedConsumeItem, setSelectedConsumeItem] = useState<string>(''); // "itemType-itemId" 格式
+    const [selectedAutoBuyItem, setSelectedAutoBuyItem] = useState<string>(''); // "itemType-itemId" format
+    const [selectedConsumeItem, setSelectedConsumeItem] = useState<string>(''); // "itemType-itemId" format
     const [autoBuyDiscount, setAutoBuyDiscount] = useState<number>(0);
     const [autoBuyConsumeCount, setAutoBuyConsumeCount] = useState<number>(0);
     const [nowMs, setNowMs] = useState(() => Date.now());
 
-    // 购买二次确认对话框状态
+    // Purchase re-confirmation dialog state
     const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
     const [confirmDialogTitle, setConfirmDialogTitle] = useState(t('[PurchaseConfirmationTitle]'));
     const [confirmDialogDescription, setConfirmDialogDescription] = useState(t('[PurchaseConfirmationMessage]'));
@@ -124,14 +124,14 @@ export function ShopPage() {
                 optional(settingsApi.getSetting<ShopConfig>(currentAccount.userId, 'shop'), 'auto-buy settings')
             ]);
 
-            // 加载商店自动购买配置
+            // Load shop auto-buy config
             if (shopData) {
                 setShopConfig(shopData);
             }
 
             setTradeShopTabs(tradeShopRes.tradeShopTabInfoList || []);
 
-            // 加载 Master 数据
+            // Load Master data
             const [tradeShopTabTable, sphereTable, tradeShopSphereTable] = await Promise.all([
                 optional(getTable<TradeShopTabMB>('TradeShopTabTable'), 'TradeShopTabTable').then((r) => r ?? []),
                 optional(getTable<SphereMB>('SphereTable'), 'SphereTable').then((r) => r ?? []),
@@ -144,17 +144,17 @@ export function ShopPage() {
             });
             setTradeShopTabMasterMap(masterMap);
 
-            // 设置符石列表
+            // Set rune list
             setSphereList(sphereTable);
 
-            // 设置符石商店等级映射
+            // Set rune shop level map
             const sphereMap: Record<number, TradeShopSphereMB> = {};
             tradeShopSphereTable.forEach((m) => {
                 sphereMap[m.sphereLevel] = m;
             });
             setTradeShopSphereMap(sphereMap);
 
-            // 处理 WeeklyTopics 中的商店数据
+            // Process shop data in WeeklyTopics
             if (weeklyRes?.shopData?.tradeShopItemList) {
                 const groups: Record<number, TradeShopItem[]> = {};
                 weeklyRes.shopData.tradeShopItemList.forEach(item => {
@@ -203,7 +203,7 @@ export function ShopPage() {
         return () => window.clearInterval(timer);
     }, []);
 
-    // 保存自动购买配置到服务器
+    // Save auto-buy config to the server
     const saveShopConfig = async (newConfig: ShopConfig) => {
         if (!currentAccount) return;
         try {
@@ -219,10 +219,10 @@ export function ShopPage() {
         }
     };
 
-    // 打开自动购买对话框
+    // Open auto-buy dialog
     const showAutoBuyDialog = (tabId: number, items: TradeShopItem[], defaultItem?: TradeShopItem) => {
         setCurrentAutoBuyTabId(tabId);
-        // 去重：相同 giveItem (itemType + itemId + itemCount) 只保留一个
+        // Dedupe: keep only one of identical giveItem (itemType + itemId + itemCount)
         const uniqueItems = items.filter((item, index, arr) =>
             index === arr.findIndex(i =>
                 i.giveItem.itemType === item.giveItem.itemType &&
@@ -247,7 +247,7 @@ export function ShopPage() {
         setAutoBuyDialogOpen(true);
     };
 
-    // 确认自动购买
+    // Confirm auto-buy
     const confirmAutoBuy = async () => {
         if (!selectedAutoBuyItem && !selectedConsumeItem) {
             toast({
@@ -258,7 +258,7 @@ export function ShopPage() {
             return;
         }
 
-        // 构建购买物品
+        // Build purchase item
         let buyItem: UserItem | undefined;
         if (selectedAutoBuyItem) {
             const [type, id, count] = selectedAutoBuyItem.split('-');
@@ -268,7 +268,7 @@ export function ShopPage() {
             buyItem.itemCount = parseInt(count);
         }
 
-        // 构建消耗物品
+        // Build consumed item
         let consumeItem: UserItem | undefined;
         if (selectedConsumeItem) {
             const [type, id] = selectedConsumeItem.split('-');
@@ -284,7 +284,7 @@ export function ShopPage() {
         newAutoBuyItem.consumeItem = consumeItem!;
         newAutoBuyItem.minDiscountPercent = autoBuyDiscount;
 
-        // 检查是否已存在相同规则（同商店Tab + 同购买物品/同消耗物品）
+        // Check whether an identical rule already exists (same shop Tab + same purchase item / same consumed item)
         const existingIndex = shopConfig.autoBuyItems.findIndex(item => {
             const sameTab = item.shopTabId === currentAutoBuyTabId;
             if (!sameTab) return false;
@@ -300,26 +300,26 @@ export function ShopPage() {
             const newConsumeItemType = consumeItem?.itemType;
             const newConsumeItemId = consumeItem?.itemId;
 
-            // 如果都不选购买物品，则比较消耗物品
+            // If neither selects a purchase item, compare consumed items
             if (!newBuyItemType && !existingBuyItemType) {
                 return existingConsumeItemType === newConsumeItemType && existingConsumeItemId === newConsumeItemId;
             }
-            // 如果都不选消耗物品，则比较购买物品
+            // If neither selects a consumed item, compare purchase items
             if (!newConsumeItemType && !existingConsumeItemType) {
                 return existingBuyItemType === newBuyItemType && existingBuyItemId === newBuyItemId;
             }
-            // 否则比较两者
+            // Otherwise compare both
             return existingBuyItemType === newBuyItemType && existingBuyItemId === newBuyItemId && existingBuyItemCount === newBuyItemCount &&
                    existingConsumeItemType === newConsumeItemType && existingConsumeItemId === newConsumeItemId;
         });
 
         let newAutoBuyItems: ShopAutoBuyItem[];
         if (existingIndex >= 0) {
-            // 更新现有规则
+            // Update existing rule
             newAutoBuyItems = [...shopConfig.autoBuyItems];
             newAutoBuyItems[existingIndex] = newAutoBuyItem;
         } else {
-            // 添加新规则
+            // Add new rule
             newAutoBuyItems = [...shopConfig.autoBuyItems, newAutoBuyItem];
         }
 
@@ -381,7 +381,7 @@ export function ShopPage() {
                 description: t('SHOP_OBTAINED', [getItemName(item.giveItem.itemType, item.giveItem.itemId)]),
             });
 
-            // 重新加载数据以更新余额和库存
+            // Reload data to update balance and stock
             loadData();
         } catch (error) {
             console.error('Buy item failed:', error);
@@ -393,12 +393,12 @@ export function ShopPage() {
         }
     };
 
-    // 获取符石购买状态
+    // Get rune purchase state
     const getSphereBuyState = (sphereId: number) => {
         return sphereBuyState[sphereId] || { lv: 1, count: 1 };
     };
 
-    // 更新符石购买状态
+    // Update rune purchase state
     const updateSphereBuyState = (sphereId: number, updates: Partial<{ lv: number; count: number }>) => {
         setSphereBuyState(prev => ({
             ...prev,
@@ -406,14 +406,14 @@ export function ShopPage() {
         }));
     };
 
-    // 计算符石最大可购买数量
+    // Calculate the maximum purchasable rune quantity
     const getMaxSphereBuyCount = (sphere: SphereMB, lv: number) => {
         const tradeShopSphereMb = tradeShopSphereMap[lv];
         if (!tradeShopSphereMb) return 0;
 
         let canBuyCount = 0;
 
-        // 检查消耗物品1
+        // Check consumed item 1
         if (tradeShopSphereMb.consumeItem1) {
             const availableCount = getUserItemCount(
                 userItems,
@@ -424,7 +424,7 @@ export function ShopPage() {
             canBuyCount = Math.floor(availableCount / tradeShopSphereMb.consumeItem1.itemCount);
         }
 
-        // 检查消耗物品2
+        // Check consumed item 2
         if (tradeShopSphereMb.consumeItem2 && canBuyCount > 0) {
             const availableCount = getUserItemCount(
                 userItems,
@@ -439,12 +439,12 @@ export function ShopPage() {
         return canBuyCount;
     };
 
-    // 检查符石是否可以购买
+    // Check whether the rune can be purchased
     const canBuySphere = (lv: number) => {
         const tradeShopSphereMb = tradeShopSphereMap[lv];
         if (!tradeShopSphereMb) return false;
 
-        // 检查消耗物品1
+        // Check consumed item 1
         if (tradeShopSphereMb.consumeItem1) {
             const availableCount = getUserItemCount(
                 userItems,
@@ -455,7 +455,7 @@ export function ShopPage() {
             if (availableCount < tradeShopSphereMb.consumeItem1.itemCount) return false;
         }
 
-        // 检查消耗物品2
+        // Check consumed item 2
         if (tradeShopSphereMb.consumeItem2) {
             const availableCount = getUserItemCount(
                 userItems,
@@ -469,7 +469,7 @@ export function ShopPage() {
         return true;
     };
 
-    // 获取符石购买消耗文本
+    // Get rune purchase cost text
     const getSphereConsumeText = (lv: number, count: number) => {
         const tradeShopSphereMb = tradeShopSphereMap[lv];
         if (!tradeShopSphereMb) return '';
@@ -586,14 +586,14 @@ export function ShopPage() {
         );
     };
 
-    // 检查普通商品是否可以购买
+    // Check whether a regular item can be purchased
     const canBuyTradeItem = (item: TradeShopItem) => {
-        // 检查库存限制
+        // Check stock limit
         if (item.limitTradeCount > 0 && item.tradeCount >= item.limitTradeCount) {
             return false;
         }
 
-        // 检查消耗道具1
+        // Check consumed item 1
         if (item.consumeItem1) {
             const availableCount = getUserItemCount(
                 userItems,
@@ -604,7 +604,7 @@ export function ShopPage() {
             if (availableCount < item.consumeItem1.itemCount) return false;
         }
 
-        // 检查消耗道具2
+        // Check consumed item 2
         if (item.consumeItem2) {
             const availableCount = getUserItemCount(
                 userItems,
@@ -618,7 +618,7 @@ export function ShopPage() {
         return true;
     };
 
-    // 处理符石购买
+    // Handle rune purchase
     const handleBuySphere = async (tabId: number, sphere: SphereMB) => {
         const state = getSphereBuyState(sphere.id);
         const targetSphere = sphereList.find(s => s.categoryId === sphere.categoryId && s.lv === state.lv);
@@ -645,7 +645,7 @@ export function ShopPage() {
                 description: t('SHOP_OBTAINED_COUNT', [getItemName(ItemType.Sphere, targetSphere.id), state.count]),
             });
 
-            // 重新加载数据以更新余额
+            // Reload data to update balance
             loadData();
         } catch (error) {
             console.error('Buy sphere failed:', error);
@@ -734,9 +734,9 @@ export function ShopPage() {
                                         </CardDescription>
                                     </div>
                                     <div className="flex items-center gap-3">
-                                        {/* 显示该 tab 涉及的消耗道具持有数量 */}
+                                        {/* Show owned quantities of the consumed items involved in this tab */}
                                         {isSphereShop ? (
-                                            // 符石商店显示所有等级的消耗道具
+                                            // The rune shop shows consumed items of all levels
                                             <div className="flex items-center gap-2 bg-muted/50 rounded-lg px-3 py-1.5">
                                                                                                 {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((lv, idx) => {
                                                     const tradeShopSphereMb = tradeShopSphereMap[lv];
@@ -746,7 +746,7 @@ export function ShopPage() {
                                                     const count = getUserItemCount(userItems, consumeItem.itemType, consumeItem.itemId,
                                                         consumeItem.itemType === ItemType.CurrencyFree || consumeItem.itemType === ItemType.CurrencyPaid);
                                                     
-                                                    // 去重：检查前面的等级是否已经显示过相同的道具
+                                                    // Dedupe: check whether an earlier level already showed the same item
                                                     const isDuplicate = [1, 2, 3, 4, 5, 6, 7, 8, 9].slice(0, idx).some(prevLv => {
                                                         const prevMb = tradeShopSphereMap[prevLv];
                                                         return prevMb?.consumeItem1?.itemType === consumeItem.itemType && 
@@ -793,7 +793,7 @@ export function ShopPage() {
                             </CardHeader>
                             <CardContent>
                                 {isSphereShop ? (
-                                    // 符石商店特殊渲染
+                                    // Special rendering for the rune shop
                                     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                                         {sphereList.filter(s => s.lv === 1).map((sphere) => {
                                             const state = getSphereBuyState(sphere.id);
@@ -807,7 +807,7 @@ export function ShopPage() {
                                                         <CardTitle className="text-base">{t(sphere.nameKey)}</CardTitle>
                                                     </CardHeader>
                                                     <CardContent className="space-y-4">
-                                                        {/* 等级选择 */}
+                                                        {/* Level selection */}
                                                         <div className="space-y-2">
                                                             <div className="flex justify-between text-sm">
                                                                 <span className="text-muted-foreground">{t('[EquipmentSphereSynthesisSphereLv]')}</span>
@@ -818,7 +818,7 @@ export function ShopPage() {
                                                                 onValueChange={(values: number[]) => {
                                                                     const newLv = Math.max(1, Math.min(9, values[0] || 1));
                                                                     updateSphereBuyState(sphere.id, { lv: newLv });
-                                                                    // 确保数量不超过最大值
+                                                                    // Make sure the quantity does not exceed the maximum
                                                                     const newMax = getMaxSphereBuyCount(sphere, newLv);
                                                                     if (state.count > newMax && newMax > 0) {
                                                                         updateSphereBuyState(sphere.id, { count: newMax });
@@ -830,7 +830,7 @@ export function ShopPage() {
                                                             />
                                                         </div>
 
-                                                        {/* 数量选择 */}
+                                                        {/* Quantity selection */}
                                                         <div className="space-y-2">
                                                             <div className="flex justify-between text-sm">
                                                                 <span className="text-muted-foreground">{t('SHOP_BUY_COUNT')}</span>
@@ -846,7 +846,7 @@ export function ShopPage() {
                                                             />
                                                         </div>
 
-                                                        {/* 消耗显示 */}
+                                                        {/* Cost display */}
                                                         <div className="text-sm text-muted-foreground">
                                                             {t('SHOP_COST', [getSphereConsumeText(state.lv, state.count)])}
                                                         </div>
@@ -873,7 +873,7 @@ export function ShopPage() {
                                         })}
                                     </div>
                                 ) : (
-                                    // 普通商店渲染
+                                    // Regular shop rendering
                                     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                                         {tab.tradeShopItems?.map((item) => (
                                             <Card key={`${item.tradeShopItemId}-${item.giveItem.itemType}-${item.giveItem.itemId}-${item.giveItem.itemCount}`}>
@@ -1011,7 +1011,7 @@ export function ShopPage() {
                 </AlertDialogContent>
             </AlertDialog>
 
-            {/* 自动购买对话框 */}
+            {/* Auto-buy dialog */}
             <Dialog open={autoBuyDialogOpen} onOpenChange={setAutoBuyDialogOpen}>
                 <DialogContent className="max-w-md">
                     <DialogHeader>
@@ -1027,7 +1027,7 @@ export function ShopPage() {
                     </DialogHeader>
 
                     <div className="space-y-4 py-4">
-                        {/* 选择要购买的物品 */}
+                        {/* Select the item to buy */}
                         <div className="space-y-2">
                             <Label>{t('SHOP_BUY_ITEM')}</Label>
                             <Select
@@ -1052,7 +1052,7 @@ export function ShopPage() {
                             <p className="text-xs text-muted-foreground">{t('SHOP_ANY_ITEM_HINT')}</p>
                         </div>
 
-                        {/* 折扣幅度 */}
+                        {/* Discount rate */}
                         <div className="space-y-2">
                             <div className="flex justify-between">
                                 <Label>{t('SHOP_DISCOUNT')}</Label>
@@ -1067,7 +1067,7 @@ export function ShopPage() {
                             />
                         </div>
 
-                        {/* 选择消耗物品 */}
+                        {/* Select the consumed item */}
                         <div className="space-y-2">
                             <Label>{t('SHOP_CONSUME_ITEM')}</Label>
                             <Select
@@ -1096,7 +1096,7 @@ export function ShopPage() {
                             <p className="text-xs text-muted-foreground">{t('SHOP_ANY_CONSUME_HINT')}</p>
                         </div>
 
-                        {/* 消耗数量 */}
+                        {/* Consumed quantity */}
                         <div className="space-y-2">
                             <Label>{t('SHOP_CONSUME_COUNT')}</Label>
                             <Input

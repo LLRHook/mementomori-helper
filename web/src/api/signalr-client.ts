@@ -61,7 +61,7 @@ class SignalRService {
 }
 
 /**
- * 创建 JobHub 连接用于接收后台任务日志
+ * Create a JobHub connection for receiving background task logs
  */
 export function createJobHubConnection(userId: number, onReceiveLog: (message: string) => void) {
     const hubUrl = `${API_BASE}/hubs/jobs?userId=${userId}`;

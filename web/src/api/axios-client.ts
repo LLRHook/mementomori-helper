@@ -14,22 +14,22 @@ const apiClient = axios.create({
 // Request interceptor
 apiClient.interceptors.request.use(
     (config) => {
-        // 优先从请求数据中获取 userId (例如登录请求)
+        // Prefer getting userId from the request data (e.g. a login request)
         let userId: string | null = null;
         
         if (config.data) {
             try {
-                // 处理可能是 JSON 字符串或对象的情况
+                // Handle the case where it may be a JSON string or an object
                 const data = typeof config.data === 'string' ? JSON.parse(config.data) : config.data;
                 if (data && data.userId) {
                     userId = data.userId.toString();
                 }
             } catch {
-                // 忽略解析错误
+                // Ignore parse errors
             }
         }
         
-        // 如果请求数据中没有，则从 store 中获取当前账号 ID
+        // If it is not in the request data, get the current account ID from the store
         if (!userId) {
             const currentAccountId = useAccountStore.getState().currentAccountId;
             if (currentAccountId) {
@@ -68,10 +68,10 @@ apiClient.interceptors.response.use(
             }
         }
 
-        // 解析 Ortega API 错误
+        // Parse the Ortega API error
         if (error.response?.data?.errorCode !== undefined) {
             const parsedError = parseOrtegaError(error);
-            // 将解析后的错误信息附加到 error 对象上
+            // Attach the parsed error info to the error object
             error.ortegaError = parsedError;
         }
 

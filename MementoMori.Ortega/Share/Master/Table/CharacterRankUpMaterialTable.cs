@@ -17,7 +17,7 @@ namespace MementoMori.Ortega.Share.Master.Table
 			// num++;
 			// long CharacterId2 = userCharacterDtoInfo.CharacterId;
 			// CharacterRarityFlags RarityFlags2 = userCharacterDtoInfo.RarityFlags;
-			// string text = string.Format("CharacterRankUpMaterialTable (CharacterId : {0} RarityFlags：{1})が存在しません", CharacterId2, CharacterId2);
+			// string text = string.Format("CharacterRankUpMaterialTable (CharacterId : {0} RarityFlags: {1}) does not exist", CharacterId2, CharacterId2);
 			throw new NullReferenceException();
 		}
 

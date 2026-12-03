@@ -18,41 +18,41 @@ export interface BattleUnitInfo {
 }
 
 /**
- * 根据 UnitType 和 UnitId 获取战斗单元信息
+ * Get battle unit info by UnitType and UnitId
  */
 export function useBattleUnitInfo(unitType: UnitType, unitId: number): BattleUnitInfo {
     const { t } = useTranslation();
-    // 角色类型 - 查询 CharacterTable
+    // Character type - look up CharacterTable
     const { data: characterData, loading: characterLoading } = useMasterData<CharacterMB>(
         'CharacterTable',
         unitType === UnitType.Character || unitType === UnitType.ShareCharacter ? unitId : undefined
     );
 
-    // 自动战斗敌人
+    // Auto-battle enemy
     const { data: autoBattleEnemyData, loading: autoBattleLoading } = useMasterData<AutoBattleEnemyMB>(
         'AutoBattleEnemyTable',
         unitType === UnitType.AutoBattleEnemy ? unitId : undefined
     );
 
-    // Boss 战敌人
+    // Boss battle enemy
     const { data: bossBattleEnemyData, loading: bossBattleLoading } = useMasterData<BossBattleEnemyMB>(
         'BossBattleEnemyTable',
         unitType === UnitType.BossBattleEnemy ? unitId : undefined
     );
 
-    // 塔敌人
+    // Tower enemy
     const { data: towerBattleEnemyData, loading: towerBattleLoading } = useMasterData<TowerBattleEnemyMB>(
         'TowerBattleEnemyTable',
         unitType === UnitType.TowerBattleEnemy ? unitId : undefined
     );
 
-    // 幻影神殿敌人
+    // Local Raid enemy
     const { data: localRaidEnemyData, loading: localRaidLoading } = useMasterData<LocalRaidEnemyMB>(
         'LocalRaidEnemyTable',
         unitType === UnitType.LocalRaidEnemy ? unitId : undefined
     );
 
-    // 公会塔敌人
+    // Guild Tower enemy
     const { data: guildTowerEnemyData, loading: guildTowerLoading } = useMasterData<GuildTowerEnemyMB>(
         'GuildTowerEnemyTable',
         unitType === UnitType.GuildTowerEnemy ? unitId : undefined

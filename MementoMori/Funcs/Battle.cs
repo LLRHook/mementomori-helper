@@ -97,7 +97,7 @@ public partial class MementoMoriFuncs
                 }
             }
 
-            // 每天有一次免费
+            // One free attempt per day
             if (autoResponse.UserBattleAuto.QuickTodayUseCurrencyCount >= 1)
                 log(TextResourceTable.GetErrorCodeMessage(ErrorCode.BattleAutoNotEnoughPrivilegeCount));
             else

@@ -8,29 +8,29 @@ interface MasterState {
     isSyncing: boolean;
     progress: { current: number; total: number };
     version: string | null;
-    // 存储清单信息，用于按需同步时对比 hash
+    // Stores manifest info, used to compare hashes during on-demand sync
     manifestMap: Map<string, MasterTableManifest>;
 
-    // 初始化：只获取清单，不下载数据
+    // Initialize: fetch only the manifest, download no data
     sync: () => Promise<void>;
 
-    // 获取单条数据 (按需同步 + 内存缓存)
+    // Get a single record (on-demand sync + in-memory cache)
     getRecord: <T extends MasterBookBase>(tableName: string, id: number) => Promise<T | null>;
 
-    // 获取全表数据 (按需同步)
+    // Get a whole table (on-demand sync)
     getTable: <T extends MasterBookBase>(tableName: string) => Promise<T[]>;
 
-    // 主动同步特定表（如果只想预加载某些表）
+    // Proactively sync specific tables (when you only want to preload some tables)
     syncTable: <T extends MasterBookBase>(tableName: string) => Promise<T[]>;
 }
 
-// 内存缓存以提高高频访问性能
+// In-memory cache to improve performance of frequent access
 const memoryCache: Record<string, MasterBookBase> = {};
 
-// 同步锁，防止并发重复同步同一个表
+// Sync lock to prevent concurrent duplicate syncs of the same table
 const syncingLocks = new Map<string, Promise<void>>();
 
-// 内部方法：检查并同步特定表
+// Internal: check and sync a specific table
 async function ensureTableSynced<T extends MasterBookBase>(
     tableName: string,
     manifestMap: Map<string, MasterTableManifest>
@@ -42,19 +42,19 @@ async function ensureTableSynced<T extends MasterBookBase>(
         return;
     }
 
-    // 检查本地是否已是最新
+    // Check whether the local copy is already up to date
     const localMeta = await db.meta.get(tableName);
     if (localMeta && localMeta.hash === tableManifest.hash) {
-        return; // 已是最新，无需同步
+        return; // Already up to date, no sync needed
     }
 
-    // 检查是否有正在进行的同步
+    // Check whether a sync is already in progress
     const existingLock = syncingLocks.get(tableName);
     if (existingLock) {
-        return existingLock; // 等待已有同步完成
+        return existingLock; // Wait for the existing sync to finish
     }
 
-    // 创建新的同步锁
+    // Create a new sync lock
     const syncPromise = (async () => {
         console.log(`[MasterStore] Syncing table: ${tableName}...`);
 
@@ -71,7 +71,7 @@ async function ensureTableSynced<T extends MasterBookBase>(
                 });
             });
 
-            // 清空该表的内存缓存（因为数据已更新）
+            // Clear this table's in-memory cache (since the data has been updated)
             Object.keys(memoryCache).forEach(key => {
                 if (key.startsWith(`${tableName}:`)) {
                     delete memoryCache[key];
@@ -104,7 +104,7 @@ export const useMasterStore = create<MasterState>((set, get) => ({
             const manifest = await masterService.getManifest();
             const { tables, version } = manifest;
 
-            // 只存储清单信息，不下载数据
+            // Store only the manifest info, download no data
             const manifestMap = new Map<string, MasterTableManifest>();
             for (const table of tables) {
                 manifestMap.set(table.name, table);
@@ -126,17 +126,17 @@ export const useMasterStore = create<MasterState>((set, get) => ({
     },
 
     getRecord: async <T extends MasterBookBase>(tableName: string, id: number): Promise<T | null> => {
-        // 先尝试从内存缓存获取
+        // Try the in-memory cache first
         const cacheKey = `${tableName}:${id}`;
         if (memoryCache[cacheKey]) return memoryCache[cacheKey] as T;
 
-        // 确保表已同步
+        // Make sure the table is synced
         const { manifestMap } = get();
         if (manifestMap.size > 0) {
             await ensureTableSynced<T>(tableName, manifestMap);
         }
 
-        // 从数据库获取
+        // Get from the database
         const data = await db.getRecord<T>(tableName, id);
         if (data) {
             memoryCache[cacheKey] = data;
@@ -145,7 +145,7 @@ export const useMasterStore = create<MasterState>((set, get) => ({
     },
 
     getTable: async <T extends MasterBookBase>(tableName: string): Promise<T[]> => {
-        // 确保表已同步
+        // Make sure the table is synced
         const { manifestMap } = get();
         if (manifestMap.size > 0) {
             await ensureTableSynced<T>(tableName, manifestMap);

@@ -14,7 +14,7 @@ import { CharacterIcon } from '@/components/character/CharacterIcon';
 import { autopilotApi, toCharacterInfo, TIERS, type BannerAdvice, type TamamoStageTeams, type TamamoTeam, type TierRow } from '@/api/autopilot-service';
 import { BASE_PATH } from '@/lib/base-path';
 
-// dark: 也要写, 否则深色模式下 Select 自带的 dark:bg-input 会盖掉颜色
+// dark: must be set too, otherwise the Select's built-in dark:bg-input overrides the color in dark mode
 const tierStyle: Record<string, string> = {
     SS: 'bg-rose-500 dark:bg-rose-500 text-white',
     S: 'bg-amber-500 dark:bg-amber-500 text-white',
@@ -58,7 +58,7 @@ export function TeamTiersPage() {
         setRows(await autopilotApi.getTiers(userId));
     }, [userId]);
 
-    // 服务器按关卡缓存, 只有点刷新才强制重新请求 tamamo.dev
+    // The server caches per stage; only clicking refresh forces a fresh request to tamamo.dev
     const loadTamamo = useCallback(async (refresh = false) => {
         if (!userId) return;
         setTamamo(undefined);
@@ -97,7 +97,7 @@ export function TeamTiersPage() {
 
     const setTier = async (row: TierRow, tier: string | null) => {
         await autopilotApi.setTier(row.characterId, tier);
-        await load(); // 推荐队伍可能变了
+        await load(); // The recommended teams may have changed
     };
 
     const draw = async () => {
@@ -121,7 +121,7 @@ export function TeamTiersPage() {
         setApplying(true);
         try {
             await autopilotApi.run(userId, 'AutoBuildTeam');
-            // 任务是后台跑的, 等一下再刷新
+            // The task runs in the background; wait a moment, then refresh
             await new Promise((r) => setTimeout(r, 5000));
             await load();
             toast({ title: t('TT_TEAM_APPLIED') });

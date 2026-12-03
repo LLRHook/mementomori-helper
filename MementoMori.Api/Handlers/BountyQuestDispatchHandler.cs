@@ -11,7 +11,7 @@ using MementoMori.Ortega.Share.Extensions;
 namespace MementoMori.Api.Handlers;
 
 /// <summary>
-/// 悬赏任务自动派遣处理器
+/// Bounty quest auto-dispatch handler
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
@@ -24,8 +24,8 @@ public partial class BountyQuestDispatchHandler : IGameActionHandler
     public string ActionName => Text.T("ActionBountyQuestDispatch");
 
     /// <summary>
-    /// 每刷新一次花费20钻石，期望获得的钻石数量（根据任务板等级）
-    /// 数据来源: https://x.com/bumiudi/status/1786553689932718292
+    /// Expected number of diamonds gained per refresh, which costs 20 diamonds (depends on the quest board level)
+    /// Data source: https://x.com/bumiudi/status/1786553689932718292
     /// </summary>
     private static readonly Dictionary<long, double> DiamondExpectedCount = new()
     {
@@ -41,7 +41,7 @@ public partial class BountyQuestDispatchHandler : IGameActionHandler
         var userId = context.AccountInfo.UserId;
         var nm = context.NetworkManager;
 
-        // 检查悬赏任务功能是否已解锁
+        // Check whether the bounty quest feature is unlocked
         var userSyncData = nm.UserSyncData;
         var openContentMb = OpenContentTable.GetByOpenCommandType(OpenCommandType.BountyQuest);
         var isAvailable = userSyncData?.UserBattleBossDtoInfo?.BossClearMaxQuestId >= openContentMb.OpenContentValue;
@@ -54,15 +54,15 @@ public partial class BountyQuestDispatchHandler : IGameActionHandler
 
         await _jobLogger.LogAsync(userId, Text.T("BountyDispatchStarting"));
 
-        // 获取配置
+        // Get the config
         var bountyQuestAuto = await _settingService.GetBountyQuestAutoSettingsAsync(userId);
         var bountyQuestOption = await _settingService.GetBountyQuestSettingsAsync(userId);
 
-        // 获取悬赏任务列表
+        // Get the bounty quest list
         var response1 = await GetBountyRequestInfo(nm);
         if (response1 == null) return;
 
-        // 判断是否有目标物品配置
+        // Determine whether target items are configured
         if (bountyQuestAuto?.TargetItems.Count > 0)
         {
             var itemNames = string.Join(",", bountyQuestAuto.TargetItems.Select(ItemUtil.GetItemName));
@@ -79,42 +79,42 @@ public partial class BountyQuestDispatchHandler : IGameActionHandler
             await DispatchAsync(nm, bountyQuestStartInfos, userId);
         }
 
-        // 重新获取任务列表
+        // Refetch the quest list
         response1 = await GetBountyRequestInfo(nm);
         if (response1 == null) return;
 
-        // 检查是否需要刷新（只有目标物品包含货币时才刷新）
+        // Check whether a refresh is needed (only refresh when the target items include currency)
         if (!bountyQuestAuto!.TargetItems.Exists(d => d.IsCurrency())) return;
 
-        // 如果刷新被禁用，不刷新
+        // If refreshing is disabled, do not refresh
         if (bountyQuestOption.MaxRefreshCount == 0) return;
 
-        // 如果等级不在列表中，不刷新（等级太低）
+        // If the level is not in the list, do not refresh (level too low)
         if (!DiamondExpectedCount.ContainsKey(response1.UserBoardRank)) return;
 
-        // 处理每日刷新计数
+        // Handle the daily refresh count
         var date = context.TimeManager.ServerNow.ToString("yyyy-MM-dd");
         if (!bountyQuestOption.TodayRefreshCount.ContainsKey(date))
         {
             bountyQuestOption.TodayRefreshCount.Clear();
             bountyQuestOption.TodayRefreshCount.Add(date, 0);
             
-            // 保存更新后的配置
+            // Save the updated config
             await _settingService.SaveSettingAsync(userId, SettingKeys.BountyQuest, bountyQuestOption);
         }
 
-        // 自动刷新逻辑（最多100次循环，防止无限循环）
+        // Auto-refresh logic (at most 100 loop iterations, to prevent an infinite loop)
         for (var i = 0; i < 100; i++)
         {
             response1 = await GetBountyRequestInfo(nm);
             if (response1 == null) return;
 
-            // 获取未派遣的任务
+            // Get the undispatched quests
             var notDispatchedQuests = response1.BountyQuestInfos
                 .Where(d => response1.UserBountyQuestDtoInfos.Find(x => d.BountyQuestId == x.BountyQuestId)?.BountyQuestEndTime == 0)
                 .ToList();
 
-            // 计算期望钻石收益
+            // Calculate the expected diamond gain
             var expectedDiamond = DiamondExpectedCount[response1.UserBoardRank] * notDispatchedQuests.Count;
             var eventMb = BountyQuestEventTable.GetByInTime(d => context.TimeManager.IsInTime(d));
             if (eventMb != null)
@@ -122,7 +122,7 @@ public partial class BountyQuestDispatchHandler : IGameActionHandler
                 expectedDiamond *= 1 + eventMb.MultipleNumber / 100.0;
             }
 
-            // 如果期望收益低于20钻石，直接派遣不刷新
+            // If the expected gain is below 20 diamonds, dispatch directly without refreshing
             if (expectedDiamond < 20)
             {
                 await _jobLogger.LogAsync(userId, Text.T("BountyLowExpectedValue"));
@@ -131,7 +131,7 @@ public partial class BountyQuestDispatchHandler : IGameActionHandler
                 break;
             }
 
-            // 如果刷新次数已达上限，直接派遣
+            // If the refresh limit has been reached, dispatch directly
             if (bountyQuestOption.MaxRefreshCount <= bountyQuestOption.TodayRefreshCount[date])
             {
                 await _jobLogger.LogAsync(userId, Text.T("BountyRefreshLimitReached", bountyQuestOption.TodayRefreshCount[date], bountyQuestOption.MaxRefreshCount));
@@ -140,36 +140,36 @@ public partial class BountyQuestDispatchHandler : IGameActionHandler
                 break;
             }
 
-            // 执行刷新
+            // Perform the refresh
             await _jobLogger.LogAsync(userId, 
                 Text.T("BountyRefreshing", expectedDiamond, bountyQuestOption.TodayRefreshCount[date], bountyQuestOption.MaxRefreshCount));
 
             await nm.SendRequest<RemakeRequest, RemakeResponse>(new RemakeRequest());
             
-            // 更新刷新计数
+            // Update the refresh count
             bountyQuestOption.TodayRefreshCount[date]++;
             await _settingService.SaveSettingAsync(userId, SettingKeys.BountyQuest, bountyQuestOption);
 
-            // 重新获取任务列表
+            // Refetch the quest list
             response1 = await GetBountyRequestInfo(nm);
             if (response1 == null) return;
 
-            // 获取刷新后的未派遣任务
+            // Get the undispatched quests after the refresh
             notDispatchedQuests = response1.BountyQuestInfos
                 .Where(d => response1.UserBountyQuestDtoInfos.Find(x => d.BountyQuestId == x.BountyQuestId)?.BountyQuestEndTime == 0)
                 .ToList();
 
-            // 检查是否有钻石任务
+            // Check whether there is a diamond quest
             var diamondQuests = notDispatchedQuests.Where(d => d.RewardItems.Exists(x => x.IsCurrency())).ToList();
             if (diamondQuests.Count > 0)
             {
-                // 有钻石任务，派遣
+                // There is a diamond quest: dispatch
                 var bountyQuestStartInfos = BountyQuestAutoFormationUtil.CalcAutoFormation(response1, userSyncData!, bountyQuestAuto, diamondQuestOnly: true);
                 await DispatchAsync(nm, bountyQuestStartInfos, userId);
             }
         }
 
-        // 最后获取一次任务列表更新状态
+        // Finally fetch the quest list once more to update the state
         await GetBountyRequestInfo(nm);
         await _jobLogger.LogAsync(userId, Text.T("BountyDispatchDone"));
     }

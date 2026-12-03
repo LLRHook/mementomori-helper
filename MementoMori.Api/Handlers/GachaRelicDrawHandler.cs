@@ -9,7 +9,7 @@ using MementoMori.Ortega.Share.Extensions;
 namespace MementoMori.Api.Handlers;
 
 /// <summary>
-/// 自动抽取圣装处理器
+/// Auto relic draw handler
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
@@ -26,7 +26,7 @@ public partial class GachaRelicDrawHandler : IGameActionHandler
         var userId = context.AccountInfo.UserId;
         var nm = context.NetworkManager;
 
-        // 获取配置
+        // Get the config
         using var scope = _serviceProvider.CreateScope();
         var settingService = scope.ServiceProvider.GetRequiredService<PlayerSettingService>();
         var gachaConfig = await settingService.GetGachaSettingsAsync(userId);
@@ -39,10 +39,10 @@ public partial class GachaRelicDrawHandler : IGameActionHandler
 
         _logger.LogInformation("Checking gacha relic draw for user {UserId}", userId);
 
-        // 1. 获取卡池列表
+        // 1. Get the banner list
         var listResp = await nm.SendRequest<GetListRequest, GetListResponse>(new GetListRequest());
         
-        // 2. 找到目标卡池 (HolyAngel)
+        // 2. Find the target banner (HolyAngel)
         var gachaCaseInfo = listResp.GachaCaseInfoList?.FirstOrDefault(d => d.GachaGroupType == GachaGroupType.HolyAngel);
         if (gachaCaseInfo == null)
         {
@@ -50,18 +50,18 @@ public partial class GachaRelicDrawHandler : IGameActionHandler
             return;
         }
 
-        // 3. 检查保底进度 (如果已经满 10 次则不再抽)
+        // 3. Check the pity progress (if it is already at 10, stop drawing)
         if (gachaCaseInfo.GachaBonusDrawCount >= 10)
         {
             _logger.LogInformation("User {UserId} already completed gacha bonus (10/10), skipping.", userId);
             return;
         }
 
-        // 4. 循环抽取 (原逻辑尝试最多 3 次)
+        // 4. Draw in a loop (the original logic tried at most 3 times)
         int drawCount = 0;
         while (drawCount < 3 && gachaCaseInfo.GachaBonusDrawCount < 10)
         {
-            // 查找单抽按钮 (300 钻)
+            // Find the single-draw button (300 diamonds)
             var buttonInfo = gachaCaseInfo.GachaButtonInfoList?.FirstOrDefault(d => 
                 d.ConsumeUserItem != null && 
                 d.ConsumeUserItem.ItemType == ItemType.CurrencyFree && 
@@ -73,7 +73,7 @@ public partial class GachaRelicDrawHandler : IGameActionHandler
                 break;
             }
 
-            // 检查余额
+            // Check the balance
             var currentCurrency = nm.UserSyncData.GetUserItemCount(ItemType.CurrencyFree, 1, true);
             if (currentCurrency < 300)
             {
@@ -82,13 +82,13 @@ public partial class GachaRelicDrawHandler : IGameActionHandler
                 break;
             }
 
-            // 执行抽取
+            // Perform the draw
             try
             {
                 var drawResp = await nm.SendRequest<DrawRequest, DrawResponse>(new DrawRequest { GachaButtonId = buttonInfo.GachaButtonId });
                 drawCount++;
                 
-                // 更新进度信息（从响应中获取最新的卡池信息）
+                // Update the progress info (take the latest banner info from the response)
                 gachaCaseInfo = drawResp.GachaCaseInfoList?.FirstOrDefault(d => d.GachaGroupType == GachaGroupType.HolyAngel) ?? gachaCaseInfo;
 
                 await _jobLogger.LogAsync(userId, Text.T("GachaRelicDrawn", gachaCaseInfo.GachaBonusDrawCount));

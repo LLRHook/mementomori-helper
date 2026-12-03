@@ -35,7 +35,7 @@ export interface BattleLogQueryParams {
 
 export const battleLogApi = {
     /**
-     * 获取战斗日志列表
+     * Get the battle log list
      */
     getList: async (params: BattleLogQueryParams = {}): Promise<BattleLogListResponse> => {
         const searchParams = new URLSearchParams();
@@ -50,7 +50,7 @@ export const battleLogApi = {
     },
 
     /**
-     * 获取战斗日志详情
+     * Get battle log details
      */
     getDetail: async (battleToken: string): Promise<BattleLogDetail> => {
         const response = await apiClient.get<BattleLogDetail>(`/api/battle-logs/${battleToken}`);
@@ -58,7 +58,7 @@ export const battleLogApi = {
     },
 
     /**
-     * 删除战斗日志
+     * Delete a battle log
      */
     delete: async (battleToken: string): Promise<void> => {
         await apiClient.delete(`/api/battle-logs/${battleToken}`);

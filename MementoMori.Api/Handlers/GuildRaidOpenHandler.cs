@@ -10,7 +10,7 @@ using MementoMori.Ortega.Share.Extensions;
 namespace MementoMori.Api.Handlers;
 
 /// <summary>
-/// 自动开启公会副本处理器
+/// Auto open guild raid handler
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
@@ -27,7 +27,7 @@ public partial class GuildRaidOpenHandler : IGameActionHandler
         var userId = context.AccountInfo.UserId;
         var nm = context.NetworkManager;
 
-        // 获取配置
+        // Get the config
         using var scope = _serviceProvider.CreateScope();
         var settingService = scope.ServiceProvider.GetRequiredService<PlayerSettingService>();
         var autoJobConfig = await settingService.GetSettingAsync<GameConfig.AutoJobModel>(userId, SettingKeys.AutoJob);
@@ -40,7 +40,7 @@ public partial class GuildRaidOpenHandler : IGameActionHandler
 
         _logger.LogInformation("Checking guild raid open for user {UserId}", userId);
 
-        // 1. 获取公会 ID
+        // 1. Get the guild ID
         var guildIdResp = await nm.SendRequest<GetGuildIdRequest, GetGuildIdResponse>(new GetGuildIdRequest());
         if (guildIdResp.GuildId == 0)
         {
@@ -48,7 +48,7 @@ public partial class GuildRaidOpenHandler : IGameActionHandler
             return;
         }
 
-        // 2. 检查权限
+        // 2. Check the permission
         var guildMemberResp = await nm.SendRequest<GetGuildMemberInfoRequest, GetGuildMemberInfoResponse>(
             new GetGuildMemberInfoRequest { GuildId = guildIdResp.GuildId });
         
@@ -61,7 +61,7 @@ public partial class GuildRaidOpenHandler : IGameActionHandler
             return;
         }
 
-        // 3. 检查副本状态
+        // 3. Check the raid status
         var raidInfoResp = await nm.SendRequest<GetGuildRaidInfoRequest, GetGuildRaidInfoResponse>(
             new GetGuildRaidInfoRequest { BelongGuildId = guildIdResp.GuildId });
         
@@ -78,7 +78,7 @@ public partial class GuildRaidOpenHandler : IGameActionHandler
             return;
         }
 
-        // 4. 执行开启
+        // 4. Perform the opening
         try
         {
             await nm.SendRequest<OpenGuildRaidRequest, OpenGuildRaidResponse>(

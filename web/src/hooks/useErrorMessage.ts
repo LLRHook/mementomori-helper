@@ -10,42 +10,42 @@ interface OrtegaApiError {
 }
 
 /**
- * 根据 errorCode 获取错误消息的 stringKey
+ * Get the error message stringKey from an errorCode
  */
 function getErrorMessageKey(errorCode: number): string {
     return `[ErrorMessage${errorCode}]`;
 }
 
 /**
- * 获取错误码对应的枚举名称
- * @param errorCode 错误码数字
- * @returns 枚举名称或 undefined
+ * Get the enum name for an error code
+ * @param errorCode The error code number
+ * @returns The enum name, or undefined
  */
 export function getErrorCodeName(errorCode: number): string | undefined {
     return ErrorCode[errorCode];
 }
 
 /**
- * Hook 用于获取错误消息
+ * Hook for getting error messages
  */
 export function useErrorMessage() {
     const { t, loading } = useTranslation();
 
     /**
-     * 根据 errorCode 获取错误消息文本
+     * Get the error message text from an errorCode
      */
     const getErrorMessage = useCallback((errorCode: number): string | null => {
         const key = getErrorMessageKey(errorCode);
         const message = t(key);
-        // 如果翻译返回的是 key 本身，说明没有找到对应的消息
+        // If the translation returns the key itself, no matching message was found
         return message === key ? null : message;
     }, [t]);
 
     /**
-     * 解析 Ortega API 错误并返回友好的错误消息
+     * Parse an Ortega API error and return a friendly error message
      */
     const parseOrtegaError = useCallback((error: unknown): { message: string; code: number } => {
-        // 默认错误消息
+        // Default error message
         let message = t('ERROR_GENERIC_RETRY');
         let code = 0;
 
@@ -54,12 +54,12 @@ export function useErrorMessage() {
 
             if (err.errorCode !== undefined) {
                 code = err.errorCode;
-                // 尝试从翻译资源中获取错误消息
+                // Try to get the error message from the translation resources
                 const resourceMessage = getErrorMessage(code);
                 if (resourceMessage) {
                     message = resourceMessage;
                 } else {
-                    // 回退到枚举名称
+                    // Fall back to the enum name
                     const codeName = getErrorCodeName(code);
                     message = codeName || t('ERROR_UNKNOWN_WITH_CODE', [code]);
                 }

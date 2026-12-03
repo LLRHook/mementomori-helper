@@ -6,7 +6,7 @@ using MementoMori.Ortega.Share.Data.ApiInterface.Equipment;
 namespace MementoMori.Api.Handlers;
 
 /// <summary>
-/// 装备强化处理器
+/// Equipment reinforcement handler
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
@@ -27,7 +27,7 @@ public partial class EquipmentReinforcementHandler : IGameActionHandler
 
         try
         {
-            // 找到强化等级最低且已装备的装备
+            // Find the equipped equipment with the lowest reinforcement level
             var equipmentDtoInfo = nm.UserSyncData.UserEquipmentDtoInfos
                 .Where(d => !string.IsNullOrEmpty(d.CharacterGuid))
                 .OrderBy(d => d.ReinforcementLv)
@@ -46,7 +46,7 @@ public partial class EquipmentReinforcementHandler : IGameActionHandler
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "装备强化失败 for user {UserId}", userId);
+            _logger.LogWarning(ex, "Equipment reinforcement failed for user {UserId}", userId);
         }
     }
 }

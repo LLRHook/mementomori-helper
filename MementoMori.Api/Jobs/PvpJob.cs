@@ -5,7 +5,7 @@ using MementoMori.Api.Infrastructure;
 namespace MementoMori.Api.Jobs;
 
 /// <summary>
-/// 竞技场自动对战任务 (包含任务奖励领取)
+/// Arena auto-battle job (includes claiming mission rewards)
 /// </summary>
 public class PvpJob : AccountJobBase
 {
@@ -26,10 +26,10 @@ public class PvpJob : AccountJobBase
         var userId = accountContext.AccountInfo.UserId;
         Logger.LogInformation("Starting PvpJob for user {UserId}", userId);
         
-        // 1. 执行竞技场对战
+        // 1. Run the arena battles
         await _gameActionService.AutoArenaPvpAsync(userId);
 
-        // 2. 领取任务奖励 (模拟原逻辑中的 CompleteMissions / RewardMissonActivity)
+        // 2. Claim mission rewards (original logic: CompleteMissions / RewardMissonActivity)
         await _gameActionService.ClaimMissionRewardsAsync(userId);
     }
 }

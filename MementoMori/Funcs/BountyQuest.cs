@@ -166,7 +166,7 @@ public partial class MementoMoriFuncs
                 }
                 catch (ApiErrorException e) when (e.ErrorCode == ErrorCode.BountyQuestUnavailableRewardsBountyQuest && questIds.Count > 1)
                 {
-                    // 一键领取 (多个任务一起领) 还没解锁, 改为逐个领取
+                    // One-click claim (claiming several quests at once) is not unlocked yet, so claim them one by one
                     foreach (var questId in questIds)
                     {
                         var rewardResponse = await GetResponse<RewardRequest, RewardResponse>(new RewardRequest {BountyQuestIds = new List<long> {questId}, ConsumeCurrency = 0, IsQuick = false});
@@ -196,7 +196,7 @@ public partial class MementoMoriFuncs
     {
         await ExecuteQuickAction(async (log, token) =>
         {
-            // BountyQuestResponseInfo 在没打开过祈愿之泉时是 null, 先刷新一次
+            // BountyQuestResponseInfo is null if the Fountain of Prayer has never been opened, so refresh once first
             var info = await GetBountyRequestInfo();
             if (info?.UserBountyQuestDtoInfos.Any(d => d.BountyQuestEndTime == 0) == true)
             {

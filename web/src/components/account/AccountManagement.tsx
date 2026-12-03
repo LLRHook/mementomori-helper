@@ -133,7 +133,7 @@ export function AccountManagement() {
 
     const formatLastLogin = (timestamp: number | Date) => {
         const date = timestamp instanceof Date ? timestamp : new Date(timestamp);
-        // "2 小时前 / 2 hours ago", 超过一周再显示日期
+        // "2 hours ago" style; show the date once it is more than a week old
         const locale = dateTimeLocales[currentLanguage] ?? 'en-US';
         const seconds = (date.getTime() - Date.now()) / 1000;
         if (Math.abs(seconds) > 7 * 86400) return date.toLocaleDateString(locale);
@@ -143,7 +143,7 @@ export function AccountManagement() {
         return rtf.format(Math.round(seconds / size), unit);
     };
 
-    // 头像颜色: 按名字固定一个颜色, 不同账号一眼能分开
+    // Avatar color: a fixed color per name, so accounts are easy to tell apart at a glance
     const avatarColor = (name: string) => {
         const colors = ['bg-rose-500', 'bg-amber-500', 'bg-emerald-500', 'bg-sky-500', 'bg-violet-500', 'bg-pink-500', 'bg-teal-500'];
         let h = 0;
@@ -155,10 +155,10 @@ export function AccountManagement() {
         try {
             await navigator.clipboard.writeText(String(userId));
             toast({ title: t('ACCOUNT_ID_COPIED') });
-        } catch { /* 剪贴板不可用就算了 */ }
+        } catch { /* clipboard unavailable, ignore */ }
     };
 
-    // 一个主按钮: 已登录 → 打开; 没登录 → 登录后直接进主页
+    // One primary button: logged in -> open; not logged in -> log in, then go straight to the home page
     const openAccount = async (userId: number, clientKey: string, isLoggedIn: boolean) => {
         if (isLoggedIn) return handleEnterAccount(userId);
         if (await handleLogin(userId, clientKey)) handleEnterAccount(userId);

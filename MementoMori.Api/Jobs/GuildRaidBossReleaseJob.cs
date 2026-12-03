@@ -5,7 +5,7 @@ using MementoMori.Api.Infrastructure;
 namespace MementoMori.Api.Jobs;
 
 /// <summary>
-/// 自动开启公会副本任务
+/// Auto-open guild raid job
 /// </summary>
 public class GuildRaidBossReleaseJob : AccountJobBase
 {

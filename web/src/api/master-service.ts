@@ -14,7 +14,7 @@ export interface MasterManifest {
 
 export const masterService = {
     /**
-     * 获取 Master 清单
+     * Get the Master manifest
      */
     getManifest: async (): Promise<MasterManifest> => {
         const response = await axiosClient.get<MasterManifest>('/api/master/manifest');
@@ -22,7 +22,7 @@ export const masterService = {
     },
 
     /**
-     * 获取单表全量数据
+     * Get the full data of a single table
      */
     getTableData: async <T extends MasterBookBase>(tableName: string): Promise<T[]> => {
         const response = await axiosClient.get<T[]>(`/api/master/table/${tableName}`);

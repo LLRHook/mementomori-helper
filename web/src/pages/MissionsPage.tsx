@@ -91,7 +91,7 @@ export function MissionsPage() {
     const [activeTab, setActiveTab] = useState('daily');
     const { data: totalActivityMedalRewardTable } = useMasterTable<TotalActivityMedalRewardMB>('TotalActivityMedalRewardTable');
 
-    // 获取任务信息
+    // Fetch mission info
     const fetchMissionInfo = async () => {
         if (!currentAccountId) return;
 
@@ -112,7 +112,7 @@ export function MissionsPage() {
         }
     };
 
-    // 领取任务奖励
+    // Claim mission rewards
     const handleClaimMission = async (missionId: number) => {
         setClaiming(prev => new Set(prev).add(missionId));
         try {
@@ -131,7 +131,7 @@ export function MissionsPage() {
         }
     };
 
-    // 领取功勋奖励
+    // Claim activity rewards
     const handleClaimActivityReward = async (missionGroupType: MissionGroupType, requiredCount: number) => {
         try {
             await ortegaApi.mission.rewardMissionActivity({
@@ -143,13 +143,13 @@ export function MissionsPage() {
         }
     };
 
-    // 一键领取所有可领取的奖励
+    // Claim all claimable rewards in one click
     const handleClaimAll = async () => {
         if (!missionData || loading) return;
 
         setLoading(true);
         try {
-            // 1. 领取普通任务奖励
+            // 1. Claim regular mission rewards
             const allClaimableMissions = [...dailyMissions, ...weeklyMissions, ...mainMissions]
                 .filter(m => m.status === MissionStatusType.NotReceived)
                 .map(m => m.id);
@@ -160,7 +160,7 @@ export function MissionsPage() {
                 });
             }
 
-            // 2. 领取每天功勋奖励
+            // 2. Claim daily activity rewards
             const dailyGroupInfo = getGroupInfo(MissionGroupType.Daily);
             if (dailyGroupInfo?.userMissionActivityDtoInfo?.rewardStatusDict) {
                 const dailyActivityInfo = dailyGroupInfo.userMissionActivityDtoInfo;
@@ -180,7 +180,7 @@ export function MissionsPage() {
                 }
             }
 
-            // 3. 尝试领取周常功勋
+            // 3. Try to claim weekly activity rewards
             const weeklyGroupInfo = getGroupInfo(MissionGroupType.Weekly);
             if (weeklyGroupInfo?.userMissionActivityDtoInfo?.rewardStatusDict) {
                 const weeklyActivityInfo = weeklyGroupInfo.userMissionActivityDtoInfo;
@@ -200,7 +200,7 @@ export function MissionsPage() {
                 }
             }
 
-            // 刷新数据
+            // Refresh data
             await fetchMissionInfo();
         } catch (error) {
             console.error('Failed to claim all rewards:', error);
@@ -209,14 +209,14 @@ export function MissionsPage() {
         }
     };
 
-    // 页面加载时获取任务信息
+    // Fetch mission info on page load
     useEffect(() => {
         if (currentAccountId) {
             fetchMissionInfo();
         }
     }, [currentAccountId]);
 
-    // 辅助函数：安全地从字典获取任务组信息 (兼容数字和字符串 Key)
+    // Helper: safely get mission group info from the dictionary (supports numeric and string keys)
     const getGroupInfo = (groupType: MissionGroupType): MissionInfo | undefined => {
         if (!missionData?.missionInfoDict) return undefined;
         const dict = missionData.missionInfoDict as Record<string | number, MissionInfo>;
@@ -224,7 +224,7 @@ export function MissionsPage() {
     };
 
     /**
-     * 参考 Blazor 的逻辑解析任务状态（委托给共享工具函数）
+     * Parse the mission state following the Blazor logic (delegated to a shared utility function)
      */
     const mapMissions = (groupType: MissionGroupType): UIStoreMission[] =>
         mapMissionsFromGroupInfo(getGroupInfo(groupType), true);

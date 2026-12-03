@@ -7,7 +7,7 @@ using MementoMori.Ortega.Share.Data.ApiInterface.LocalGvg;
 namespace MementoMori.Api.Handlers;
 
 /// <summary>
-/// GVG奖励领取处理器
+/// GVG reward claim handler
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
@@ -37,7 +37,7 @@ public partial class GvgRewardHandler : IGameActionHandler
             var guildBaseInfoResponse = await nm.SendRequest<GetGuildBaseInfoRequest, GetGuildBaseInfoResponse>(
                 new GetGuildBaseInfoRequest { BelongGuildId = guildIdResponse.GuildId });
 
-            // 领取本地GVG奖励
+            // Claim the local GVG rewards
             if (guildBaseInfoResponse.LocalGuildGvgInfo?.CanGetCastleRewardInfoList?.Count > 0)
             {
                 var localGvgRewardResponse = await nm.SendRequest<ReceiveLocalGvgRewardRequest, ReceiveLocalGvgRewardResponse>(
@@ -48,7 +48,7 @@ public partial class GvgRewardHandler : IGameActionHandler
                 await _jobLogger.LogAsync(userId, Text.T("GvgLocalClaimed"));
             }
 
-            // 领取全球GVG奖励
+            // Claim the global GVG rewards
             if (guildBaseInfoResponse.GlobalGuildGvgInfo?.CanGetCastleRewardInfoList?.Count > 0)
             {
                 var receiveGlobalGvgRewardResponse = await nm.SendRequest<ReceiveGlobalGvgRewardRequest, ReceiveGlobalGvgRewardResponse>(
@@ -63,7 +63,7 @@ public partial class GvgRewardHandler : IGameActionHandler
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "领取GVG奖励失败 for user {UserId}", userId);
+            _logger.LogWarning(ex, "Failed to claim GVG rewards for user {UserId}", userId);
         }
     }
 }

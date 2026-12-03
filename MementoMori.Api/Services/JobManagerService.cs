@@ -7,7 +7,7 @@ using MementoMori.Api.Models;
 namespace MementoMori.Api.Services;
 
 /// <summary>
-/// 定时任务管理服务 - 账户级独立调度
+/// Scheduled job management service - independent per-account scheduling
 /// </summary>
 [RegisterSingleton]
 [AutoConstructor]
@@ -21,12 +21,12 @@ public partial class JobManagerService
 
     public const string PauseKey = "pause";
 
-    /// <summary>暂停: 不跑任何定时任务, 也就不会去重新登录 (自己在电脑上玩游戏时不会被挤下线)</summary>
+    /// <summary>Pause: run no scheduled jobs, so no re-login either (you will not be kicked offline while playing the game on your computer)</summary>
     public class PauseState
     {
         public bool Paused { get; set; }
 
-        /// <summary>null = 一直暂停到手动恢复</summary>
+        /// <summary>null = paused until manually resumed</summary>
         public DateTime? Until { get; set; }
     }
 
@@ -34,7 +34,7 @@ public partial class JobManagerService
     {
         using var scope = _serviceProvider.CreateScope();
         var state = await scope.ServiceProvider.GetRequiredService<PlayerSettingService>().GetSettingAsync<PauseState>(userId, PauseKey) ?? new();
-        return state.Paused && state.Until <= DateTime.Now ? new PauseState() : state; // 已经过期的当作没暂停
+        return state.Paused && state.Until <= DateTime.Now ? new PauseState() : state; // An expired pause is treated as not paused
     }
 
     public async Task SetPauseAsync(long userId, PauseState state)
@@ -45,7 +45,7 @@ public partial class JobManagerService
     }
 
     /// <summary>
-    /// 为指定用户注册/刷新所有定时任务
+    /// Register/refresh all scheduled jobs for the specified user
     /// </summary>
     public async Task RegisterJobsAsync(long userId)
     {
@@ -55,7 +55,7 @@ public partial class JobManagerService
             await UnregisterJobsAsync(userId);
             if (pause.Until is { } until)
             {
-                // 到点自动恢复; 重启后 (自动登录 → 注册任务) 会重新排上
+                // Resumes automatically when due; after a restart (auto login → register jobs) it is scheduled again
                 var sched = await _schedulerFactory.GetScheduler();
                 var job = JobBuilder.Create<Jobs.ResumeJob>().WithIdentity($"ResumeJob-{userId}", "resume").UsingJobData("userId", userId).Build();
                 await sched.DeleteJob(job.Key);
@@ -67,24 +67,24 @@ public partial class JobManagerService
         var scheduler = await _schedulerFactory.GetScheduler();
         var accountContext = await _accountManager.GetOrCreateAsync(userId);
         
-        // 获取用户的 AutoJob 配置
+        // Get the user's AutoJob config
         using var scope = _serviceProvider.CreateScope();
         var settingService = scope.ServiceProvider.GetRequiredService<PlayerSettingService>();
         var config = await settingService.GetSettingAsync<GameConfig.AutoJobModel>(userId, SettingKeys.AutoJob);
 
-        // Jobs:Enabled=false: 本地开发时不跑定时任务, 免得和服务器上的同一账号抢
+        // Jobs:Enabled=false: do not run scheduled jobs during local development, to avoid competing with the server for the same account
         if (config == null || config.DisableAll || !_configuration.GetValue("Jobs:Enabled", true))
         {
             await UnregisterJobsAsync(userId);
             return;
         }
 
-        // 获取时区偏移
+        // Get the time zone offset
         var offset = accountContext.TimeManager.DiffFromUtc; 
 
         _logger.LogInformation("Registering jobs for user {UserId} with offset {Offset}", userId, offset);
 
-        // 先删除所有旧任务，确保配置变更时能正确移除不需要的任务
+        // Delete all old jobs first, so that jobs no longer needed are removed correctly when the config changes
         var jobKeys = await scheduler.GetJobKeys(Quartz.Impl.Matchers.GroupMatcher<JobKey>.GroupEquals(userId.ToString()));
         if (jobKeys.Count > 0)
         {
@@ -92,53 +92,53 @@ public partial class JobManagerService
             _logger.LogInformation("Removed {Count} existing jobs for user {UserId}", jobKeys.Count, userId);
         }
 
-        // 注册核心任务（这些任务总是需要的）
+        // Register the core jobs (these are always needed)
         await RegisterJobAsync<Jobs.DailyJob>(scheduler, userId, config.DailyJobCron, Text.T("JobDescDaily"), offset);
         await RegisterJobAsync<Jobs.HourlyJob>(scheduler, userId, config.HourlyJobCron, Text.T("JobDescHourly"), offset);
 
-        // 自动购买商店物品
+        // Auto-buy shop items
         if (config.AutoBuyShopItem)
         {
             await RegisterJobAsync<Jobs.AutoBuyShopItemJob>(scheduler, userId, config.AutoBuyShopItemJobCron, Text.T("ActionShopAutoBuy"), offset);
         }
 
-        // 自动更换圣装目标
+        // Auto-change Relic target
         if (config.AutoChangeGachaRelic)
         {
             await RegisterJobAsync<Jobs.AutoChangeGachaRelicJob>(scheduler, userId, config.AutoChangeGachaRelicJobCron, Text.T("ActionGachaRelicChange"), offset);
         }
 
-        // 自动抽取圣装
+        // Auto-draw Relic
         if (config.AutoDrawGachaRelic)
         {
             await RegisterJobAsync<Jobs.AutoDrawGachaRelicJob>(scheduler, userId, config.AutoDrawGachaRelicJobCron, Text.T("ActionGachaRelicDraw"), offset);
         }
 
-        // 自动开启公会副本
+        // Auto-open guild raid
         if (config.AutoOpenGuildRaid)
         {
             await RegisterJobAsync<Jobs.GuildRaidBossReleaseJob>(scheduler, userId, config.GuildRaidBossReleaseCron, Text.T("ActionGuildRaidOpen"), offset);
         }
 
-        // 传奇竞技场自动对战
+        // Legend League auto battle
         if (config.AutoLegendLeague)
         {
             await RegisterJobAsync<Jobs.LegendLeagueJob>(scheduler, userId, config.LegendLeagueJobCron, Text.T("ActionLegendLeague"), offset);
         }
 
-        // 自动时空洞窟
+        // Auto Local Raid
         if (config.AutoLocalRaid)
         {
             await RegisterJobAsync<Jobs.AutoLocalRaidJob>(scheduler, userId, config.AutoLocalRaidJobCron, Text.T("ActionLocalRaid"), offset);
         }
 
-        // 竞技场自动对战
+        // Arena auto battle
         if (config.AutoPvp)
         {
             await RegisterJobAsync<Jobs.PvpJob>(scheduler, userId, config.PvpJobCron, Text.T("JobDescPvp"), offset);
         }
         
-        // Autopilot (自动成长/推图/抽卡, 单独的配置)
+        // Autopilot (auto growth/stage pushing/gacha, separate config)
         var autopilot = await settingService.GetSettingAsync<Autopilot.AutopilotConfig>(userId, Autopilot.AutopilotJob.SettingKey);
         if (autopilot is {Enabled: true})
         {
@@ -149,7 +149,7 @@ public partial class JobManagerService
     }
 
     /// <summary>
-    /// 获取用户的所有任务状态
+    /// Get the status of all of the user's jobs
     /// </summary>
     public async Task<List<JobStatusDto>> GetJobStatusAsync(long userId)
     {
@@ -177,7 +177,7 @@ public partial class JobManagerService
     }
 
     /// <summary>
-    /// 注销指定用户的所有任务
+    /// Unregister all jobs of the specified user
     /// </summary>
     public async Task UnregisterJobsAsync(long userId)
     {
@@ -188,7 +188,7 @@ public partial class JobManagerService
     }
 
     /// <summary>
-    /// 立即触发一个任务
+    /// Trigger a job immediately
     /// </summary>
     public async Task TriggerJobAsync(long userId, string jobTypeName)
     {
@@ -208,7 +208,7 @@ public partial class JobManagerService
     }
 
     /// <summary>
-    /// 不管有没有注册定时, 立即跑一次
+    /// Run once immediately, whether or not it is scheduled
     /// </summary>
     public async Task RunOnceAsync<T>(long userId, IDictionary<string, string>? data = null) where T : IJob
     {
@@ -234,7 +234,7 @@ public partial class JobManagerService
             .UsingJobData("userId", userId)
             .Build();
 
-        // 创建自定义时区
+        // Create a custom time zone
         var customTimeZone = TimeZoneInfo.CreateCustomTimeZone(offset.ToString(), offset, null, null);
 
         var trigger = TriggerBuilder.Create()
@@ -243,7 +243,7 @@ public partial class JobManagerService
             .WithCronSchedule(cron, builder => builder.InTimeZone(customTimeZone))
             .Build();
 
-        // 如果已存在则先删除
+        // If it already exists, delete it first
         if (await scheduler.CheckExists(jobKey))
         {
             await scheduler.DeleteJob(jobKey);
@@ -252,7 +252,7 @@ public partial class JobManagerService
         await scheduler.ScheduleJob(jobDetail, trigger);
     }
     
-    // 兼容 PvpJob 的参数顺序
+    // Compatible with the PvpJob parameter order
     private async Task RegisterJobAsync<T>(IScheduler scheduler, string cron, string description, long userId, TimeSpan offset) where T : IJob
     {
         await RegisterJobAsync<T>(scheduler, userId, cron, description, offset);

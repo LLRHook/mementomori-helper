@@ -7,8 +7,8 @@ using MementoMori.Ortega.Share.Data.ApiInterface;
 namespace MementoMori.Api.Services
 {
     /// <summary>
-    /// Ortega API 发现服务
-    /// 在启动时扫描所有标记了 [OrtegaApi] 特性的 Request 类型，建立路由映射
+    /// Ortega API discovery service
+    /// At startup, scans all Request types marked with the [OrtegaApi] attribute and builds the route mapping
     /// </summary>
     [RegisterSingleton]
     public partial class OrtegaApiDiscoveryService
@@ -21,7 +21,7 @@ namespace MementoMori.Api.Services
         }
 
         /// <summary>
-        /// 扫描并注册所有 Ortega API
+        /// Scan and register all of the Ortega API
         /// </summary>
         private void DiscoverApis()
         {
@@ -48,11 +48,11 @@ namespace MementoMori.Api.Services
         }
 
         /// <summary>
-        /// 注册单个 API
+        /// Register a single API
         /// </summary>
         private void RegisterApi(string uri, Type requestType, bool isRequiredLogin, bool isIgnoreMaintenance)
         {
-            // 查找对应的 Response 类型
+            // Find the corresponding Response type
             var responseTypeName = requestType.FullName.Replace("Request", "Response");
             var responseType = requestType.Assembly.GetType(responseTypeName);
 
@@ -75,7 +75,7 @@ namespace MementoMori.Api.Services
         }
 
         /// <summary>
-        /// 根据 URI 获取 API 信息
+        /// Get API info by URI
         /// </summary>
         public OrtegaApiInfo? GetApiInfo(string uri)
         {
@@ -83,7 +83,7 @@ namespace MementoMori.Api.Services
         }
 
         /// <summary>
-        /// 获取所有已注册的 API
+        /// Get every registered API
         /// </summary>
         public IReadOnlyDictionary<string, OrtegaApiInfo> GetAllApis()
         {
@@ -153,7 +153,7 @@ namespace MementoMori.Api.Services
     }
 
     /// <summary>
-    /// Ortega API 信息
+    /// Ortega API info
     /// </summary>
     public class OrtegaApiInfo
     {
