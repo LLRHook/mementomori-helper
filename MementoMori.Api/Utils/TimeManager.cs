@@ -19,6 +19,17 @@ public class TimeManager
 
     public DateTime ServerNow => _inner.GetLocalDateTime();
 
+    /// <summary>Converts a server stamp (see <see cref="ServerStampToUtcMs(long, TimeSpan)"/>) to real UTC epoch ms.</summary>
+    public long ServerStampToUtcMs(long serverStampMs) => ServerStampToUtcMs(serverStampMs, DiffFromUtc);
+
+    /// <summary>
+    /// Many server times are the server's wall clock written as epoch ms, not real UTC: the cave's UtcEndTimeStamp
+    /// (term 37 said 04:00 "UTC" and really ended at 04:00 UTC-7, the daily reset) and Level Link's UnavailableTime
+    /// (a slot emptied at 20:53 UTC said 13:53 the next day: the 24 h cooldown on the UTC-7 clock).
+    /// </summary>
+    public static long ServerStampToUtcMs(long serverStampMs, TimeSpan diffFromUtc) =>
+        serverStampMs - (long)diffFromUtc.TotalMilliseconds;
+
     public void SetTimeServerMb(TimeServerMB timeServerMb)
     {
         if (timeServerMb == null)

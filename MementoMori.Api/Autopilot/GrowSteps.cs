@@ -2,6 +2,7 @@ using MementoMori.Api.Extensions;
 using MementoMori.Api.Handlers;
 using MementoMori.Api.Infrastructure;
 using MementoMori.Api.Services;
+using MementoMori.Api.Utils;
 using MementoMori.Ortega.Share.Data.ApiInterface.Equipment;
 using MementoMori.Ortega.Share.Data.Equipment;
 using MementoMori.Ortega.Share.Data.DtoInfo;
@@ -378,6 +379,16 @@ public partial class AutoFillLevelLinkHandler : IGameActionHandler
     private readonly JobLogger _log;
     public string ActionName => "Fill Level Link";
 
+    /// <summary>
+    /// Slots (numbered from 0) that are empty and off cooldown. Slots on cooldown cannot be filled, so skip them to avoid
+    /// an error every time; UnavailableTime is on the server's clock (see <see cref="TimeManager.ServerStampToUtcMs(long, TimeSpan)"/>).
+    /// </summary>
+    internal static List<int> FreeCells(int memberMaxCount, IEnumerable<UserLevelLinkMemberDtoInfo> members, long nowUtcMs, TimeSpan diffFromUtc) =>
+        Enumerable.Range(0, memberMaxCount)
+            .Where(n => !members.Any(m => m.CellNo == n && (!string.IsNullOrEmpty(m.UserCharacterGuid)
+                                                            || TimeManager.ServerStampToUtcMs(m.UnavailableTime, diffFromUtc) > nowUtcMs)))
+            .ToList();
+
     public async Task ExecuteAsync(AccountContext context)
     {
         var nm = context.NetworkManager;
@@ -397,10 +408,7 @@ public partial class AutoFillLevelLinkHandler : IGameActionHandler
             .Where(d => !baseFive.Contains(d.Guid) && !baseIds.Contains(d.CharacterId) && !data.IsLevelLinkMember(d.Guid))
             .OrderByDescending(d => wanted.Contains(d.CharacterId)).ThenByDescending(d => team.Contains(d.Guid)).ThenByDescending(d => d.RarityFlags).ThenByDescending(d => d.Level)
             .Select(d => d.CharacterId).Distinct().ToList(); // only one per character
-        var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        // Slots are numbered from 0; slots on cooldown cannot be filled, so skip them to avoid an error every time
-        var freeCells = Enumerable.Range(0, link.MemberMaxCount)
-            .Where(n => !members.Any(m => m.CellNo == n && (!string.IsNullOrEmpty(m.UserCharacterGuid) || m.UnavailableTime > now))).ToList();
+        var freeCells = FreeCells(link.MemberMaxCount, members, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), context.TimeManager.DiffFromUtc);
 
         // Someone in the ideal team cannot enter the link (link is full) → remove the weakest character in the link who is not in the ideal team/main team; the slot needs to cool down, so they get placed in a later run
         var emptyCells = link.MemberMaxCount - members.Count(m => !string.IsNullOrEmpty(m.UserCharacterGuid));

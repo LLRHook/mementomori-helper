@@ -63,7 +63,7 @@ public partial class DungeonBattleHandler : IGameActionHandler
                 await UnequipForEventAsync(nm, userId, settings);
 
             var info = await GetInfo(nm);
-            EnteredUntil[userId] = TermEndUtcMs(info.UtcEndTimeStamp, context.TimeManager.DiffFromUtc);
+            EnteredUntil[userId] = context.TimeManager.ServerStampToUtcMs(info.UtcEndTimeStamp);
             if (info.UserDungeonDtoInfo.IsDoneRewardClearLayer(3))
             {
                 await _jobLogger.LogAsync(userId, Text.T("DungeonAlreadyCleared"));
@@ -173,13 +173,6 @@ public partial class DungeonBattleHandler : IGameActionHandler
             await _jobLogger.LogAsync(userId, $"{Text.T("ActionDungeonBattle")}: {ex.Message}", "Error");
         }
     }
-
-    /// <summary>
-    /// UtcEndTimeStamp is the server's wall clock written as epoch ms: term 37 said 04:00 "UTC" and really ended at
-    /// 04:00 UTC-7 (the server's daily reset), 7 hours later.
-    /// </summary>
-    internal static long TermEndUtcMs(long utcEndTimeStamp, TimeSpan diffFromUtc) =>
-        utcEndTimeStamp - (long)diffFromUtc.TotalMilliseconds;
 
     private static Task<GetDungeonBattleInfoResponse> GetInfo(NetworkManager nm) =>
         nm.SendRequest<GetDungeonBattleInfoRequest, GetDungeonBattleInfoResponse>(new GetDungeonBattleInfoRequest());

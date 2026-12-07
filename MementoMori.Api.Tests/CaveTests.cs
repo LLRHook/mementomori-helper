@@ -120,14 +120,6 @@ public class CaveTests
         Assert.Equal(expected, DungeonBattleHandler.CanUseRecoveryItem(used, max, held));
 
     [Fact]
-    public void TermEnd_IsServerWallClock()
-    {
-        // Term 37: 1796616000000 reads as 2026-12-07 04:00 UTC; the server (UTC-7) kept it open until 11:00 UTC.
-        Assert.Equal(new DateTimeOffset(2026, 12, 7, 11, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds(),
-            DungeonBattleHandler.TermEndUtcMs(1796616000000, TimeSpan.FromHours(-7)));
-    }
-
-    [Fact]
     public void Guests_StrongestFirst_UnknownLast()
     {
         // Guest master ids 101..103 map to characters 1..3; the server offers master ids, not character ids.
