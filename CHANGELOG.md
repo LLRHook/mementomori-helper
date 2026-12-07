@@ -4,6 +4,17 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [2.2.3-fork.5] - 2026-12-07
+
+### 中文
+
+- 等级链接：按服务器时区判断空位冷却（UTC-7 服务器会提早 7 小时判定冷却结束，导致每小时报错一次）。
+
+### English
+
+- Level Link: reads a slot's cooldown in the server's time zone. On a UTC-7 server it thought the slot was free 7 hours
+  early and logged an error every hour until it really was.
+
 ## [2.2.3-fork.4] - 2026-12-07
 
 Fork changes since upstream v2.2.2 (LLRHook/mementomori-helper).
