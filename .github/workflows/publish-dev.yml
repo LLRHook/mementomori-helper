@@ -114,6 +114,8 @@ jobs:
           body_path: release-notes.md
 
   publish-docker:
+    # Pushes to upstream's Docker Hub repository; forks have no credentials for it.
+    if: github.repository == 'moonheart/mementomori-helper'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

@@ -1,12 +1,12 @@
-﻿[ [Zh](readme.md) | [En](readme.en.md) ]
+[ [En](readme.md) | [Zh](readme.zh.md) ]
 
 # MementoMori Game Assistant
 
-[![GitHub Workflow Status (with event)](https://img.shields.io/github/actions/workflow/status/moonheart/mementomori-helper/publish-dev.yml)](https://github.com/moonheart/mementomori-helper/actions/workflows/publish-dev.yml)
-[![GitHub Release Date - Published_At](https://img.shields.io/github/release-date/moonheart/mementomori-helper)](https://github.com/moonheart/mementomori-helper/releases)
-[![GitHub release (with filter)](https://img.shields.io/github/v/release/moonheart/mementomori-helper)](https://github.com/moonheart/mementomori-helper/releases)
-[![GitHub all releases](https://img.shields.io/github/downloads/moonheart/mementomori-helper/total)](https://github.com/moonheart/mementomori-helper/releases)
-[![Docker Pulls](https://img.shields.io/docker/pulls/moonheartmoon/mementomori-webui)](https://hub.docker.com/r/moonheartmoon/mementomori-webui/)
+[![CI](https://img.shields.io/github/actions/workflow/status/LLRHook/mementomori-helper/ci.yml?branch=master&label=CI)](https://github.com/LLRHook/mementomori-helper/actions/workflows/ci.yml)
+[![GitHub release (with filter)](https://img.shields.io/github/v/release/LLRHook/mementomori-helper?include_prereleases)](https://github.com/LLRHook/mementomori-helper/releases)
+[![Upstream](https://img.shields.io/badge/upstream-moonheart%2Fmementomori--helper-blue)](https://github.com/moonheart/mementomori-helper)
+
+> Personal fork of [moonheart/mementomori-helper](https://github.com/moonheart/mementomori-helper): English by default, plus fixes for autopilot and the Cave of Space-Time. See [What this fork changes](#what-this-fork-changes). The community links and Docker image below are upstream's.
 
 A multi-account web helper for MementoMori. Manage several accounts in the browser, clear the daily routine automatically, look up characters and gear, and replay battle logs — all from one program.
 
@@ -14,10 +14,26 @@ A multi-account web helper for MementoMori. Manage several accounts in the brows
 - **Automatic tasks**: every daily / hourly action has its own switch, and the times are configurable
 - **Autopilot**: pull → rank up → build team → Level Link → gear → push main quest → climb towers, in that order, running only the steps you turn on, with a progress chart and a growth history
 - **Web UI**: 20 pages for characters, gear, storage, shop, gacha, trials, guild and more, with names and icons taken straight from the game data
-- **Five languages**: Simplified Chinese / Traditional Chinese / English / Japanese / Korean, Simplified Chinese by default, switching applies instantly
+- **Five languages**: English / Simplified Chinese / Traditional Chinese / Japanese / Korean, English by default, switching applies instantly
 - **Runs anywhere**: single-file builds for Windows / Linux / macOS, an Android APK, or Docker on a server
 
 [Telegram](https://t.me/+gTRe8AxKxIdkOTg9) [Discord](https://discord.gg/mJ3fWxrypx)
+
+## What this fork changes
+
+Everything upstream has, plus:
+
+- **English by default**: web UI, API game text, code comments and log messages ([#2](https://github.com/LLRHook/mementomori-helper/pull/2))
+- **Autopilot fields each character's strongest copy** when you own duplicates, instead of whichever copy comes first ([#1](https://github.com/LLRHook/mementomori-helper/pull/1))
+- **Cave of Space-Time** ([#3](https://github.com/LLRHook/mementomori-helper/pull/3)):
+  - avoids paths with a fight stronger than 1.3x the best 5 living characters (the special event fight can be twice the team's power and wipe the whole roster); when every path has one, it takes the weakest
+  - joins guests by their guest id, which the server requires (the character id was refused)
+  - uses a recovery item only when one is held (they can't be bought), so an all-down roster stops cleanly instead of failing every hour
+  - takes gear off for the event only before the first entry of a term, not on every hourly run
+  - unit tests for path choice, recovery items and guest order
+- **CI**: build and test on every pull request
+
+Upstream changes are merged in from `moonheart/mementomori-helper`.
 
 ## **Disclaimer**
 
@@ -37,7 +53,7 @@ By downloading, installing and using this tool, users acknowledge that they have
 
 ## Previews
 
-Screenshots show the Simplified Chinese UI; account names, player IDs and currency amounts are masked.
+Screenshots show the Simplified Chinese UI from upstream; account names, player IDs and currency amounts are masked.
 
 <table>
 <tbody>
@@ -188,7 +204,7 @@ It can run hourly, every 2 / 4 / 6 / 12 hours or daily at a fixed time, and any 
 
 ## Usage
 
-Download the file for your platform from [Releases](https://github.com/moonheart/mementomori-helper/releases):
+Download the file for your platform from [Releases](https://github.com/LLRHook/mementomori-helper/releases) (this fork) or [upstream Releases](https://github.com/moonheart/mementomori-helper/releases) (without the fork's changes):
 
 | Platform | File |
 | --- | --- |
@@ -422,9 +438,9 @@ Copy the program folder and change the port in each `appsettings.user.json`, for
 
 ### How do I change the language?
 
-Use the globe icon in the top right. Simplified Chinese is the default and the choice is stored in the browser; missing strings fall back to English.
+Use the globe icon in the top right. English is the default and the choice is stored in the browser; missing strings fall back to English.
 
-The language of game text returned by the server is a setting (default zh), changeable in `appsettings.user.json`:
+The language of game text returned by the server is a setting (default en), changeable in `appsettings.user.json`:
 
 ```json5
 {

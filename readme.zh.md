@@ -1,12 +1,12 @@
-﻿[ [Zh](readme.md) | [En](readme.en.md) ]
+[ [En](readme.md) | [Zh](readme.zh.md) ]
 
 # MementoMori 游戏助手
 
-[![GitHub Workflow Status (with event)](https://img.shields.io/github/actions/workflow/status/moonheart/mementomori-helper/publish-dev.yml)](https://github.com/moonheart/mementomori-helper/actions/workflows/publish-dev.yml)
-[![GitHub Release Date - Published_At](https://img.shields.io/github/release-date/moonheart/mementomori-helper)](https://github.com/moonheart/mementomori-helper/releases)
-[![GitHub release (with filter)](https://img.shields.io/github/v/release/moonheart/mementomori-helper)](https://github.com/moonheart/mementomori-helper/releases)
-[![GitHub all releases](https://img.shields.io/github/downloads/moonheart/mementomori-helper/total)](https://github.com/moonheart/mementomori-helper/releases)
-[![Docker Pulls](https://img.shields.io/docker/pulls/moonheartmoon/mementomori-webui)](https://hub.docker.com/r/moonheartmoon/mementomori-webui/)
+[![CI](https://img.shields.io/github/actions/workflow/status/LLRHook/mementomori-helper/ci.yml?branch=master&label=CI)](https://github.com/LLRHook/mementomori-helper/actions/workflows/ci.yml)
+[![GitHub release (with filter)](https://img.shields.io/github/v/release/LLRHook/mementomori-helper?include_prereleases)](https://github.com/LLRHook/mementomori-helper/releases)
+[![Upstream](https://img.shields.io/badge/upstream-moonheart%2Fmementomori--helper-blue)](https://github.com/moonheart/mementomori-helper)
+
+> 这是 [moonheart/mementomori-helper](https://github.com/moonheart/mementomori-helper) 的个人分支：默认英文，并修复了自动成长和时空洞窟。改动说明见[英文说明](readme.md#what-this-fork-changes)。
 
 多账号的 MementoMori 网页助手。在浏览器里管理多个账号、自动清日常、查看角色和装备、回放战斗记录，全部在一个程序里完成。
 
