@@ -1,43 +1,59 @@
-﻿[ [Zh](readme.md) | [En](readme.en.md) ]
+[ [En](readme.md) | [Zh](readme.zh.md) ]
 
-# MementoMori 游戏助手
+# MementoMori Game Assistant
 
-[![GitHub Workflow Status (with event)](https://img.shields.io/github/actions/workflow/status/moonheart/mementomori-helper/publish-dev.yml)](https://github.com/moonheart/mementomori-helper/actions/workflows/publish-dev.yml)
-[![GitHub Release Date - Published_At](https://img.shields.io/github/release-date/moonheart/mementomori-helper)](https://github.com/moonheart/mementomori-helper/releases)
-[![GitHub release (with filter)](https://img.shields.io/github/v/release/moonheart/mementomori-helper)](https://github.com/moonheart/mementomori-helper/releases)
-[![GitHub all releases](https://img.shields.io/github/downloads/moonheart/mementomori-helper/total)](https://github.com/moonheart/mementomori-helper/releases)
-[![Docker Pulls](https://img.shields.io/docker/pulls/moonheartmoon/mementomori-webui)](https://hub.docker.com/r/moonheartmoon/mementomori-webui/)
+[![CI](https://img.shields.io/github/actions/workflow/status/LLRHook/mementomori-helper/ci.yml?branch=master&label=CI)](https://github.com/LLRHook/mementomori-helper/actions/workflows/ci.yml)
+[![GitHub release (with filter)](https://img.shields.io/github/v/release/LLRHook/mementomori-helper?include_prereleases)](https://github.com/LLRHook/mementomori-helper/releases)
+[![Upstream](https://img.shields.io/badge/upstream-moonheart%2Fmementomori--helper-blue)](https://github.com/moonheart/mementomori-helper)
 
-多账号的 MementoMori 网页助手。在浏览器里管理多个账号、自动清日常、查看角色和装备、回放战斗记录，全部在一个程序里完成。
+> Personal fork of [moonheart/mementomori-helper](https://github.com/moonheart/mementomori-helper): English by default, plus fixes for autopilot and the Cave of Space-Time. See [What this fork changes](#what-this-fork-changes). The community links and Docker image below are upstream's.
 
-- **多账号**：用 ClientKey 或引继码添加账号，随时切换；点「暂停」可以停掉定时任务，你在手机上玩时不会被挤下线
-- **自动任务**：每日 / 每小时的固定动作都能单独开关，执行时间可以改
-- **自动成长**：按顺序抽卡 → 智能升星 → 组队 → 等级链接 → 装备 → 推主线 → 爬塔，只跑你打开的步骤，成长进度有曲线和记录
-- **网页界面**：角色、武具、储物箱、商城、召唤、试炼、公会等 20 个页面，名称和图标直接来自游戏数据
-- **多语言**：简体中文 / 繁體中文 / English / 日本語 / 한국어，默认简体中文，切换后立即生效
-- **随处可跑**：Windows / Linux / macOS 单文件，Android APK，或者 Docker 部署在服务器上
+A multi-account web helper for MementoMori. Manage several accounts in the browser, clear the daily routine automatically, look up characters and gear, and replay battle logs — all from one program.
+
+- **Multi-account**: add accounts with a ClientKey or a transfer code, switch whenever you want; the pause button stops the schedules so playing on your phone won't log the bot out
+- **Automatic tasks**: every daily / hourly action has its own switch, and the times are configurable
+- **Autopilot**: pull → rank up → build team → Level Link → gear → push main quest → climb towers, in that order, running only the steps you turn on, with a progress chart and a growth history
+- **Web UI**: 20 pages for characters, gear, storage, shop, gacha, trials, guild and more, with names and icons taken straight from the game data
+- **Five languages**: English / Simplified Chinese / Traditional Chinese / Japanese / Korean, English by default, switching applies instantly
+- **Runs anywhere**: single-file builds for Windows / Linux / macOS, an Android APK, or Docker on a server
 
 [Telegram](https://t.me/+gTRe8AxKxIdkOTg9) [Discord](https://discord.gg/mJ3fWxrypx)
 
-## **免责声明**
+## What this fork changes
 
-使用本辅助工具的用户（以下简称“用户”）请注意以下几点：
+Everything upstream has, plus:
 
-1. 本辅助工具仅供个人娱乐和教育目的使用。使用本工具可能违反特定游戏或应用的使用政策，请自行承担风险。
+- **English by default**: web UI, API game text, code comments and log messages ([#2](https://github.com/LLRHook/mementomori-helper/pull/2))
+- **Autopilot fields each character's strongest copy** when you own duplicates, instead of whichever copy comes first ([#1](https://github.com/LLRHook/mementomori-helper/pull/1))
+- **Cave of Space-Time** ([#3](https://github.com/LLRHook/mementomori-helper/pull/3)):
+  - avoids paths with a fight stronger than 1.3x the best 5 living characters (the special event fight can be twice the team's power and wipe the whole roster); when every path has one, it takes the weakest
+  - joins guests by their guest id, which the server requires (the character id was refused)
+  - uses a recovery item only when one is held (they can't be bought), so an all-down roster stops cleanly instead of failing every hour
+  - takes gear off for the event only before the first entry of a term, not on every hourly run
+  - unit tests for path choice, recovery items and guest order
+- **CI**: build and test on every pull request
 
-2. 开发者（以下简称“我们”）不对用户在游戏中使用本工具所产生的任何后果负任何法律或道德责任。用户应自行承担使用工具可能带来的风险。
+Upstream changes are merged in from `moonheart/mementomori-helper`.
 
-3. 用户需明白，游戏或应用的开发者可能会采取措施来检测并阻止辅助工具的使用，这可能导致用户的账户被封禁或受到其他制裁。
+## **Disclaimer**
 
-4. 使用本辅助工具可能违反适用法律。用户需确保自己的使用遵守所有适用法律和法规。
+Please be aware of the following points when using this tool:
 
-5. 我们保留随时更改或停止本辅助工具的权利，无需提前通知。
+1. This tool is provided for personal entertainment and educational purposes. The use of this tool may violate the usage policies of specific games or applications, and users assume all associated risks.
 
-通过下载、安装和使用本辅助工具，用户表明已详细阅读并理解此免责声明，并同意自行承担使用本工具所带来的一切风险。如不同意本声明的任何部分，请停止使用本辅助工具。
+2. The developer (referred to as "we") is not responsible for any legal or moral consequences that may arise from a user's use of this tool in games. Users should take full responsibility for the potential risks associated with using the tool.
 
-## 预览
+3. Users should understand that developers of games or applications may take measures to detect and prevent the use of such assistance tools, which may result in users' accounts being banned or subjected to other sanctions.
 
-截图来自简体中文界面，账号名、玩家 ID 等已打码。
+4. Using this tool may potentially violate applicable laws. Users are responsible for ensuring that their usage complies with all relevant laws and regulations.
+
+5. We reserve the right to change or discontinue this tool at any time without prior notice.
+
+By downloading, installing and using this tool, users acknowledge that they have carefully read and understood this disclaimer and agree to assume all risks associated with using this tool. If you do not agree with any part of this disclaimer, please discontinue the use of this tool.
+
+## Previews
+
+Screenshots show the Simplified Chinese UI from upstream; account names, player IDs and currency amounts are masked.
 
 <table>
 <tbody>
@@ -98,99 +114,99 @@
 </tbody>
 </table>
 
-## 功能
+## Features
 
-### 账号
+### Accounts
 
-- 多账号：ClientKey 或「引继码 + 用户 ID」两种方式添加，一个账号可以在多个世界各有一个角色
-- 账号卡片上可以直接看到在线状态、世界、上次登录时间，点「打开」进入
-- 「暂停」会停掉所有定时任务并且不再自动重新登录，避免和手机端互相踢下线
-- 账号信息保存在本地 SQLite 数据库里，升级程序不会丢
+- Multi-account: add with a ClientKey or with a transfer code + user ID; one account can have a character on several worlds
+- Each account card shows online state, world and last login; press "Open" to enter
+- The pause button stops all schedules and keeps the bot from logging in again, so it won't fight with your phone
+- Account data lives in a local SQLite database; upgrading the program keeps it
 
-### 主页
+### Home
 
-- 今日进度：主线、等级链接、无穷之塔、玩家等级、队伍战力、主队阵容
-- 自动成长开关和「立即执行」
-- 每日清单：自动战斗、高速战斗、挑战首领、竞技场、爬塔、公会、任务等完成情况，附「前往」按钮
-- 资源一览：钻石（免费 / 付费）、金币、友情点数、潜能宝珠、经验珠
-- 常用入口：签到奖励、活动、礼物、公告、排行榜等
+- Today's progress: main quest, Level Link, Tower of Infinity, player level, team power, current team
+- Autopilot switch and "Run now"
+- Daily checklist: auto battle, high-speed battle, boss, arena, towers, guild, missions and more, each with a "Go" button
+- Resources: diamonds (free / paid), gold, friend points, potential orbs, EXP orbs
+- Shortcuts to login bonus, events, presents, notices, rankings
 
-### 自动任务（托管管理）
+### Automatic tasks (Automation)
 
-- **基础开关**：禁用所有任务、自动时空洞窟、自动使用物品、自动免费抽卡、自动进化角色
-- **定时任务**：自动竞技场、自动传说联赛、自动幻影神殿（本地团队战）、自动购买商店道具、切换圣遗物愿望、抽取圣遗物（10 连）、自动开启公会讨伐战，每一项都可以配多个执行时间
-- **其他计划**：每日任务计划、奖励领取计划
-- **任务动作**：每日任务和每小时任务里具体执行哪些动作（登录奖励、VIP 礼包、装备强化、扫荡、公会签到、公会 Raid、赏金任务、地下城、免费抽卡……）都可以单独关掉
+- **Basic switches**: disable all tasks, auto Temple of Illusions (Time-Space Cave), auto use items, auto free gacha, auto rank-up
+- **Scheduled tasks**: arena, Legend League, local raid, auto buy shop items, switch relic wish, draw relic (10x), open guild raid — each with its own list of times
+- **Other schedules**: daily job schedule and reward-claim schedule
+- **Job actions**: pick exactly which actions run in the daily and hourly jobs (login bonus, VIP gift, gear reinforcement, sweeps, guild check-in, guild raid, bounty quests, dungeon, free gacha, …)
 
-### 自动成长
+### Autopilot
 
-按顺序执行，只跑你打开的步骤：
+Runs in order, and only the steps you switch on:
 
-1. 自动抽卡（只用抽卡券，默认不花钻石）
-2. 智能升星（不会吃掉主队、等级链接和锁定的角色）
-3. 自动组队（会覆盖主线 / 塔 / 竞技场 / 幻影神殿 / 时空洞窟的队伍）
-4. 填满等级链接
-5. 升级
-6. 穿最好的装备
-7. 强化主队装备
-8. 合成并镶嵌符石
-9. 推主线
-10. 爬塔
+1. Pull gacha (tickets only by default)
+2. Smart rank-up (never consumes your team, Level Link or locked characters)
+3. Build the best team (overwrites the quest / tower / arena / temple / cave teams)
+4. Fill the Level Link
+5. Level up
+6. Equip the best gear
+7. Reinforce team gear
+8. Combine and socket runes
+9. Climb the main quest
+10. Climb the towers
 
-可以按小时 / 每 2、4、6、12 小时或每天固定时间执行，也可以只跑某一步。下面还有：
+It can run hourly, every 2 / 4 / 6 / 12 hours or daily at a fixed time, and any single step can be run on its own. Options:
 
-- **钻石储备**：抽卡后至少保留多少免费钻石（默认 3000），「允许用免费钻石抽卡」默认关闭，从不使用付费钻石
-- **抽卡强度门槛**：只对强度达到 S / SS 的限定角色用钻石
-- **用狗粮升星**：允许吃同属性的弱角色，而不只是重复卡
-- **分享到 tamamo.dev**：默认开启，每次主线胜利后上传队伍、装备、属性、战斗记录和玩家信息（可关闭）
-- **进度 / 成长记录**：每次执行后的快照，最近 30 天，可以看等级、地图推进和塔层数的变化
+- **Diamond reserve**: never drop below this many free diamonds (3000 by default); spending free diamonds on gacha is off by default and paid diamonds are never used
+- **Minimum pickup tier**: only spend diamonds on pickups rated at least S / SS
+- **Rank up with fodder**: allow merging weak same-element characters, not only duplicates
+- **Share to tamamo.dev**: on by default; after each main-quest win it uploads team, gear, stats, battle log and player info (can be turned off)
+- **Progress / growth history**: a snapshot after every run for the last 30 days, so you can see level, quest and tower progress
 
-### 队伍与强度
+### Team and tiers
 
-- **通关队伍**：全服真实通关记录（来自 tamamo.dev），可以看到别人在同一个关卡用了什么队伍
-- **当前 / 推荐队伍**：根据强度表推荐一套队伍，可以一键套用
-- **强度表**：社区强度表（Game8），可以在页面上改成自己的评级，自动成长会按你改过的版本组队
-- **卡池建议**：结合限定角色强度和免费钻石余额，提示「值不值得抽」
+- **Clears**: real clear records from tamamo.dev, showing what other players used on the same quest
+- **Current / recommended team**: a team built from the tier list, applied in one click
+- **Tier list**: community tiers (Game8); edit the ratings and autopilot uses your version
+- **Gacha advice**: combines limited-character strength with your free diamond balance to suggest whether a banner is worth pulling
 
-### 角色
+### Characters
 
-- 角色总数、SSR 及以上数量、平均等级、最高等级
-- 等级链接槽位和当前占用情况，可以移出链接
-- 角色列表支持按稀有度、属性、类型筛选，按战斗力 / 等级排序，点开可以看属性、装备、技能和专属效果
+- Character count, SSR and above, average level, highest level
+- Level Link slots and current usage; characters can be removed from the link
+- Filter by rarity, element and type, sort by power or level; open a character for stats, gear, skills and unique effects
 
-### 武具与储物箱
+### Gear and storage
 
-- 武具页：按部位查看装备、强化等级、宝石镶嵌，自动打磨 / 精炼继承的结果会反映在这里
-- 储物箱：武具 / 消耗 / 材料 / 符石 / 残片五个分类，消耗品可以直接「使用」
-- 装备强化、自动精炼魔装并继承到 D 级装备、神装继承、自动打磨都在每日任务里完成
+- Gear page: equipment by slot, reinforcement level, runes; results of auto polish and refinement inheritance show up here
+- Storage: gear / consumables / materials / runes / fragments; consumables can be used directly
+- Gear reinforcement, auto refinement with inheritance to D-grade gear, divine gear inheritance and auto polishing run as part of the daily job
 
-### 冒险与试炼
+### Adventure and trials
 
-- **冒险**：领取自动战斗奖励、高速战斗、挑战首领、自动刷主线（可设目标关卡，打到失败或到达目标为止），另有战斗数据和领民数据
-- **无穷之塔**：扫荡和自动爬塔，可设目标层数；属性塔每天有次数限制
-- **幻影神殿**：一键挑战，可选「蹭车」或自己开房，按报酬权重选择任务
-- **时空洞窟**：自动探索、自动买指定商品、优先选宝箱节点、自动使用恢复道具
-- **祈愿之泉**：一键领取、一键派遣，可以只派包含指定报酬的任务
-- **竞技场**：古竞技场和巅峰竞技场自动战斗，对手默认选战力最低的
+- **Adventure**: claim auto-battle rewards, high-speed battle, challenge the boss, auto-clear the main quest (optional target quest; stops on defeat or when the target is reached), plus battle and population stats
+- **Tower of Infinity**: sweep and auto-climb with an optional target floor; elemental towers have daily limits
+- **Temple of Illusions**: one-click challenge, either joining existing rooms or hosting your own, with reward weighting
+- **Time-Space Cave**: auto explore, auto-buy chosen items, prefer treasure nodes, auto-use recovery items
+- **Fountain of Wishes**: claim all and dispatch automatically, optionally only quests that contain chosen rewards
+- **Arena**: auto battle in the ancient arena and Legend League, picking the lowest-power opponent by default
 
-### 商店与召唤
+### Shop and gacha
 
-- **商城**：和游戏内一致的各个商店，可以手动购买；也可以设置自动购买（物品、折扣、消耗品）
-- **召唤**：卡池列表、剩余时间、保底 / 天井进度，可以用钻石或对应的券抽卡
+- **Shop**: every in-game shop, manual purchases, plus auto-buy rules (item, discount, currency)
+- **Gacha**: banner list, remaining time, pity / ceiling progress, pull with diamonds or the matching tickets
 
-### 其他页面
+### Other pages
 
-- **任务**：每日 / 每周 / 主线任务进度，一键领取，每日功勋奖励
-- **公会**：公会信息、成员、公会讨伐战和公会战相关操作
-- **好友**：好友列表、待同意、申请中、搜索、屏蔽，一键赠送 / 领取友情点
-- **对战记录**：主线、塔、竞技场的战斗回放，支持筛选和导入 / 导出 JSON
-- **设置**：按账号保存的自动化配置和战斗策略
+- **Missions**: daily / weekly / main quest progress, claim all, daily merit rewards
+- **Guild**: guild info, members, guild raid and guild war actions
+- **Friends**: friends, pending, requested, search, blocked; send and receive friend points
+- **Battle logs**: replays for main quest, towers and arena, with filters and JSON import / export
+- **Settings**: per-account automation and battle strategy
 
-## 使用
+## Usage
 
-到 [Releases](https://github.com/moonheart/mementomori-helper/releases) 下载对应平台的文件：
+Download the file for your platform from [Releases](https://github.com/LLRHook/mementomori-helper/releases) (this fork) or [upstream Releases](https://github.com/moonheart/mementomori-helper/releases) (without the fork's changes):
 
-| 平台 | 文件 |
+| Platform | File |
 | --- | --- |
 | Windows x64 | `MementoMori-win-x64.zip` |
 | Linux x64 | `MementoMori-linux-x64.tar.gz` |
@@ -200,13 +216,13 @@
 | macOS Apple Silicon | `MementoMori-osx-arm64.tar.gz` |
 | Android | `MementoMori-android.apk` |
 
-不需要安装 .NET 或 Node，解压就能跑。
+No .NET or Node install is needed; unzip and run.
 
 ### Windows
 
-解压 `MementoMori-win-x64.zip`，双击 `start.bat`。程序会启动在 <http://localhost:5290>，就绪后自动打开浏览器。
+Unzip `MementoMori-win-x64.zip` and double-click `start.bat`. The app listens on <http://localhost:5290> and opens the browser once it is ready.
 
-关闭那个命令行窗口就停止运行。
+Close that console window to stop it.
 
 ### Linux / macOS
 
@@ -216,7 +232,7 @@ cd MementoMori-linux-x64
 ./start.sh
 ```
 
-同样监听 <http://localhost:5290>，脚本会在服务就绪后尝试打开浏览器（无桌面环境时手动访问即可）。想后台常驻可以配 systemd 或 `nohup`。
+It also listens on <http://localhost:5290>; the script tries to open a browser once the server responds (open it manually on a headless machine). Use systemd or `nohup` to keep it running.
 
 ### Docker
 
@@ -227,184 +243,184 @@ docker run -d --name mementomori \
   moonheartmoon/mementomori-webui
 ```
 
-也可以直接用 [examples/docker-compose](examples/docker-compose) 里的 `docker-compose.yml`。建议只监听 `127.0.0.1`，前面放一个带密码的反向代理（nginx / Caddy）。
+Or use the `docker-compose.yml` in [examples/docker-compose](examples/docker-compose). Listening only on `127.0.0.1` and putting a password-protected reverse proxy (nginx / Caddy) in front is recommended.
 
 ### Android
 
-下载 `MementoMori-android.apk` 安装（需要允许安装未知来源应用）。App 在手机上直接运行同样的助手和网页界面，不需要电脑或服务器。第一次启动会下载游戏数据，可能要几分钟。运行时会有一个常驻通知，这样 Android 不会在后台停掉自动任务；点通知上的「Stop」退出。
+Download `MementoMori-android.apk` from the release page and install it (allow installing apps from unknown sources). The app runs the same helper and web UI on the phone itself, no PC or server needed. The first start downloads game data and can take a few minutes. While it runs it keeps a notification so Android doesn't stop the auto tasks in the background; tap "Stop" on the notification to quit.
 
-### 第一次启动
+### First start
 
-第一次运行会下载游戏数据（Master），需要几分钟，界面上会显示进度。之后启动就很快了。
+The first run downloads the game master data, which takes a few minutes; progress is shown in the UI. Later starts are quick.
 
-- 数据目录：当前工作目录下的 `Master/`、`BattleLogs/`，账号和配置在 `mementomori.db`（SQLite）
-- 换新版本时只替换程序文件，保留 `Master/`、`BattleLogs/` 和 `mementomori.db`，账号和配置就不会丢
-- 端口默认 `5290`，可以用环境变量 `ASPNETCORE_URLS` 或下面的 `appsettings.user.json` 修改
+- Data lives in `Master/`, `BattleLogs/` and `mementomori.db` (SQLite) under the working directory
+- When upgrading, replace the program files but keep `Master/`, `BattleLogs/`, `mementomori.db` and `appsettings.user.json`, and nothing is lost
+- The default port is `5290`; change it with the `ASPNETCORE_URLS` environment variable or `appsettings.user.json` below
 
-## 添加账号
+## Adding an account
 
-打开页面后默认进入账号页，点「添加账号」：
+The app opens on the accounts page. Press "Add Account":
 
-- **引继码**：填账号名称、用户 ID、引继码，系统会自动获取 ClientKey
-- **ClientKey**：已经有 ClientKey 的话可以直接填
+- **Transfer code**: fill in a name, user ID and transfer code; the ClientKey is fetched automatically
+- **ClientKey**: paste an existing ClientKey
 
-添加后点「打开」进入该账号，之后随时可以在账号页切换。
+After adding, press "Open" to enter the account; switch accounts from the accounts page at any time.
 
-## 自动任务
+## Automatic tasks
 
-程序会在服务器时间的固定时刻执行任务，时间都可以在「托管管理」里改。
+Actions run at fixed server times, all configurable under Automation.
 
-### 每日任务（默认 04:50）
+### Daily job (default 04:50)
 
-- 收取每日登录奖励、每日 VIP 礼物、月度加成
-- 收取自动战斗奖励
-- 发送 / 收取友情点，领取礼物箱
-- 强化一次装备（用于完成每日任务）
-- 主线扫荡、无穷之塔扫荡、Boss 快速战斗、Boss 高速战斗
-- 免费高速战斗
-- 公会签到、公会讨伐战、公会塔
-- 祈愿之泉派遣 + 收取
-- 时空洞窟自动执行
-- 收取每日 / 每周任务奖励、成就奖励
-- 使用固定道具、免费抽卡、角色进化
+- Daily login bonus, VIP daily gift, monthly boost
+- Auto battle reward
+- Friend points send / receive, presents
+- Reinforce gear once (for the daily mission)
+- Main quest sweep, Tower sweep, boss quick battle, boss high-speed battle
+- Free high-speed battle
+- Guild check-in, guild raid, guild tower
+- Fountain of Wishes dispatch + collect
+- Temple of Illusions (Time-Space Cave) run
+- Daily / weekly mission rewards and achievement rewards
+- Use fixed items, free gacha, character rank-up
 
-### 奖励定时收取（默认 00:30、04:30、08:30、12:30、16:30、20:30）
+### Reward claim (default 00:30, 04:30, 08:30, 12:30, 16:30, 20:30)
 
-- 收取每日登录奖励、自动战斗奖励
-- 祈愿之泉派遣 + 收取
-- 公会讨伐战
-- 友情点收取
-- 任务奖励收取
-- 公会战奖励收取
-- 自动抽卡、使用固定物品
+- Daily login bonus, auto battle reward
+- Fountain of Wishes dispatch + collect
+- Guild raid
+- Friend points
+- Mission rewards
+- Guild war rewards
+- Auto gacha, use fixed items
 
-### 竞技场（默认 20:00 / 20:10）
+### Arena (default 20:00 / 20:10)
 
-- 古竞技场 5 次
-- 传说联赛 10 次
+- Ancient arena 5 times
+- Legend League 10 times
 
-对手默认选列表中战斗力最低的。
+The opponent is the lowest-power player in the list by default.
 
-### 其他默认时间
+### Other default times
 
-| 任务 | 默认时间 |
+| Task | Default time |
 | --- | --- |
-| 幻影神殿 | 12:31、19:31 |
-| 自动购买商店道具 | 09:09、12:09、15:09、18:09 |
-| 切换圣遗物愿望 | 每周一 04:40 |
-| 抽取圣遗物（10 连） | 每周日 06:00 |
-| 自动开启公会讨伐战 | 每小时第 0 分 |
+| Local raid (Temple of Illusions) | 12:31, 19:31 |
+| Auto buy shop items | 09:09, 12:09, 15:09, 18:09 |
+| Switch relic wish | Monday 04:40 |
+| Draw relic (10x) | Sunday 06:00 |
+| Open guild raid | every hour at minute 0 |
 
-## 功能说明
+## Details
 
-### 签到奖励
+### Login bonus
 
-自动领取每日签到奖励、累计签到天数奖励、限时签到奖励。
+Claims the daily login bonus, total-days bonus and limited-time bonuses.
 
-### VIP 每日福利 / 每月强化组合包
+### VIP daily gift / monthly boost
 
-自动领取 VIP 每日免费礼物和每月强化组合包。
+Claims the free VIP gift and the monthly reinforcement pack.
 
-### 友情点数
+### Friend points
 
-自动赠送和领取友情点数。
+Sends and receives friend points automatically.
 
-### 强化一次装备
+### Reinforce gear once
 
-用于完成每日任务「進行武具強化1次」。
+Completes the daily mission "enhance equipment once".
 
-装备选择策略：有角色装备的、等级最低的、且未达到强化上限的装备。
+Strategy: equipped by a character, lowest level, and not at the reinforcement cap.
 
-### 挑战首领 / 无穷之塔
+### Boss / Tower of Infinity
 
-自动使用每日免费次数。优先扫荡，扫荡没解锁时改为挑战。
+Uses the free daily attempts, preferring sweep and falling back to a challenge when sweep is locked.
 
-### 古竞技场 / 巅峰竞技场
+### Ancient arena / Legend League
 
-自动进行 5 次 / 10 次战斗，对手选列表中战斗力最低的玩家。
+Fights 5 / 10 times, choosing the lowest-power opponent in the list.
 
-### 免费高速战斗
+### Free high-speed battle
 
-自动使用免费的 2 小时高速战斗次数。
+Uses the free 2-hour high-speed battle attempts.
 
-### 免费召唤
+### Free gacha
 
-用配置的道具抽卡。位置：设置 → 资源获取 → 自动抽卡消耗物品。
+Pulls with the configured items. Location: Settings → Resources → auto gacha items.
 
-### 公会
+### Guild
 
-- 自动领取公会签到奖励
-- 自动进行公会讨伐战（优先扫荡）
-- 自动开启光士公会讨伐战
-- 公会战部署防御：从大据点到小据点依次部署，第一次 5 人一队，之后 3 人一队，剩下 1 人一队；角色按战斗力从高到低选
-- 自动领取公会战和跨服公会战奖励
+- Claims the guild check-in reward
+- Fights guild raids (sweep first)
+- Opens the light guild raid automatically
+- Deploys guild war defense: big strongholds first, then small ones; 5-character team first, then 3-character teams, then single characters; strongest characters first
+- Claims guild war and cross-server guild war rewards
 
-### 幻影神殿
+### Temple of Illusions
 
-自动进行幻影神殿的战斗。可以随机加入已有房间，也可以自己开房单刷（默认关闭，开启后等不到房间就自己开）。
+Fights automatically, either joining existing rooms or hosting your own (off by default: when no room is found, host one and run it solo).
 
-#### 任务选择策略
+#### Quest choice
 
-有活动时：选择活动道具报酬数量（首次奖励 + 固定奖励）最高的任务。
-无活动时：按选项中配置的报酬权重选择。
+With an event running: the quest with the highest event-item reward (first-clear + fixed).
+Otherwise: the quest with the highest score from the configured reward weights.
 
-#### 报酬权重
+#### Reward weights
 
-进入 设置 → 社交管理 → 本地团队战（幻影神殿）可以设置报酬权重，计算方法如下：
+Set them in Settings → Social → local raid (Temple of Illusions). The score is
 
 $$Sort=weight\times\frac{N_{start\_{current}}^{lv\_{current}}}{N_{start\_{max}}^{lv\_{max}}}$$
 
-假如设置是这样的：
+For example, with
 
-- 符石兑换券：5
-- 潜能宝珠：3
+- Rune ticket: 5
+- Potential orb: 3
 
-有两个任务：
+and two quests:
 
-- 任务 A 报酬为符石兑换券 x10，127 级 10 星的任务报酬为符石兑换券 x100，计算可得 $0.5=5\times\frac{10}{100}$
-- 任务 B 为潜能宝珠 x30，127 级 10 星的任务报酬为潜能宝珠 x2000，计算可得 $0.045=3\times\frac{30}{2000}$
+- Quest A gives rune tickets x10, while a level 127 / 10-star quest gives x100, so $0.5=5\times\frac{10}{100}$
+- Quest B gives potential orbs x30, while the same quest gives x2000, so $0.045=3\times\frac{30}{2000}$
 
-最终会选择任务 A 进行战斗。
+Quest A is chosen.
 
-### 祈愿之泉
+### Fountain of Wishes
 
-自动领取奖励、自动派遣角色。在 设置 → 社交管理 → 悬赏任务 里可以勾选「自动派遣目标项目」；当前任务里没有这些项目时会自动刷新（消耗钻石，可以设置最大次数，0 = 不刷新）。页面上也可以手动刷新常规任务（20 钻石，会先确认）和快速完成任务。
+Claims rewards and dispatches characters automatically. Under Settings → Social → bounty quest you can tick the reward items you want; when none of the current quests contains them, the quest list is refreshed automatically (costs diamonds, with a configurable maximum, 0 = never refresh). On the page you can also refresh the normal quests manually (20 diamonds, with a confirmation) and quickly finish quests.
 
-### 自动购买商城物品
+### Auto buy shop items
 
-可以设置消耗的道具、购买的物品、最低折扣。默认：
+Configure the currency, the item and the minimum discount. Defaults:
 
-- 用任意物品购买生命树之露 20%OFF
-- 用金币购买任意物品 0%OFF
+- Any item for Tree of Life Dew at 20% off
+- Any item for gold at 0% off
 
-添加规则：左侧栏 - 商城，点消耗道具旁边的闹钟按钮，在弹出的对话框里设置
+To add a rule: sidebar → Shop, press the clock button next to the currency, then set
 
-- 要购买的物品，清空表示购买所有物品
-- 商品打折幅度，0%OFF 表示不需要打折
-- 消耗的物品，清空表示可以消耗任意物品
-- 购买物品和消耗物品至少要指定一个
+- the item to buy (empty means any item)
+- the minimum discount (0% off means no discount needed)
+- the currency to spend (empty means any currency)
+- at least one of item and currency must be set
 
-### 使用固定物品
+### Use fixed items
 
-自动使用类型为「宝箱」且奖励类型为「固定」或「随机」的道具，例如宝箱、未鉴定符石。
+Uses items whose type is "treasure chest" and whose reward type is fixed or random, such as chests and unidentified runes.
 
-### 批次进化
+### Batch rank-up
 
-自动把 R 卡合成为 R+，SR 卡合成为 SR+。
+Merges R into R+ and SR into SR+.
 
-### 回忆
+### Memories
 
-自动阅读所有未阅读的角色回忆，可以获得钻石。
+Reads every unread character memory, which grants diamonds.
 
-### 任务 - 全部领取 / 奖章奖励
+### Missions - claim all / medal rewards
 
-领取已完成任务的奖章，以及每日任务和每周任务的奖章奖励。
+Claims medals from completed missions, plus the daily and weekly medal rewards.
 
-## 常见问题
+## FAQ
 
-### 如何多开？
+### How do I run multiple instances?
 
-复制一份程序目录，在各自的 `appsettings.user.json` 里改端口，例如改成 5700：
+Copy the program folder and change the port in each `appsettings.user.json`, for example to 5700:
 
 ```json5
 {
@@ -418,13 +434,13 @@ $$Sort=weight\times\frac{N_{start\_{current}}^{lv\_{current}}}{N_{start\_{max}}^
 }
 ```
 
-`appsettings.user.json` 是运行时覆盖，升级程序时不会被覆盖（优先级：`appsettings.json` < `appsettings.user.json` < 环境变量 < 命令行参数）。
+`appsettings.user.json` is a runtime override and is never replaced by an upgrade (precedence: `appsettings.json` < `appsettings.user.json` < environment variables < command line).
 
-### 怎么换语言？
+### How do I change the language?
 
-右上角的地球图标里选。默认简体中文，选择会记在浏览器里；界面文案缺失时会回退到英文。
+Use the globe icon in the top right. English is the default and the choice is stored in the browser; missing strings fall back to English.
 
-服务端返回的游戏文本语言由配置决定（默认 zh），需要的话可以在 `appsettings.user.json` 里改：
+The language of game text returned by the server is a setting (default en), changeable in `appsettings.user.json`:
 
 ```json5
 {
@@ -434,44 +450,44 @@ $$Sort=weight\times\frac{N_{start\_{current}}^{lv\_{current}}}{N_{start\_{max}}^
 }
 ```
 
-### 升级会丢数据吗？
+### Will upgrading lose my data?
 
-不会。替换程序文件即可，保留 `Master/`、`BattleLogs/`、`mementomori.db` 和 `appsettings.user.json`。
+No. Replace the program files and keep `Master/`, `BattleLogs/`, `mementomori.db` and `appsettings.user.json`.
 
-### 数据存在哪？
+### Where is the data stored?
 
-- `mementomori.db`：账号、配置、任务记录（SQLite）
-- `Master/`：从游戏下载的静态数据
-- `BattleLogs/`：战斗记录 JSON
+- `mementomori.db`: accounts, settings, job history (SQLite)
+- `Master/`: static game data downloaded from the game
+- `BattleLogs/`: battle log JSON
 
-Docker 部署时这些都是挂载出来的目录，删容器不会丢。
+With Docker these are mounted volumes, so removing the container keeps them.
 
-### 第一次启动很久没反应？
+### The first start seems stuck
 
-第一次要下载几十 MB 的游戏数据，网速慢时会久一些。之后启动只做增量检查。可以看日志窗口确认进度。
+The first run downloads tens of megabytes of game data, which takes longer on a slow connection; later starts only check for changes. Watch the console log for progress.
 
-### 任务没有按预期执行？
+### Tasks don't run as expected
 
-- 确认「托管管理」里「禁用所有任务」没有打开
-- 确认对应动作的开关是开的
-- 点右上角的「暂停」后再点一次可以恢复，被暂停时任务不会执行
-- 看「查看日志」里的错误信息，常见原因是账号在别处登录、网络超时
+- Make sure "Disable all tasks" is off under Automation
+- Make sure the individual action switch is on
+- Press the pause button in the top right and press it again to resume; schedules do not run while paused
+- Check the log for errors; the usual causes are the account being logged in elsewhere or a network timeout
 
-## 开发
+## Development
 
 ```bash
-# 后端
+# backend
 dotnet build MementoMori.Api/MementoMori.Api.csproj
 
-# 前端
+# frontend
 cd web
 pnpm install
-pnpm dev        # 开发服务器
-pnpm build      # 构建到 web/dist
-pnpm locale:check   # 检查各语言文案覆盖率
+pnpm dev        # dev server
+pnpm build      # build to web/dist
+pnpm locale:check   # locale coverage report
 ```
 
-打包发布版本（会构建前端并生成各平台单文件）：
+Build the release artifacts (builds the frontend and every platform's single-file binary):
 
 ```bash
 ./build-release.sh win-x64 linux-x64 linux-arm64 linux-arm osx-x64 osx-arm64

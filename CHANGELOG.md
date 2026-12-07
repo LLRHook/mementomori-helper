@@ -4,13 +4,37 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [2.2.3-fork.4] - 2026-12-07
+
+Fork changes since upstream v2.2.2 (LLRHook/mementomori-helper).
+
 ### 中文
 
-- 开发中。
+- 默认英文：网页界面、API 游戏文本、代码注释和日志（#2）。
+- 自动成长：有重复角色时上阵等级最高的那一个（#1）。
+- 时空洞窟（#3）：
+  - 避开含有强于前 5 名存活角色战力 1.3 倍的战斗的路线；每条路线都有时选最弱的那条。
+  - 加入援军时发送援军编号（服务器拒绝角色编号）。
+  - 只有持有恢复道具时才使用，全员倒下时干净停止，不再每小时报错。
+  - 活动期间只在本期第一次进入前卸下装备，不再每小时卸装。
+  - 本期结束时间按服务器时区换算（服务器的 "UTC" 时间戳其实是服务器本地时间，早 7 小时）。
+  - 新增路线选择、恢复道具和援军顺序的单元测试。
+- CI：每个 PR 自动构建并运行测试。
+- 说明文件以英文为主（readme.md），中文移到 readme.zh.md。
 
 ### English
 
-- In development.
+- English by default: web UI, API game text, code comments and log messages (#2).
+- Autopilot fields each character's strongest copy when you own duplicates (#1).
+- Cave of Space-Time (#3):
+  - Avoids paths with a fight stronger than 1.3x the best 5 living characters; when every path has one, takes the weakest.
+  - Joins guests by guest id (the server refuses the character id).
+  - Uses a recovery item only when one is held, so an all-down roster stops cleanly instead of failing every hour.
+  - During events, takes gear off only before the first entry of a term instead of on every hourly run.
+  - Reads the term end in the server's time zone (its "UTC" timestamps are its wall clock, 7 hours early for UTC-7).
+  - Unit tests for path choice, recovery items and guest order.
+- CI: build and test on every pull request.
+- English README is the main one (readme.md); Chinese moved to readme.zh.md.
 
 ## [2.2.2] - 2026-11-01
 
