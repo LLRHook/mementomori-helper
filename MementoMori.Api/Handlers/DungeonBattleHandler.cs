@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using MementoMori.Api.Infrastructure;
 using MementoMori.Api.Models;
 using MementoMori.Api.Services;
@@ -7,6 +8,7 @@ using MementoMori.Ortega.Share;
 using MementoMori.Ortega.Share.Data.ApiInterface.Battle;
 using MementoMori.Ortega.Share.Data.ApiInterface.DungeonBattle;
 using MementoMori.Ortega.Share.Data.ApiInterface.Equipment;
+using MementoMori.Ortega.Share.Data.DtoInfo;
 using MementoMori.Ortega.Share.Data.DungeonBattle;
 using MementoMori.Ortega.Share.Data.Equipment;
 using MementoMori.Ortega.Share.Enums;
@@ -35,6 +37,9 @@ public partial class DungeonBattleHandler : IGameActionHandler
     // is ~1.8M while early teams are ~0.6-0.8M; enemy damage carries over, so up to ~1.3x falls with retries).
     private const double MaxEnemyRatio = 1.3;
 
+    // Term end (ms) per user once this process has entered the term; gear only comes off before the first entry.
+    private static readonly ConcurrentDictionary<long, long> EnteredUntil = new();
+
     public string ActionName => Text.T("ActionDungeonBattle");
 
     public async Task ExecuteAsync(AccountContext context)
@@ -54,9 +59,11 @@ public partial class DungeonBattleHandler : IGameActionHandler
                 return;
             }
 
-            await UnequipForEventAsync(nm, userId, settings);
+            if (DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() >= EnteredUntil.GetValueOrDefault(userId))
+                await UnequipForEventAsync(nm, userId, settings);
 
             var info = await GetInfo(nm);
+            EnteredUntil[userId] = info.UtcEndTimeStamp;
             if (info.UserDungeonDtoInfo.IsDoneRewardClearLayer(3))
             {
                 await _jobLogger.LogAsync(userId, Text.T("DungeonAlreadyCleared"));
@@ -174,7 +181,10 @@ public partial class DungeonBattleHandler : IGameActionHandler
         nm.UserSyncData.UserBattleBossDtoInfo?.BossClearMaxQuestId >=
         Masters.OpenContentTable.GetByOpenCommandType(OpenCommandType.DungeonBattleHardMode).OpenContentValue;
 
-    /// <summary>Event Cave: characters enter with their stats as they are, so take gear off, enter, and put it back.</summary>
+    /// <summary>
+    /// Event Cave: characters enter with their stats as they are, so take gear off, enter, and put it back.
+    /// Only the first entry of a term counts, so later runs in the same term skip this.
+    /// </summary>
     private async Task UnequipForEventAsync(NetworkManager nm, long userId, GameConfig.DungeonBattleConfig settings)
     {
         if (!settings.AutoRemoveEquipment) return;
@@ -275,7 +285,8 @@ public partial class DungeonBattleHandler : IGameActionHandler
 
         if (guids.Count == 0)
         {
-            if (info.UserDungeonDtoInfo.UseDungeonRecoveryItemCount < settings.MaxUseRecoveryItem)
+            var held = nm.UserSyncData.UserItemDtoInfo?.Where(d => d.ItemType == ItemType.DungeonRecoveryItem).Sum(d => d.ItemCount) ?? 0;
+            if (CanUseRecoveryItem(info.UserDungeonDtoInfo.UseDungeonRecoveryItemCount, settings.MaxUseRecoveryItem, held))
             {
                 await nm.SendRequest<UseRecoveryItemRequest, UseRecoveryItemResponse>(new UseRecoveryItemRequest { CurrentTermId = info.CurrentTermId });
                 return true;
@@ -291,6 +302,9 @@ public partial class DungeonBattleHandler : IGameActionHandler
             { DungeonGridGuid = current.DungeonGridGuid, CurrentTermId = info.CurrentTermId, VisitDungeonCount = 0 });
         return true;
     }
+
+    /// <summary>A recovery item helps only while the per-term limit allows it and one is held (they can't be bought).</summary>
+    internal static bool CanUseRecoveryItem(int usedThisTerm, int maxPerTerm, long held) => held > 0 && usedThisTerm < maxPerTerm;
 
     private async Task ShopAsync(NetworkManager nm, GetDungeonBattleInfoResponse info, DungeonBattleGrid current, long userId,
         GameConfig.DungeonBattleConfig settings)
@@ -321,9 +335,8 @@ public partial class DungeonBattleHandler : IGameActionHandler
     {
         // GuestCharacterMap holds DungeonBattleGuest master ids; ExecGuest takes that id (not the character id).
         var offered = info.UserDungeonDtoInfo.GuestCharacterMap.TryGetValue(next.DungeonGridGuid, out var ids) ? ids : new List<long>();
-        var power = (info.UserDungeonBattleGuestCharacterDtoInfos ?? new())
-            .GroupBy(d => d.CharacterId).ToDictionary(g => g.Key, g => g.Max(d => d.BattlePower));
-        foreach (var guestId in offered.OrderByDescending(id => power.GetValueOrDefault(Masters.DungeonBattleGuestTable.GetById(id).CharacterId)))
+        foreach (var guestId in GuestsByPower(offered, id => Masters.DungeonBattleGuestTable.GetById(id).CharacterId,
+                     info.UserDungeonBattleGuestCharacterDtoInfos ?? new()))
         {
             var characterId = Masters.DungeonBattleGuestTable.GetById(guestId).CharacterId;
             try
@@ -339,6 +352,14 @@ public partial class DungeonBattleHandler : IGameActionHandler
                 _logger.LogWarning("Cave: guest {GuestId} (character {CharacterId}) refused ({Error})", guestId, characterId, e.ErrorCode);
             }
         }
+    }
+
+    /// <summary>Offered guest master ids, strongest character first (power from the guest DTOs; unknown counts as 0).</summary>
+    internal static IEnumerable<long> GuestsByPower(IEnumerable<long> offered, Func<long, long> characterOf,
+        IEnumerable<UserDungeonBattleGuestCharacterDtoInfo> guests)
+    {
+        var power = guests.GroupBy(d => d.CharacterId).ToDictionary(g => g.Key, g => g.Max(d => d.BattlePower));
+        return offered.OrderByDescending(id => power.GetValueOrDefault(characterOf(id)));
     }
 
     /// <summary>Upgrade a relic you hold whose upgraded form you don't have yet (first one that works).</summary>
@@ -376,7 +397,7 @@ public partial class DungeonBattleHandler : IGameActionHandler
             .Sum();
     }
 
-    private static DungeonBattleGrid? NextOnBestPath(GetDungeonBattleInfoResponse info, DungeonBattleLayer layer, DungeonBattleGrid current,
+    internal static DungeonBattleGrid? NextOnBestPath(GetDungeonBattleInfoResponse info, DungeonBattleLayer layer, DungeonBattleGrid current,
         Dictionary<string, DungeonBattleGridMB> gridMbs, Dictionary<string, GetBattleGridDataResponse> gridData,
         Dictionary<int, List<DungeonBattleGrid>> bestPaths, GameConfig.DungeonBattleConfig settings, long strength)
     {
