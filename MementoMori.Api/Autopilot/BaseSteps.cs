@@ -1,0 +1,206 @@
+using MementoMori.Api.Extensions;
+using MementoMori.Api.Handlers;
+using MementoMori.Api.Infrastructure;
+using MementoMori.Api.Services;
+using MementoMori.Ortega.Share;
+using MementoMori.Ortega.Share.Data.DtoInfo;
+using MementoMori.Ortega.Share.Data.Item;
+using MementoMori.Ortega.Share.Enums;
+using MementoMori.Ortega.Share.Master.Data;
+using static MementoMori.Api.Autopilot.AutopilotExtensions;
+using CharacterApi = MementoMori.Ortega.Share.Data.ApiInterface.Character;
+using LevelLinkApi = MementoMori.Ortega.Share.Data.ApiInterface.LevelLink;
+
+namespace MementoMori.Api.Autopilot;
+
+/// <summary>
+/// Level caps by rarity. The Level Link level is the 5th highest level among characters outside the link (the base five),
+/// so it can only pass 100 once five characters outside the link are SR+ (cap 120) or better.
+/// </summary>
+public static class LevelCaps
+{
+    public static long Of(CharacterRarityFlags rarity) => OrtegaConst.Character.MaxCharacterLevel.GetValueOrDefault(rarity, 240);
+
+    /// <summary>The base five as they count for the party level: highest level first, higher cap first on ties</summary>
+    public static List<UserCharacterDtoInfo> BaseFive(IEnumerable<UserCharacterDtoInfo> outsideLink) =>
+        outsideLink.OrderByDescending(c => c.Level).ThenByDescending(c => Of(c.RarityFlags)).Take(5).ToList();
+
+    /// <summary>Gold/potions to take a character from one level to another</summary>
+    public static List<UserItem> Cost(long from, long to)
+    {
+        var sum = new Dictionary<(ItemType, long), long>();
+        foreach (var row in CharacterLevelTable.GetArray().Where(r => r.Level > from && r.Level <= to))
+        foreach (var i in row.RequiredItemList.Where(i => i.ItemCount > 0))
+            sum[(i.ItemType, i.ItemId)] = sum.GetValueOrDefault((i.ItemType, i.ItemId)) + i.ItemCount;
+        return sum.Select(kv => new UserItem {ItemType = kv.Key.Item1, ItemId = kv.Key.Item2, ItemCount = kv.Value}).ToList();
+    }
+}
+
+public record BaseSwap(UserCharacterDtoInfo Out, UserCharacterDtoInfo In);
+
+/// <summary>
+/// Replace base-five characters that are stuck at their level cap (N/R/R+/SR stop at 100) with characters that can go higher:
+/// level the newcomer to the party level, then reset the old one (50 diamonds) to get its materials back for the next swap.
+/// </summary>
+[RegisterTransient]
+[AutoConstructor]
+public partial class AutoPromoteBaseHandler : IGameActionHandler
+{
+    private readonly GrowthTracker _tracker;
+    private readonly TierListService _tiers;
+    private readonly JobLogger _log;
+    public string ActionName => "Promote base";
+
+    /// <summary>
+    /// Weakest-capped base member out, best available character in. Characters in the Level Link only leave it when that
+    /// completes five characters able to pass the party level: until then the swap gains nothing and costs a 24 h slot cooldown.
+    /// </summary>
+    internal static List<BaseSwap> Plan(IReadOnlyList<UserCharacterDtoInfo> chars, ISet<string> linked, long partyLevel)
+    {
+        var baseFive = LevelCaps.BaseFive(chars.Where(c => !linked.Contains(c.Guid)));
+        if (baseFive.Count < 5) return new();
+        var weak = baseFive.Where(c => LevelCaps.Of(c.RarityFlags) <= partyLevel).OrderBy(c => LevelCaps.Of(c.RarityFlags)).ThenBy(c => c.RarityFlags).ToList();
+        if (weak.Count == 0) return new();
+        var baseGuids = baseFive.Select(c => c.Guid).ToHashSet();
+        var strongIds = baseFive.Where(c => LevelCaps.Of(c.RarityFlags) > partyLevel).Select(c => c.CharacterId).ToHashSet();
+        var candidates = chars.Where(c => !baseGuids.Contains(c.Guid) && !strongIds.Contains(c.CharacterId) && LevelCaps.Of(c.RarityFlags) > partyLevel)
+            .GroupBy(c => c.CharacterId)
+            .Select(g => g.OrderByDescending(c => c.RarityFlags).ThenBy(c => linked.Contains(c.Guid)).ThenByDescending(c => c.Level).First())
+            .OrderByDescending(c => LevelCaps.Of(c.RarityFlags)).ThenBy(c => linked.Contains(c.Guid)).ThenByDescending(c => c.Level)
+            .ToList();
+        if (baseFive.Count - weak.Count + candidates.Count < 5)
+            candidates = candidates.Where(c => !linked.Contains(c.Guid)).ToList();
+        return weak.Zip(candidates, (o, i) => new BaseSwap(o, i)).ToList();
+    }
+
+    public async Task ExecuteAsync(AccountContext context)
+    {
+        var nm = context.NetworkManager;
+        var userId = context.AccountInfo.UserId;
+        var link = nm.UserSyncData.UserLevelLinkDtoInfo;
+        if (link == null || link.IsPartyMode) return;
+        var party = link.PartyLevel;
+        var data = nm.UserSyncData;
+        var members = data.UserLevelLinkMemberDtoInfos ?? new();
+        var linked = members.Where(m => !string.IsNullOrEmpty(m.UserCharacterGuid)).Select(m => m.UserCharacterGuid).ToHashSet();
+        var keep = data.GetMainTeam().Concat(_tiers.GetWantedTeam(data)).Select(c => c.Guid).ToHashSet();
+
+        foreach (var (old, add) in Plan(data.UserCharacterDtoInfos, linked, party))
+        {
+            data = nm.UserSyncData;
+            var cost = LevelCaps.Cost(add.Level, party);
+            if (!data.CanAfford(cost))
+            {
+                await _log.LogAsync(userId, $"Promote base: {CharName(add.CharacterId)} {add.RarityFlags} waits for materials to reach Lv {party} ("
+                                            + string.Join(", ", cost.Select(i => $"{i.ItemType} {i.ItemCount:N0}")) + ")");
+                break;
+            }
+
+            try
+            {
+                var cell = members.FirstOrDefault(m => m.UserCharacterGuid == add.Guid)?.CellNo;
+                if (cell != null)
+                    await nm.SendRequest<LevelLinkApi.UnSetMemberRequest, LevelLinkApi.UnSetMemberResponse>(new LevelLinkApi.UnSetMemberRequest {LevelLinkCellNo = cell.Value});
+                if (add.Level < party)
+                    await nm.SendRequest<CharacterApi.BulkLevelUpRequest, CharacterApi.BulkLevelUpResponse>(
+                        new CharacterApi.BulkLevelUpRequest {UserCharacterGuid = add.Guid, DestinationLevel = (int) party});
+            }
+            catch (Exception e)
+            {
+                await _log.LogAsync(userId, $"Promote base: {CharName(add.CharacterId)}: {e.Message}", "Warning");
+                break;
+            }
+
+            var refund = await ResetAsync(nm, userId, old, party, keep);
+            await _tracker.TrackAsync(userId, GrowthKind.LevelLink,
+                $"Base: {CharName(add.CharacterId)} {add.RarityFlags} (cap {LevelCaps.Of(add.RarityFlags)}) replaced {CharName(old.CharacterId)} {old.RarityFlags} (cap {LevelCaps.Of(old.RarityFlags)}){refund}");
+        }
+
+        // Levels stranded outside the base (pushed out by level-ups rather than a swap): their materials are worth more back
+        data = nm.UserSyncData;
+        var outside = data.UserCharacterDtoInfos.Where(c => !data.IsLevelLinkMember(c.Guid)).ToList();
+        foreach (var c in Stranded(outside, keep, data.UserLevelLinkDtoInfo?.PartyLevel ?? party))
+        {
+            var refund = await ResetAsync(nm, userId, c, party, keep);
+            if (refund.StartsWith("; ")) await _tracker.TrackAsync(userId, GrowthKind.LevelLink, $"Level reset {CharName(c.CharacterId)} {c.RarityFlags} Lv {c.Level}{refund}");
+        }
+    }
+
+    /// <summary>Levelled characters outside the base five that cannot pass the party level and are not in the team</summary>
+    internal static List<UserCharacterDtoInfo> Stranded(IReadOnlyList<UserCharacterDtoInfo> outsideLink, ISet<string> keep, long partyLevel)
+    {
+        var baseFive = LevelCaps.BaseFive(outsideLink).Select(c => c.Guid).ToHashSet();
+        return outsideLink.Where(c => c.Level > 1 && !baseFive.Contains(c.Guid) && !keep.Contains(c.Guid) && LevelCaps.Of(c.RarityFlags) <= partyLevel).ToList();
+    }
+
+    /// <summary>Level-reset the character that left the base so its materials pay for the next swap. Never touches paid diamonds.</summary>
+    private async Task<string> ResetAsync(NetworkManager nm, long userId, UserCharacterDtoInfo old, long party, ISet<string> keep)
+    {
+        var data = nm.UserSyncData;
+        var outside = data.UserCharacterDtoInfos.Where(c => !data.IsLevelLinkMember(c.Guid)).ToList();
+        if (keep.Contains(old.Guid) || old.Level <= 1) return "";
+        if (outside.Count(c => c.Guid != old.Guid && c.Level >= party) < 5) return " (kept its level: the party level needs it)";
+        if (data.GetUserItemCount(ItemType.CurrencyPaid) > 0) return " (no level reset: the account holds paid diamonds)";
+        if (data.GetUserItemCount(ItemType.CurrencyFree) < OrtegaConst.Character.ResetLevelRequiredCurrency)
+            return $" (no level reset: needs {OrtegaConst.Character.ResetLevelRequiredCurrency} diamonds)";
+        try
+        {
+            var r = await nm.SendRequest<CharacterApi.ResetLevelRequest, CharacterApi.ResetLevelResponse>(new CharacterApi.ResetLevelRequest {UserCharacterGuid = old.Guid});
+            var back = (r.ReturnItemList ?? new()).Where(i => i.ItemCount > 0).Select(i => $"{i.ItemType} {i.ItemCount:N0}");
+            return $"; level reset returned {string.Join(", ", back)}";
+        }
+        catch (Exception e)
+        {
+            await _log.LogAsync(userId, $"Promote base: level reset {CharName(old.CharacterId)}: {e.Message}", "Warning");
+            return " (level reset failed)";
+        }
+    }
+}
+
+/// <summary>Raise each Arcana (character collection) as soon as its characters reach the required rarity: free stats</summary>
+[RegisterTransient]
+[AutoConstructor]
+public partial class AutoArcanaHandler : IGameActionHandler
+{
+    private readonly GrowthTracker _tracker;
+    private readonly JobLogger _log;
+    public string ActionName => "Claim Arcana";
+
+    internal static List<long> Claimable(IEnumerable<CharacterCollectionMB> collections, IReadOnlyList<CharacterCollectionLevelMB> levels,
+        IReadOnlyDictionary<long, int> current, IReadOnlyDictionary<long, CharacterRarityFlags> bestRarity, long partyLevel) =>
+        collections.Where(c => partyLevel >= c.RequiredPartyLv)
+            .Where(c => levels.FirstOrDefault(l => l.CollectionId == c.Id && l.CollectionLevel == current.GetValueOrDefault(c.Id) + 1) is { } next
+                        && c.RequiredCharacterIds.All(id => bestRarity.GetValueOrDefault(id) >= next.CharacterRarityFlags))
+            .Select(c => c.Id).ToList();
+
+    public async Task ExecuteAsync(AccountContext context)
+    {
+        var nm = context.NetworkManager;
+        var userId = context.AccountInfo.UserId;
+        var levels = CharacterCollectionLevelTable.GetArray().ToList();
+        var failed = new HashSet<long>();
+        for (var round = 0; round < 50; round++)
+        {
+            var data = nm.UserSyncData;
+            var best = new Dictionary<long, CharacterRarityFlags>();
+            foreach (var b in data.UserCharacterBookDtoInfos ?? new()) best[b.CharacterId] = b.MaxCharacterRarityFlags;
+            foreach (var c in data.UserCharacterDtoInfos)
+                if (c.RarityFlags > best.GetValueOrDefault(c.CharacterId)) best[c.CharacterId] = c.RarityFlags;
+            var current = (data.UserCharacterCollectionDtoInfos ?? new()).ToDictionary(c => c.CharacterCollectionId, c => c.CollectionLevel);
+            var id = Claimable(CharacterCollectionTable.GetArray(), levels, current, best, data.UserLevelLinkDtoInfo?.PartyLevel ?? 0)
+                .FirstOrDefault(i => !failed.Contains(i));
+            if (id == 0) break;
+            var name = CharacterCollectionTable.GetById(id) is { } col ? string.Join(", ", col.RequiredCharacterIds.Select(CharName)) : id.ToString();
+            try
+            {
+                var r = await nm.SendRequest<CharacterApi.CollectionRequest, CharacterApi.CollectionResponse>(new CharacterApi.CollectionRequest {CharacterCollectionId = id});
+                await _tracker.TrackAsync(userId, GrowthKind.Reward, $"Arcana {id} ({name}) → Lv {r.CollectionLevel}");
+            }
+            catch (Exception e)
+            {
+                failed.Add(id);
+                await _log.LogAsync(userId, $"Arcana {id} ({name}): {e.Message}", "Warning");
+            }
+        }
+    }
+}

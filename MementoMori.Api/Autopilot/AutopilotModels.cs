@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using FreeSql.DataAnnotations;
+using MementoMori.Ortega.Share.Enums;
 
 namespace MementoMori.Api.Autopilot;
 
@@ -98,4 +99,10 @@ public class AutopilotConfig
 
     /// <summary>Allow consuming low-tier characters of the same element when ranking up (not just duplicate cards)</summary>
     public bool RankUpWithFodder { get; set; } = true;
+
+    /// <summary>
+    /// With RankUpWithFodder off, same-element fodder up to this rarity is still used, and only toward SR+ (the first rarity whose
+    /// level cap passes 100, see AutoPromoteBase). Default R+: R+ → SR takes two R+ of the same element. None = duplicates only.
+    /// </summary>
+    public CharacterRarityFlags RankUpFodderMaxRarity { get; set; } = CharacterRarityFlags.RPlus;
 }

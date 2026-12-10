@@ -4,6 +4,27 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [2.2.3-fork.6] - 2026-12-09
+
+### 中文
+
+- 突破等级链接 100（#5）：角色等级上限取决于稀有度（N/R/R+/SR 为 100，SR+ 为 120，SSR 为 140），等级链接等级是链接外第 5 高的等级。
+  - 新的自动成长步骤「提升基础角色」：把卡在上限的基础角色换成能继续升级的角色，先把新角色升到链接等级，再花 50 钻石重置旧角色的等级，取回材料用于下一次替换。
+  - 升阶可以使用同属性的 R+ 角色作为素材，但只用于升到 SR+，并且保留每个角色升到 SR+ 自己需要的副本（SR+ 素材仍需开启 RankUpWithFodder）。
+  - 升级使用真实的稀有度上限；能超过链接等级的角色不足 5 个时停止，不再每小时报错。
+  - 新的自动成长步骤「领取秘宝」：角色达到所需稀有度后立即提升秘宝（Arcana）等级。
+
+### English
+
+- Grow past Level Link 100 (#5): characters stop at a level cap set by their rarity (N/R/R+/SR 100, SR+ 120, SSR 140), and the
+  Level Link level is the 5th highest level outside the link.
+  - New autopilot step **Promote base**: swaps capped base characters for ones that can go higher. It levels the newcomer to the link
+    level, then level-resets the old one (50 diamonds) to get its materials back for the next swap.
+  - Rank-ups may use same-element R+ characters as fodder, only toward SR+ and without eating the copies a character needs for its
+    own SR+ (SR+ fodder still needs RankUpWithFodder).
+  - Level-up uses the real rarity caps and stops when fewer than five characters can pass the link level, instead of failing hourly.
+  - New autopilot step **Claim Arcana**: raises each Arcana as soon as its characters reach the required rarity.
+
 ## [2.2.3-fork.5] - 2026-12-07
 
 ### 中文

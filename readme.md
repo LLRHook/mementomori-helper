@@ -31,6 +31,12 @@ Everything upstream has, plus:
   - uses a recovery item only when one is held (they can't be bought), so an all-down roster stops cleanly instead of failing every hour
   - takes gear off for the event only before the first entry of a term, not on every hourly run
   - unit tests for path choice, recovery items and guest order
+- **Growing past Level Link 100** ([#5](https://github.com/LLRHook/mementomori-helper/pull/5)): characters stop at a level cap set by their rarity (N, R, R+ and SR at 100, SR+ at 120, SSR at 140), and the Level Link level is the 5th highest level outside the link, so a base five of low-rarity characters holds the whole roster at 100:
+  - **Promote base** (new autopilot step) swaps capped base characters for ones that can go higher: it levels the newcomer to the link level, then level-resets the old one (50 diamonds) to get its materials back for the next swap
+  - rank-ups may use R+ characters of the same element as fodder, only toward SR+ and without eating the copies a character needs for its own SR+ (SR+ fodder still needs the RankUpWithFodder setting)
+  - level-up uses the real rarity caps and stops when fewer than five characters can pass the link level, instead of failing every hour
+  - **Claim Arcana** (new autopilot step) raises each Arcana as soon as its characters reach the required rarity
+  - Level Link slot cooldowns are read on the server's clock ([#4](https://github.com/LLRHook/mementomori-helper/pull/4))
 - **CI**: build and test on every pull request
 
 Upstream changes are merged in from `moonheart/mementomori-helper`.
