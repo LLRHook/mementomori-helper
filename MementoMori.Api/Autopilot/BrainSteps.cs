@@ -11,6 +11,7 @@ using MementoMori.Ortega.Share.Data.Character;
 using MementoMori.Ortega.Share.Data.DtoInfo;
 using MementoMori.Ortega.Share.Data.Gacha;
 using MementoMori.Ortega.Share.Data.Item;
+using MementoMori.Ortega.Share.Master.Data;
 using static MementoMori.Api.Autopilot.AutopilotExtensions;
 
 namespace MementoMori.Api.Autopilot;
@@ -79,6 +80,39 @@ public partial class SmartRankUpHandler : IGameActionHandler
 
     private static bool IsSpecialElement(long characterId) => CharacterTable.GetById(characterId)?.ElementType is ElementType.Light or ElementType.Dark;
 
+    internal static bool LowFodder(CharacterRankUpMaterialMB rule, CharacterRarityFlags max) =>
+        max != CharacterRarityFlags.None && rule.MaterialRankFlags <= max && rule.MaterialRankSecondFlags <= max;
+
+    /// <summary>
+    /// How far a rank-up gets its character toward SR+, the first rarity whose level cap passes 100 (see AutoPromoteBase):
+    /// 3 = SR + SR → SR+ now, 2 = R+ → SR completes a pair of SRs, 1 = R+ → SR starts one, 0 = no step toward a new SR+
+    /// </summary>
+    internal static int PairScore(UserCharacterDtoInfo target, IReadOnlyList<UserCharacterDtoInfo> chars)
+    {
+        var others = chars.Where(c => c.CharacterId == target.CharacterId && c.Guid != target.Guid).ToList();
+        if (others.Any(c => c.RarityFlags >= CharacterRarityFlags.SRPlus)) return 0;
+        var sr = others.Count(c => c.RarityFlags == CharacterRarityFlags.SR);
+        return target.RarityFlags switch
+        {
+            CharacterRarityFlags.SR when sr > 0 => 3,
+            CharacterRarityFlags.RPlus when sr > 0 => 2,
+            CharacterRarityFlags.RPlus when others.Count(c => c.RarityFlags == CharacterRarityFlags.RPlus) > 0 => 1,
+            _ => 0
+        };
+    }
+
+    /// <summary>
+    /// Copies of a character at this rarity beyond what it needs itself: an R+ character keeps 2 - (its SR copies) R+ copies
+    /// to make its own pair of SRs, unless it already has an SR+
+    /// </summary>
+    internal static int Spare(long characterId, CharacterRarityFlags rarity, IReadOnlyList<UserCharacterDtoInfo> chars, ISet<string> used)
+    {
+        var mine = chars.Where(c => c.CharacterId == characterId).ToList();
+        var have = mine.Count(c => c.RarityFlags == rarity && !used.Contains(c.Guid));
+        if (rarity != CharacterRarityFlags.RPlus || mine.Any(c => c.RarityFlags >= CharacterRarityFlags.SRPlus)) return have;
+        return have - Math.Max(0, 2 - mine.Count(c => c.RarityFlags == CharacterRarityFlags.SR));
+    }
+
     public async Task ExecuteAsync(AccountContext context)
     {
         var nm = context.NetworkManager;
@@ -94,8 +128,9 @@ public partial class SmartRankUpHandler : IGameActionHandler
                 .Concat(data.UserLevelLinkMemberDtoInfos?.Select(m => m.UserCharacterGuid) ?? Enumerable.Empty<string>())
                 .Concat(chars.Where(c => !data.IsLevelLinkMember(c.Guid)).OrderByDescending(c => c.Level).Take(5).Select(c => c.Guid))
                 .ToHashSet();
-            // Target priority: main/recommended team → tier → rarity
-            var targets = chars.OrderByDescending(c => protectedGuids.Contains(c.Guid)).ThenByDescending(c => _tiers.Score(c.CharacterId)).ThenByDescending(c => c.RarityFlags);
+            // Target priority: SR+ pairs first (see PairScore) → main/recommended team → tier → rarity
+            var targets = chars.OrderByDescending(c => PairScore(c, chars)).ThenByDescending(c => protectedGuids.Contains(c.Guid))
+                .ThenByDescending(c => _tiers.Score(c.CharacterId)).ThenByDescending(c => c.RarityFlags);
             CharacterRankUpMaterialInfo? job = null;
             var desc = "";
             foreach (var target in targets)
@@ -103,7 +138,9 @@ public partial class SmartRankUpHandler : IGameActionHandler
                 var cls = IsSpecialElement(target.CharacterId) ? ElementClassificationType.SpecialElement : ElementClassificationType.DefaultElement;
                 var rule = rules.FirstOrDefault(r => r.RankFlags == target.RarityFlags && r.ElementClassification == cls);
                 if (rule == null) continue;
-                if (rule.UpType == RankUpType.ElementType && !config.RankUpWithFodder) continue;
+                // Same-element fodder: any rarity when RankUpWithFodder is on; otherwise only low-rarity fodder, and only toward SR+
+                if (rule.UpType == RankUpType.ElementType && !config.RankUpWithFodder
+                    && (!LowFodder(rule, config.RankUpFodderMaxRarity) || PairScore(target, chars) == 0)) continue;
                 var element = CharacterTable.GetById(target.CharacterId).ElementType;
                 var used = new HashSet<string> {target.Guid};
 
@@ -116,7 +153,10 @@ public partial class SmartRankUpHandler : IGameActionHandler
                         // Same element: must not consume good characters, nor same-name ones (keep same-name for ranking up the character itself)
                         : pool.Where(c => c.CharacterId != target.CharacterId && CharacterTable.GetById(c.CharacterId).ElementType == element
                                           && !protectedGuids.Contains(c.Guid) && _tiers.Score(c.CharacterId) <= 2 && _tiers.Score(c.CharacterId) < _tiers.Score(target.CharacterId) + 1);
-                    var m = pool.OrderBy(c => _tiers.Score(c.CharacterId)).ThenBy(c => c.Level).FirstOrDefault();
+                    // Same element: characters with copies to spare go first, and never the copies a character needs for its own SR+
+                    var spare = rule.UpType == RankUpType.SameName ? null : pool.ToDictionary(c => c.Guid, c => Spare(c.CharacterId, rarity, chars, used));
+                    var m = pool.Where(c => spare == null || spare[c.Guid] > 0)
+                        .OrderByDescending(c => spare?[c.Guid] ?? 0).ThenBy(c => _tiers.Score(c.CharacterId)).ThenBy(c => c.Level).FirstOrDefault();
                     if (m != null) used.Add(m.Guid);
                     return m;
                 }

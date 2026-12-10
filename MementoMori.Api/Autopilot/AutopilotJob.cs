@@ -17,7 +17,8 @@ public class AutopilotJob : AccountJobBase
     /// <summary>Order in which the steps are executed</summary>
     public static readonly Type[] Steps =
     {
-        typeof(AutoPullGachaHandler), typeof(SmartRankUpHandler), typeof(AutoBuildTeamHandler), typeof(AutoFillLevelLinkHandler),
+        typeof(AutoPullGachaHandler), typeof(SmartRankUpHandler), typeof(AutoArcanaHandler), typeof(AutoBuildTeamHandler),
+        typeof(AutoPromoteBaseHandler), typeof(AutoFillLevelLinkHandler),
         typeof(AutoLevelUpHandler), typeof(AutoEquipBestHandler), typeof(AutoReinforceTeamHandler), typeof(AutoSphereHandler),
         typeof(AutoClimbQuestHandler), typeof(AutoClimbTowerHandler)
     };

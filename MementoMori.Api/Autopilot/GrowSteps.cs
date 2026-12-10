@@ -60,25 +60,30 @@ public partial class AutoLevelUpHandler : IGameActionHandler
             return;
         }
 
-        // Normal mode: the level link level = the lowest level among the top 5, so always level the lowest one
+        // Normal mode: the level link level = the 5th highest level outside the link, so only characters whose rarity cap is above
+        // it can raise it: level the lowest of the top 5 of those. Fewer than 5 → the link level is stuck at the cap (AutoPromoteBase fixes that)
         var start = data.UserCharacterDtoInfos.ToDictionary(d => d.Guid, d => d.Level);
         var linkBefore = link?.PartyLevel ?? 0;
         var skip = new HashSet<string>();
         var config = await _settings.GetSettingAsync<AutopilotConfig>(userId, AutopilotJob.SettingKey) ?? new();
         var ticketsLeft = config.UseRewardTickets ? 50 : 0; // use at most 50 per run
+        var capped = 0;
         while (true)
         {
             data = nm.UserSyncData;
-            var c = data.UserCharacterDtoInfos
-                .Where(d => !data.IsLevelLinkMember(d.Guid))
-                .OrderByDescending(d => d.Level).Take(5)
-                .Where(d => !skip.Contains(d.Guid))
-                .Where(d => d.Level < OrtegaConst.LevelLink.MaxCharacterLevel.GetValueOrDefault(d.RarityFlags, 240))
-                .MinBy(d => d.Level);
+            var outside = data.UserCharacterDtoInfos.Where(d => !data.IsLevelLinkMember(d.Guid)).ToList();
+            var able = LevelUpBase(outside, data.UserLevelLinkDtoInfo?.PartyLevel ?? 0);
+            if (able.Count < Math.Min(5, outside.Count))
+            {
+                capped = able.Count;
+                break;
+            }
+
+            var c = able.Where(d => !skip.Contains(d.Guid) && d.Level < LevelCaps.Of(d.RarityFlags)).MinBy(d => d.Level);
             if (c == null) break;
-            // One request levels up until it "catches up with the second lowest" (as far as affordable); the level link level follows the lowest of the top 5
-            var cap = OrtegaConst.LevelLink.MaxCharacterLevel.GetValueOrDefault(c.RarityFlags, 240);
-            var others = data.UserCharacterDtoInfos.Where(d => !data.IsLevelLinkMember(d.Guid)).OrderByDescending(d => d.Level).Take(5).Where(d => d.Guid != c.Guid).ToList();
+            // One request levels up until it "catches up with the second lowest" (as far as affordable)
+            var cap = LevelCaps.Of(c.RarityFlags);
+            var others = able.Where(d => d.Guid != c.Guid).ToList();
             var target = Math.Min(cap, Math.Max(c.Level + 1, others.Count > 0 ? others.Min(d => d.Level) : cap));
             var dest = c.Level;
             var spent = new Dictionary<(ItemType, long), long>();
@@ -122,8 +127,15 @@ public partial class AutoLevelUpHandler : IGameActionHandler
         if (changed.Count > 0) await _tracker.TrackAsync(userId, GrowthKind.Level, string.Join(", ", changed));
         var linkAfter = data.UserLevelLinkDtoInfo?.PartyLevel ?? 0;
         if (linkAfter > linkBefore) await _tracker.TrackAsync(userId, GrowthKind.LevelLink, $"Level Link {linkBefore} → {linkAfter}");
-        if (changed.Count == 0) await _log.LogAsync(userId, "Level up: not enough gold/potions");
+        if (changed.Count == 0)
+            await _log.LogAsync(userId, capped < 5 && linkAfter > 0
+                ? $"Level up: Level Link is capped at {linkAfter} until 5 characters outside the link can pass it ({capped} can)"
+                : "Level up: not enough gold/potions");
     }
+
+    /// <summary>The 5 highest characters outside the link whose rarity cap is above the party level: only they can raise it</summary>
+    internal static List<UserCharacterDtoInfo> LevelUpBase(IEnumerable<UserCharacterDtoInfo> outsideLink, long partyLevel) =>
+        outsideLink.Where(d => LevelCaps.Of(d.RarityFlags) > partyLevel).OrderByDescending(d => d.Level).Take(5).ToList();
 
     // Use whichever item covers the missing material, only the 1/2-hour ones (6/8/24-hour ones are left for the player); the growth set gives all three, so use it last
     private static readonly Dictionary<(ItemType, long), QuestQuickTicketType[]> Tickets = new()
@@ -397,15 +409,15 @@ public partial class AutoFillLevelLinkHandler : IGameActionHandler
         var link = data.UserLevelLinkDtoInfo;
         if (link == null) return;
         var members = data.UserLevelLinkMemberDtoInfos ?? new();
-        var baseFive = data.UserCharacterDtoInfos.Where(d => !data.IsLevelLinkMember(d.Guid))
-            .OrderByDescending(d => d.Level).Take(5).Select(d => d.Guid).ToHashSet();
+        var baseFive = LevelCaps.BaseFive(data.UserCharacterDtoInfos.Where(d => !data.IsLevelLinkMember(d.Guid))).Select(d => d.Guid).ToHashSet();
         var team = data.GetMainTeam().Select(d => d.Guid).ToHashSet();
         var wanted = _tiers.GetWantedTeam(data).Select(d => d.CharacterId).ToHashSet();
         // a duplicate of a base-five character would only waste a slot: that character already has the base level
         var baseIds = data.UserCharacterDtoInfos.Where(d => baseFive.Contains(d.Guid)).Select(d => d.CharacterId).ToHashSet();
         var gear = data.GetGearCounts();
         var candidates = data.UserCharacterDtoInfos
-            .Where(d => !baseFive.Contains(d.Guid) && !baseIds.Contains(d.CharacterId) && !data.IsLevelLinkMember(d.Guid))
+            // a copy already at the link level on its own (e.g. promoted into the base, see AutoPromoteBase) gains nothing from a slot
+            .Where(d => !baseFive.Contains(d.Guid) && !baseIds.Contains(d.CharacterId) && !data.IsLevelLinkMember(d.Guid) && d.Level < link.PartyLevel)
             .OrderByDescending(d => wanted.Contains(d.CharacterId)).ThenByDescending(d => team.Contains(d.Guid)).ThenByDescending(d => d.RarityFlags).ThenByDescending(d => d.Level)
             .Select(d => d.CharacterId).Distinct().ToList(); // only one per character
         var freeCells = FreeCells(link.MemberMaxCount, members, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), context.TimeManager.DiffFromUtc);
