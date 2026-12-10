@@ -101,6 +101,14 @@ public class GrowPast100Tests
     }
 
     [Fact]
+    public void Fragments_SixtyMakeAnSrCopy()
+    {
+        // 60 fragments of regular Merlyn (26, SR) sat unused on 2026-12-09; R fragments and short stacks wait
+        var copies = AutoUnlockCharacterHandler.Unlockable(new[] {(26L, 60L, SR), (27L, 130L, SR), (40L, 59L, SR), (3L, 120L, R)});
+        Assert.Equal(new[] {(26L, 1), (27L, 2)}, copies);
+    }
+
+    [Fact]
     public void RankUp_PairScore_FinishesSrPairsFirst()
     {
         var chars = new List<UserCharacterDtoInfo>

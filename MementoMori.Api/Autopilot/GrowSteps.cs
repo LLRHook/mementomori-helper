@@ -67,7 +67,7 @@ public partial class AutoLevelUpHandler : IGameActionHandler
         var skip = new HashSet<string>();
         var config = await _settings.GetSettingAsync<AutopilotConfig>(userId, AutopilotJob.SettingKey) ?? new();
         var ticketsLeft = config.UseRewardTickets ? 50 : 0; // use at most 50 per run
-        var capped = 0;
+        int? capped = null; // set when fewer than 5 characters outside the link can pass the link level
         while (true)
         {
             data = nm.UserSyncData;
@@ -128,7 +128,7 @@ public partial class AutoLevelUpHandler : IGameActionHandler
         var linkAfter = data.UserLevelLinkDtoInfo?.PartyLevel ?? 0;
         if (linkAfter > linkBefore) await _tracker.TrackAsync(userId, GrowthKind.LevelLink, $"Level Link {linkBefore} → {linkAfter}");
         if (changed.Count == 0)
-            await _log.LogAsync(userId, capped < 5 && linkAfter > 0
+            await _log.LogAsync(userId, capped != null && linkAfter > 0
                 ? $"Level up: Level Link is capped at {linkAfter} until 5 characters outside the link can pass it ({capped} can)"
                 : "Level up: not enough gold/potions");
     }
@@ -137,12 +137,13 @@ public partial class AutoLevelUpHandler : IGameActionHandler
     internal static List<UserCharacterDtoInfo> LevelUpBase(IEnumerable<UserCharacterDtoInfo> outsideLink, long partyLevel) =>
         outsideLink.Where(d => LevelCaps.Of(d.RarityFlags) > partyLevel).OrderByDescending(d => d.Level).Take(5).ToList();
 
-    // Use whichever item covers the missing material, only the 1/2-hour ones (6/8/24-hour ones are left for the player); the growth set gives all three, so use it last
+    // Use whichever item covers the missing material, shortest first so little is left over; the growth set gives all three, so use it last.
+    // The owner does not play by hand, so the 6/8/24-hour ones are used too once the short ones run out
     private static readonly Dictionary<(ItemType, long), QuestQuickTicketType[]> Tickets = new()
     {
-        [(ItemType.Gold, 1)] = [QuestQuickTicketType.GoldHours1, QuestQuickTicketType.GoldHours2],
-        [(ItemType.CharacterTrainingMaterial, 1)] = [QuestQuickTicketType.ExpHours1, QuestQuickTicketType.ExpHours2],
-        [(ItemType.CharacterTrainingMaterial, 2)] = [QuestQuickTicketType.SeedHours1, QuestQuickTicketType.SeedHours2],
+        [(ItemType.Gold, 1)] = [QuestQuickTicketType.GoldHours1, QuestQuickTicketType.GoldHours2, QuestQuickTicketType.GoldHours6, QuestQuickTicketType.GoldHours8, QuestQuickTicketType.GoldHours24],
+        [(ItemType.CharacterTrainingMaterial, 1)] = [QuestQuickTicketType.ExpHours1, QuestQuickTicketType.ExpHours2, QuestQuickTicketType.ExpHours6, QuestQuickTicketType.ExpHours8, QuestQuickTicketType.ExpHours24],
+        [(ItemType.CharacterTrainingMaterial, 2)] = [QuestQuickTicketType.SeedHours1, QuestQuickTicketType.SeedHours2, QuestQuickTicketType.SeedHours6, QuestQuickTicketType.SeedHours8, QuestQuickTicketType.SeedHours24],
     };
 
     private static readonly QuestQuickTicketType[] Luxury =
