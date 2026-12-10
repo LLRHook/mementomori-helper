@@ -240,3 +240,51 @@ public partial class AutoUnlockCharacterHandler : IGameActionHandler
         }
     }
 }
+
+/// <summary>
+/// Sell N characters to free roster space for pulls: N cannot rank up, and N levels are capped at 100. Keeps anything locked, in a
+/// deck, in the Level Link or levelled. Arcana and the character book remember characters that were sold.
+/// </summary>
+[RegisterTransient]
+[AutoConstructor]
+public partial class SellNCharactersHandler : IGameActionHandler
+{
+    private readonly GrowthTracker _tracker;
+    private readonly JobLogger _log;
+    public string ActionName => "Sell N characters";
+
+    internal static List<UserCharacterDtoInfo> Sellable(IEnumerable<UserCharacterDtoInfo> chars, ISet<string> inUse) =>
+        chars.Where(c => c.RarityFlags == CharacterRarityFlags.N && !c.IsLocked && c.Level <= 1 && !inUse.Contains(c.Guid)).ToList();
+
+    public async Task ExecuteAsync(AccountContext context)
+    {
+        var nm = context.NetworkManager;
+        var userId = context.AccountInfo.UserId;
+        var data = nm.UserSyncData;
+        var inUse = (data.UserDeckDtoInfos ?? new()).SelectMany(d => d.GetUserCharacterGuids())
+            .Concat((data.UserLevelLinkMemberDtoInfos ?? new()).Select(m => m.UserCharacterGuid))
+            .Where(g => !string.IsNullOrEmpty(g)).ToHashSet();
+        var sell = Sellable(data.UserCharacterDtoInfos, inUse);
+        if (sell.Count == 0) return;
+        var gold = data.GetUserItemCount(ItemType.Gold);
+        var sold = new List<UserCharacterDtoInfo>();
+        foreach (var batch in sell.Chunk(10))
+        {
+            try
+            {
+                await nm.SendRequest<CharacterApi.SellRequest, CharacterApi.SellResponse>(new CharacterApi.SellRequest {UserCharacterGuids = batch.Select(c => c.Guid).ToList()});
+                sold.AddRange(batch);
+            }
+            catch (Exception e)
+            {
+                await _log.LogAsync(userId, $"Sell N characters: {e.Message}", "Warning");
+                break;
+            }
+        }
+
+        if (sold.Count == 0) return;
+        var names = string.Join(", ", sold.GroupBy(c => c.CharacterId).Select(g => $"{CharName(g.Key)} ×{g.Count()}"));
+        var earned = nm.UserSyncData.GetUserItemCount(ItemType.Gold) - gold;
+        await _tracker.TrackAsync(userId, GrowthKind.Info, $"Sold {sold.Count} N characters ({names}){(earned > 0 ? $" for {earned:N0} gold" : "")}");
+    }
+}

@@ -109,6 +109,18 @@ public class GrowPast100Tests
     }
 
     [Fact]
+    public void SellN_OnlyUnusedUnlockedLevelOneN()
+    {
+        var chars = new List<UserCharacterDtoInfo>
+        {
+            C("m1", Monica, 1, N), C("m2", Monica, 100, N), C("m3", Monica, 1, N), C("deck", Monica, 1, N), C("r", Iris, 1, R),
+        };
+        chars.Single(c => c.Guid == "m3").IsLocked = true;
+        var sell = SellNCharactersHandler.Sellable(chars, new HashSet<string> {"deck"});
+        Assert.Equal(new[] {"m1"}, sell.Select(c => c.Guid));
+    }
+
+    [Fact]
     public void RankUp_PairScore_FinishesSrPairsFirst()
     {
         var chars = new List<UserCharacterDtoInfo>

@@ -4,6 +4,17 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [2.2.3-fork.8] - 2026-12-09
+
+### 中文
+
+- 新操作「出售 N 角色」：出售未锁定、未上阵、未在等级链接中、等级为 1 的 N 角色，为抽卡腾出角色栏（#7）。
+
+### English
+
+- New action **Sell N characters**: sells N characters that are unlocked, level 1, and not in a deck or the Level Link, to free roster
+  space for pulls (#7).
+
 ## [2.2.3-fork.7] - 2026-12-09
 
 ### 中文
