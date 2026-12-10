@@ -37,6 +37,7 @@ Everything upstream has, plus:
   - level-up uses the real rarity caps and stops when fewer than five characters can pass the link level, instead of failing every hour
   - **Claim Arcana** (new autopilot step) raises each Arcana as soon as its characters reach the required rarity
   - Level Link slot cooldowns are read on the server's clock ([#4](https://github.com/LLRHook/mementomori-helper/pull/4))
+  - **Unlock characters** (new autopilot step) turns character fragments into copies, and level-up also uses the 6/8/24-hour idle-reward items ([#6](https://github.com/LLRHook/mementomori-helper/pull/6))
 - **CI**: build and test on every pull request
 
 Upstream changes are merged in from `moonheart/mementomori-helper`.

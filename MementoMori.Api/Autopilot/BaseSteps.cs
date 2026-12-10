@@ -204,3 +204,39 @@ public partial class AutoArcanaHandler : IGameActionHandler
         }
     }
 }
+
+/// <summary>Turn character fragments (cave and event shops) into copies: 60 make an SR, which the rank-up step can merge</summary>
+[RegisterTransient]
+[AutoConstructor]
+public partial class AutoUnlockCharacterHandler : IGameActionHandler
+{
+    private readonly GrowthTracker _tracker;
+    private readonly JobLogger _log;
+    public string ActionName => "Unlock characters";
+
+    /// <summary>(character id, copies) for each fragment stack that makes at least one SR copy</summary>
+    internal static List<(long CharacterId, int Copies)> Unlockable(IEnumerable<(long CharacterId, long Count, CharacterRarityFlags Rarity)> fragments) =>
+        fragments.Where(f => f.Rarity == CharacterRarityFlags.SR)
+            .Select(f => (f.CharacterId, Copies: (int) (f.Count / OrtegaConst.CharacterShardReversion.SRCharacterReturnItemCountDict[CharacterRarityFlags.SR])))
+            .Where(f => f.Copies > 0).ToList();
+
+    public async Task ExecuteAsync(AccountContext context)
+    {
+        var nm = context.NetworkManager;
+        var userId = context.AccountInfo.UserId;
+        var fragments = (nm.UserSyncData.UserItemDtoInfo ?? new()).Where(i => i.ItemType == ItemType.CharacterFragment && i.ItemCount > 0)
+            .Select(i => (i.ItemId, i.ItemCount, CharacterTable.GetById(i.ItemId)?.RarityFlags ?? CharacterRarityFlags.None));
+        foreach (var (id, copies) in Unlockable(fragments))
+        {
+            try
+            {
+                await nm.SendRequest<CharacterApi.UnlockCharacterRequest, CharacterApi.UnlockCharacterResponse>(new CharacterApi.UnlockCharacterRequest {CharacterId = id, Count = copies});
+                await _tracker.TrackAsync(userId, GrowthKind.RankUp, $"{CharName(id)}: fragments → {copies} SR cop{(copies == 1 ? "y" : "ies")}");
+            }
+            catch (Exception e)
+            {
+                await _log.LogAsync(userId, $"Unlock {CharName(id)} from fragments: {e.Message}", "Warning");
+            }
+        }
+    }
+}

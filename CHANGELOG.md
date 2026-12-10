@@ -4,6 +4,20 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [2.2.3-fork.7] - 2026-12-09
+
+### 中文
+
+- 新的自动成长步骤「解锁角色」：用角色碎片兑换角色（60 个碎片兑换 1 个 SR），升阶步骤会合并重复角色（#6）。
+- 升级材料不足时，用完 1/2 小时的挂机奖励道具后，也会使用 6/8/24 小时的道具（#6）。
+- 等级链接日志：只有真的卡在上限时才显示“上限”，材料不足时显示材料不足（#6）。
+
+### English
+
+- New autopilot step **Unlock characters**: turns character fragments into copies (60 make an SR) for the rank-up step to merge (#6).
+- Level-up tops up materials with the 6/8/24-hour idle-reward items once the 1/2-hour ones run out (#6).
+- The level-up log says the Level Link is capped only when it is, and "not enough gold/potions" otherwise (#6).
+
 ## [2.2.3-fork.6] - 2026-12-09
 
 ### 中文
