@@ -4,6 +4,20 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [2.2.3-fork.9] - 2026-12-11
+
+### 中文
+
+- 操作执行中会话丢失（CommonNoSession）时，重新登录并重跑该操作一次；之前单操作任务（如传奇联赛）当天什么都不做（#8）。
+- 传奇联赛：尚未获得资格时（服务器不提供对手）记录“尚未获得资格”，不再报空引用错误（#8）。
+
+### English
+
+- When an action loses the session partway (CommonNoSession), the helper logs back in and runs that action once more. Before,
+  a single-action job such as the Legend League one did nothing that day (#8).
+- Legend League: when the account has not qualified yet (the server offers no rivals), log "not qualified yet" instead of a
+  null-reference error (#8).
+
 ## [2.2.3-fork.8] - 2026-12-09
 
 ### 中文
