@@ -54,6 +54,13 @@ public partial class LegendLeagueHandler : IGameActionHandler
                     return;
                 }
 
+                // Open, but this account has not qualified yet: the server sends no rivals and no ranking
+                if (leagueInfoResp.MatchingRivalList == null)
+                {
+                    await _jobLogger.LogAsync(userId, "Legend League: not qualified yet (no rivals offered).");
+                    return;
+                }
+
                 // 2. Check the remaining attempts
                 if (nm.UserSyncData.UserBattleLegendLeagueDtoInfo != null && 
                     nm.UserSyncData.UserBattleLegendLeagueDtoInfo.LegendLeagueTodayCount >= 2) // OrtegaConst.BattlePvp.MaxLegendLeagueBattleFreeCount = 2

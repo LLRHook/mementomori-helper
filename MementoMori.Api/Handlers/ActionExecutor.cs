@@ -28,7 +28,7 @@ public partial class ActionExecutor
             if (!context.AccountInfo.IsLoggedIn)
             {
                 // Nobody logged in elsewhere (just NoSession, e.g. a game server error dropped the session): log in again right away and carry on
-                if (!relogged && context.NetworkManager.LastSessionError == ErrorCode.CommonNoSession && await ReloginAsync(context))
+                if (CanRelogin(relogged, context.NetworkManager.LastSessionError) && await ReloginAsync(context))
                 {
                     relogged = true;
                 }
@@ -40,21 +40,42 @@ public partial class ActionExecutor
                 }
             }
 
-            try
+            await RunAsync(context, handler);
+
+            // The handler lost the session partway and swallowed the error (the league handlers log it and stop):
+            // log back in and run it once more, or a single-handler job such as the Legend League one does nothing that day.
+            if (RetryAfterSessionLoss(relogged, context.AccountInfo.IsLoggedIn, context.NetworkManager.LastSessionError) && await ReloginAsync(context))
             {
-                _logger.LogInformation("Starting action {ActionName} for user {UserId}", handler.ActionName, userId);
-                // await _jobLogger.LogAsync(userId, $"Starting: {handler.ActionName}");
-                
-                await handler.ExecuteAsync(context);
-                
-                // A small delay between actions, to mimic a realistic pace of play
-                await Task.Delay(TimeSpan.FromSeconds(2));
+                relogged = true;
+                await RunAsync(context, handler);
             }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Action {ActionName} failed for user {UserId}", handler.ActionName, userId);
-                await _jobLogger.LogAsync(userId, Text.T("JobActionFailed", handler.ActionName, ex.Message), "Error");
-            }
+        }
+    }
+
+    /// <summary>Only a plain NoSession is repaired, once per run; CommonLoggedInAnotherDevice means the player is on the account</summary>
+    public static bool CanRelogin(bool relogged, ErrorCode? lastSessionError) =>
+        !relogged && lastSessionError == ErrorCode.CommonNoSession;
+
+    /// <summary>The session was lost while the handler ran (it is logged out now), and logging back in is allowed</summary>
+    public static bool RetryAfterSessionLoss(bool relogged, bool isLoggedIn, ErrorCode? lastSessionError) =>
+        !isLoggedIn && CanRelogin(relogged, lastSessionError);
+
+    private async Task RunAsync(AccountContext context, IGameActionHandler handler)
+    {
+        var userId = context.AccountInfo.UserId;
+        try
+        {
+            _logger.LogInformation("Starting action {ActionName} for user {UserId}", handler.ActionName, userId);
+
+            await handler.ExecuteAsync(context);
+
+            // A small delay between actions, to mimic a realistic pace of play
+            await Task.Delay(TimeSpan.FromSeconds(2));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Action {ActionName} failed for user {UserId}", handler.ActionName, userId);
+            await _jobLogger.LogAsync(userId, Text.T("JobActionFailed", handler.ActionName, ex.Message), "Error");
         }
     }
 
