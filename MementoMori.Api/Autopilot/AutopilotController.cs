@@ -182,7 +182,8 @@ public partial class AutopilotController : ControllerBase
     public async Task<List<BannerAdvice>> GetBanners(long userId)
     {
         var ctx = await _accounts.GetOrCreateAsync(userId);
-        return await _advisor.EvaluateAsync(ctx.NetworkManager, await GetConfig(userId));
+        var advice = await _advisor.EvaluateAsync(ctx.NetworkManager, await GetConfig(userId));
+        return advice.Select(banner => banner.NeedsSelection ? banner with {DiamondButtonId = null, TicketButtonId = null} : banner).ToList();
     }
 
     [HttpPost("{userId}/banners/draw")]

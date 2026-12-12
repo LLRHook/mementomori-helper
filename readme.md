@@ -43,6 +43,7 @@ Everything upstream has, plus:
 - **Ranking-arrival rewards**: claims rewards even when the account has no claim history, and stops if the session drops.
 - **Mission rewards**: matches activity reward counts to the mission group and skips expired missions on the server clock.
 - **Built-in character tiers**: matches titled variants by full name and element, so each banner uses the tier for its specific pickup.
+- **Selectable pickup banners**: previews the best pickup and confirms it before an eligible autopilot draw. Existing selections and the standard Wish List are preserved.
 - **CI**: build and test on every pull request
 
 Upstream changes are merged in from `moonheart/mementomori-helper`.

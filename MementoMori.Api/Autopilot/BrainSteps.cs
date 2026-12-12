@@ -1,3 +1,4 @@
+using System.Globalization;
 using MementoMori.Api.Extensions;
 using MementoMori.Api.Handlers;
 using MementoMori.Api.Infrastructure;
@@ -191,7 +192,11 @@ public partial class SmartRankUpHandler : IGameActionHandler
 
 public record BannerAdvice(long GachaCaseId, string Name, long PickupCharacterId, string? PickupTier,
     long? DiamondButtonId, long DiamondCost, long? TicketButtonId, string Verdict, bool Worth,
-    string? TicketName, long TicketsOwned, long TicketCost, long FreeDiamonds);
+    string? TicketName, long TicketsOwned, long TicketCost, long FreeDiamonds)
+{
+    internal GachaSelectListType SelectPickupType { get; init; }
+    internal bool NeedsSelection { get; init; }
+}
 
 /// <summary>
 /// Banner evaluation: free diamonds are only worth spending on S/SS limited rate-ups, tickets can be used freely; paid diamonds are never touched
@@ -208,32 +213,95 @@ public partial class BannerAdvisor
         var list = await nm.SendRequest<GetListRequest, GetListResponse>(new GetListRequest());
         var data = nm.UserSyncData;
         var diamonds = data.GetUserItemCount(ItemType.CurrencyFree); // Count free diamonds only
+        var clock = nm.TimeServerMb == null ? new OrtegaTimeManager() : new OrtegaTimeManager(nm.TimeServerMb);
+        var serverNow = clock.GetLocalTimestamp();
+        var jstNow = clock.GetJstDateTime();
         var advice = new List<BannerAdvice>();
         foreach (var c in list.GachaCaseInfoList.Where(c => c.GachaCategoryType == GachaCategoryType.Character && c.GachaGroupType != GachaGroupType.HolyAngel))
         {
             var ui = GachaCaseUiTable.GetById(c.GachaCaseUiId);
-            var pickup = ui?.PickUpCharacterId ?? 0;
+            var isSelectPickup = c.GachaSelectListType is GachaSelectListType.SelectablePickUp or GachaSelectListType.SpecialSelectablePickUp;
+            var (pickup, needsSelection) = isSelectPickup
+                ? ResolveSelectPickup(c, list, serverNow, jstNow)
+                : (ui?.PickUpCharacterId ?? 0, false);
             var name = ui == null ? c.GachaCaseId.ToString() : TextResourceTable.Get(ui.NameKey);
-            var diamondBtn = c.GachaButtonInfoList?.Where(b => b.ConsumeUserItem?.ItemType == ItemType.CurrencyFree).MaxBy(b => b.LotteryCount);
-            var ticketBtn = c.GachaButtonInfoList?.Where(b => b.ConsumeUserItem?.ItemType == ItemType.GachaTicket
-                                                              && data.GetUserItemCount(ItemType.GachaTicket, b.ConsumeUserItem.ItemId) >= b.ConsumeUserItem.ItemCount)
+            var availableButtons = isSelectPickup && pickup == 0 ? null : c.GachaButtonInfoList;
+            var diamondBtn = availableButtons?.Where(b => b.ConsumeUserItem?.ItemType == ItemType.CurrencyFree).MaxBy(b => b.LotteryCount);
+            var ticketBtn = availableButtons?.Where(b => b.ConsumeUserItem?.ItemType == ItemType.GachaTicket
+                                                          && data.GetUserItemCount(ItemType.GachaTicket, b.ConsumeUserItem.ItemId) >= b.ConsumeUserItem.ItemCount)
                 .MaxBy(b => b.LotteryCount);
             // For display: how many tickets this banner has (whether or not enough for one pull)
             var anyTicket = c.GachaButtonInfoList?.Where(b => b.ConsumeUserItem?.ItemType == ItemType.GachaTicket).MinBy(b => b.LotteryCount)?.ConsumeUserItem;
             var tier = pickup > 0 ? _tiers.GetTier(pickup) : null;
             var worth = pickup > 0 && _tiers.Score(pickup) >= config.GachaMinPickupTier;
             var verdict = pickup > 0
-                ? worth ? $"Pull: {CharName(pickup)} is {tier}-tier" : $"Skip: {CharName(pickup)} is {tier ?? "unranked"} — save diamonds"
-                : ticketBtn != null ? "Use tickets (free value)" : "Standard pool — not worth diamonds";
+                ? worth
+                    ? $"{(needsSelection ? "Select" : "Pull")}: {CharName(pickup)} is {tier}-tier"
+                    : $"Skip: {CharName(pickup)} is {tier ?? "unranked"} — save diamonds"
+                : isSelectPickup ? "No confirmed or available pickup"
+                    : ticketBtn != null ? "Use tickets (free value)" : "Standard pool — not worth diamonds";
             var cost = diamondBtn?.ConsumeUserItem.ItemCount ?? 0;
             if (diamondBtn != null && worth && diamonds - cost < config.GachaDiamondReserve)
                 verdict += $" (need {cost + config.GachaDiamondReserve - diamonds:N0} more diamonds above reserve)";
             advice.Add(new BannerAdvice(c.GachaCaseId, name, pickup, tier, diamondBtn?.GachaButtonId, cost, ticketBtn?.GachaButtonId, verdict, worth,
                 anyTicket == null ? null : ItemUtil.GetItemName(ItemType.GachaTicket, anyTicket.ItemId),
-                anyTicket == null ? 0 : data.GetUserItemCount(ItemType.GachaTicket, anyTicket.ItemId), anyTicket?.ItemCount ?? 0, diamonds));
+                anyTicket == null ? 0 : data.GetUserItemCount(ItemType.GachaTicket, anyTicket.ItemId), anyTicket?.ItemCount ?? 0, diamonds)
+            {
+                SelectPickupType = isSelectPickup ? c.GachaSelectListType : GachaSelectListType.None,
+                NeedsSelection = needsSelection
+            });
         }
 
         return advice.OrderByDescending(a => a.Worth).ThenByDescending(a => a.TicketButtonId != null).ToList();
+    }
+
+    private (long CharacterId, bool NeedsSelection) ResolveSelectPickup(GachaCaseInfo banner, GetListResponse list, long serverNow, DateTime jstNow)
+    {
+        if (serverNow < banner.DrawStartTime || serverNow >= banner.EndTime) return (0, false);
+
+        // Prefer the case-specific selection. The type-wide map stores saved choices and may be shared across cases.
+        if (banner.GachaSelectCharacterIdList is { Count: > 0 } perCase)
+            return (perCase.Count == 1 && perCase[0] > 0 ? perCase[0] : 0, false);
+
+        if (list.GachaSelectListCharacterIdMap?.TryGetValue(banner.GachaSelectListType, out var saved) != true || saved == null)
+            return (0, false);
+
+        if (saved.Count > 0)
+        {
+            var singleCase = list.GachaCaseInfoList.Count(c => c.GachaSelectListType == banner.GachaSelectListType
+                && serverNow >= c.DrawStartTime && serverNow < c.EndTime) == 1;
+            return (singleCase && saved.Count == 1 && saved[0] > 0 ? saved[0] : 0, false);
+        }
+
+        if (banner.GachaDrawCount > 0) return (0, false);
+        var pool = SelectPool(banner.GachaCaseId, banner.GachaSelectListType, GachaSelectListTable.GetArray(), jstNow);
+        var best = pool?.CharacterIdList?.Where(id => id > 0).OrderByDescending(_tiers.Score).FirstOrDefault() ?? 0;
+        return (best, best > 0);
+    }
+
+    internal static GachaSelectListMB? SelectPool(long caseId, GachaSelectListType type, IEnumerable<GachaSelectListMB> rows, DateTime jstNow) =>
+        rows.Where(row => row.GachaSelectListType == type && row.IsIgnore != true
+                    && (type != GachaSelectListType.SpecialSelectablePickUp || row.Id == caseId)
+                    && DateTime.TryParse(row.StartTimeFixJST, CultureInfo.InvariantCulture, DateTimeStyles.None, out var start)
+                    && DateTime.TryParse(row.EndTimeFixJST, CultureInfo.InvariantCulture, DateTimeStyles.None, out var end)
+                    && start <= jstNow && jstNow <= end)
+            .MaxBy(row => row.OrderNumber);
+
+    internal async Task<BannerAdvice?> ConfirmSelectionAsync(NetworkManager nm, AutopilotConfig config, BannerAdvice banner)
+    {
+        var response = await nm.SendRequest<SetSelectListRequest, SetSelectListResponse>(new SetSelectListRequest
+        {
+            GachaCaseId = banner.GachaCaseId,
+            GachaSelectListType = banner.SelectPickupType,
+            CharacterIdList = [banner.PickupCharacterId]
+        });
+        var refreshed = (await EvaluateAsync(nm, config)).FirstOrDefault(a => a.GachaCaseId == banner.GachaCaseId);
+        return response.GachaSelectListType == banner.SelectPickupType
+               && response.SetCharacterIdList is [var id] && id == banner.PickupCharacterId
+               && refreshed is { NeedsSelection: false }
+               && refreshed.SelectPickupType == banner.SelectPickupType && refreshed.PickupCharacterId == id
+            ? refreshed
+            : null;
     }
 
     public async Task DrawAsync(long userId, NetworkManager nm, long gachaButtonId, string bannerName)
@@ -265,34 +333,45 @@ public partial class AutoPullGachaHandler : IGameActionHandler
         var nm = context.NetworkManager;
         var userId = context.AccountInfo.UserId;
         var config = await _settings.GetSettingAsync<AutopilotConfig>(userId, AutopilotJob.SettingKey) ?? new();
-        var closed = new HashSet<long>(); // Banners that are not open (GachaNotOpen) are skipped; move on to the next one
+        var skippedCases = new HashSet<long>();
         for (var round = 0; round < 20; round++)
         {
             var advice = (await _advisor.EvaluateAsync(nm, config))
-                .Where(a => !closed.Contains(a.TicketButtonId ?? -1) && !closed.Contains(a.DiamondButtonId ?? -1)).ToList();
-            var diamonds = nm.UserSyncData.GetUserItemCount(ItemType.CurrencyFree);
-            var ticket = advice.FirstOrDefault(a => a.TicketButtonId != null);
-            // Diamonds are not spent by default; only pull with them if the user enables it in settings
-            var pull = !config.GachaSpendDiamonds ? null : advice.FirstOrDefault(a => a.Worth && a.DiamondButtonId != null && diamonds - a.DiamondCost >= config.GachaDiamondReserve);
-            // Surplus: when diamonds exceed GachaSurplusAbove, spend the excess on other banners (higher-tier limited characters first)
-            var surplus = config.GachaSurplusAbove > 0 && config.GachaSpendDiamonds
-                ? advice.Where(a => a.DiamondButtonId != null && diamonds - a.DiamondCost >= config.GachaSurplusAbove)
-                    .OrderByDescending(a => a.PickupCharacterId > 0 ? _tiers.Score(a.PickupCharacterId) : 0).FirstOrDefault()
-                : null;
-            var choice = ticket != null ? (ticket.TicketButtonId, ticket.Name) : pull != null ? (pull.DiamondButtonId, pull.Name) : surplus != null ? (surplus.DiamondButtonId, surplus.Name) : (null, "");
-            var (btn, name) = choice;
-            if (btn == null) break;
-            var spent = advice.First(a => a.TicketButtonId == btn || a.DiamondButtonId == btn);
+                .Where(a => !skippedCases.Contains(a.GachaCaseId)).ToList();
+            var (spent, btn) = ChooseDraw(advice, config);
+            if (spent == null || btn == null) break;
+            var name = spent.Name;
+            if (spent.NeedsSelection)
+            {
+                var caseId = spent.GachaCaseId;
+                try
+                {
+                    var confirmed = await _advisor.ConfirmSelectionAsync(nm, config, spent)
+                        ?? throw new InvalidOperationException("the server did not confirm the pickup");
+                    await _log.LogAsync(userId, $"Select banner {name}: selected {CharName(confirmed.PickupCharacterId)} ({confirmed.PickupTier})");
+                    (spent, btn) = ChooseDraw([confirmed], config);
+                    if (spent == null || btn == null)
+                        throw new InvalidOperationException("the refreshed banner does not meet the draw policy");
+                }
+                catch (Exception e)
+                {
+                    await _log.LogAsync(userId, $"Select banner {name}: {e.Message}", "Warning");
+                    if (e is NetworkManager.ApiErrorException { MayHaveLostSession: true }) break;
+                    skippedCases.Add(caseId);
+                    continue;
+                }
+            }
+
             await _log.LogAsync(userId, btn == spent.TicketButtonId
                 ? $"Gacha {name}: using tickets ({spent.TicketName} ×{spent.TicketsOwned:N0} owned)"
-                : $"Gacha {name}: spending {spent.DiamondCost:N0} of {diamonds:N0} free diamonds");
+                : $"Gacha {name}: spending {spent.DiamondCost:N0} of {spent.FreeDiamonds:N0} free diamonds");
             try
             {
                 await _advisor.DrawAsync(userId, nm, btn.Value, name);
             }
             catch (NetworkManager.ApiErrorException e) when (e.ErrorCode == ErrorCode.GachaNotOpen)
             {
-                closed.Add(btn.Value);
+                skippedCases.Add(spent.GachaCaseId);
                 continue;
             }
             catch (Exception e)
@@ -303,5 +382,25 @@ public partial class AutoPullGachaHandler : IGameActionHandler
 
             await Task.Delay(1000);
         }
+    }
+
+    private (BannerAdvice? Banner, long? ButtonId) ChooseDraw(List<BannerAdvice> advice, AutopilotConfig config)
+    {
+        var ticket = advice.FirstOrDefault(a => a.TicketButtonId != null
+            && (a.SelectPickupType == GachaSelectListType.None || a.Worth
+                && (!a.NeedsSelection || a.FreeDiamonds >= config.GachaDiamondReserve)));
+        if (ticket != null) return (ticket, ticket.TicketButtonId);
+
+        if (!config.GachaSpendDiamonds) return (null, null);
+        var pull = advice.FirstOrDefault(a => a.Worth && a.DiamondButtonId != null
+            && a.FreeDiamonds - a.DiamondCost >= config.GachaDiamondReserve);
+        if (pull != null) return (pull, pull.DiamondButtonId);
+
+        // Keep the optional surplus rule for ordinary banners. A select pickup always uses the tier and reserve rule.
+        if (config.GachaSurplusAbove <= 0) return (null, null);
+        var surplus = advice.Where(a => a.SelectPickupType == GachaSelectListType.None && a.DiamondButtonId != null
+                                       && a.FreeDiamonds - a.DiamondCost >= config.GachaSurplusAbove)
+            .OrderByDescending(a => a.PickupCharacterId > 0 ? _tiers.Score(a.PickupCharacterId) : 0).FirstOrDefault();
+        return (surplus, surplus?.DiamondButtonId);
     }
 }
