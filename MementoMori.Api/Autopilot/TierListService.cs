@@ -76,8 +76,8 @@ public class TierListService
             && HasMatchingQualifier(t.Words, name, titleWords)).Entry;
         if (variant != null) return variant;
 
-        // Standard witches carry a lore title. Other titled characters need a variant entry of their own.
-        return title.Length > 3 && title.AsSpan().StartsWith(new[] {"the", "witch", "of"})
+        // The Witches of Qlipha use Light or Dark and carry a lore title.
+        return (element is ElementType.Light or ElementType.Dark) && title.Length > 3 && title.AsSpan().StartsWith(new[] {"the", "witch", "of"})
             ? candidates.FirstOrDefault(t => t.Entry.OfficialName == null && t.Words.AsSpan().SequenceEqual(name)).Entry
             : null;
     }

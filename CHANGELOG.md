@@ -7,9 +7,11 @@ All notable changes to this project are documented here.
 ### 中文
 
 - 已结束的任务组仍可领取状态为待领取的普通任务奖励和活跃度奖励。
+- 基础魔女称号的评级回退仅适用于光冥属性。
 
 ### English
 
+- The base-tier fallback for standard witch titles is limited to Light and Dark elements.
 - Claim ordinary mission and activity rewards marked available after their mission group ends.
 
 ## [2.2.3-fork.10] - 2026-12-12
