@@ -57,6 +57,8 @@ public static class AutopilotExtensions
     public static bool CanAfford(this UserSyncData data, IEnumerable<UserItem> items) =>
         items.All(i => i.ItemCount <= 0 || data.GetUserItemCount(i.ItemType, i.ItemId) >= i.ItemCount);
 
+    internal static ElementType CharacterElement(long characterId) => CharacterTable.GetById(characterId)?.ElementType ?? ElementType.None;
+
     /// <summary>Name only, without the title</summary>
     public static string CharName(long characterId)
     {

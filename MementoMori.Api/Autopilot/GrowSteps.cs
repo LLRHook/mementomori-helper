@@ -401,6 +401,19 @@ public partial class AutoFillLevelLinkHandler : IGameActionHandler
                                                             || TimeManager.ServerStampToUtcMs(m.UnavailableTime, diffFromUtc) > nowUtcMs)))
             .ToList();
 
+    internal static List<UserCharacterDtoInfo> LinkCandidates(IReadOnlyList<UserCharacterDtoInfo> chars, ISet<string> baseFive,
+        ISet<long> linkedIds, ISet<long> wanted, ISet<string> team, ISet<string> reserved, IReadOnlyDictionary<string, int> gear,
+        long partyLevel)
+    {
+        var baseIds = chars.Where(c => baseFive.Contains(c.Guid)).Select(c => c.CharacterId).ToHashSet();
+        return chars.Where(c => !baseIds.Contains(c.CharacterId) && !linkedIds.Contains(c.CharacterId)
+                && !reserved.Contains(c.Guid) && c.Level < partyLevel)
+            .GroupBy(c => c.CharacterId)
+            .Select(g => g.MaxBy(c => (c.RarityFlags, gear.GetValueOrDefault(c.Guid), c.Level))!)
+            .OrderByDescending(c => wanted.Contains(c.CharacterId)).ThenByDescending(c => team.Contains(c.Guid))
+            .ThenByDescending(c => c.RarityFlags).ThenByDescending(c => c.Level).ToList();
+    }
+
     public async Task ExecuteAsync(AccountContext context)
     {
         var nm = context.NetworkManager;
@@ -412,19 +425,15 @@ public partial class AutoFillLevelLinkHandler : IGameActionHandler
         var baseFive = LevelCaps.BaseFive(data.UserCharacterDtoInfos.Where(d => !data.IsLevelLinkMember(d.Guid))).Select(d => d.Guid).ToHashSet();
         var team = data.GetMainTeam().Select(d => d.Guid).ToHashSet();
         var wanted = _tiers.GetWantedTeam(data).Select(d => d.CharacterId).ToHashSet();
-        // a duplicate of a base-five character would only waste a slot: that character already has the base level
-        var baseIds = data.UserCharacterDtoInfos.Where(d => baseFive.Contains(d.Guid)).Select(d => d.CharacterId).ToHashSet();
-        var gear = data.GetGearCounts();
-        var candidates = data.UserCharacterDtoInfos
-            // a copy already at the link level on its own (e.g. promoted into the base, see AutoPromoteBase) gains nothing from a slot
-            .Where(d => !baseFive.Contains(d.Guid) && !baseIds.Contains(d.CharacterId) && !data.IsLevelLinkMember(d.Guid) && d.Level < link.PartyLevel)
-            .OrderByDescending(d => wanted.Contains(d.CharacterId)).ThenByDescending(d => team.Contains(d.Guid)).ThenByDescending(d => d.RarityFlags).ThenByDescending(d => d.Level)
-            .Select(d => d.CharacterId).Distinct().ToList(); // only one per character
+        var linkedIds = members.Where(m => !string.IsNullOrEmpty(m.UserCharacterGuid)).Select(m => m.CharacterId).ToHashSet();
+        var fodder = new SsrFodder(data.UserCharacterDtoInfos, RankUpProtection.For(data, _tiers), CharacterElement, _tiers.Score);
+        var candidates = LinkCandidates(data.UserCharacterDtoInfos, baseFive, linkedIds, wanted, team, fodder.Reserved,
+            data.GetGearCounts(), link.PartyLevel);
         var freeCells = FreeCells(link.MemberMaxCount, members, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), context.TimeManager.DiffFromUtc);
 
         // Someone in the ideal team cannot enter the link (link is full) → remove the weakest character in the link who is not in the ideal team/main team; the slot needs to cool down, so they get placed in a later run
         var emptyCells = link.MemberMaxCount - members.Count(m => !string.IsNullOrEmpty(m.UserCharacterGuid));
-        var waiting = candidates.Count(wanted.Contains) - emptyCells;
+        var waiting = candidates.Count(c => wanted.Contains(c.CharacterId)) - emptyCells;
         if (waiting > 0)
         {
             var victims = members.Where(m => !string.IsNullOrEmpty(m.UserCharacterGuid) && !wanted.Contains(m.CharacterId) && !team.Contains(m.UserCharacterGuid))
@@ -442,12 +451,8 @@ public partial class AutoFillLevelLinkHandler : IGameActionHandler
                 }
             }
         }
-        foreach (var (cell, charId) in freeCells.Zip(candidates))
+        foreach (var (cell, c) in freeCells.Zip(candidates))
         {
-            if (members.Any(m => m.CharacterId == charId)) continue;
-            var c = data.UserCharacterDtoInfos.Where(d => d.CharacterId == charId && !baseFive.Contains(d.Guid))
-                .MaxBy(d => (d.RarityFlags, gear.GetValueOrDefault(d.Guid), d.Level));
-            if (c == null) continue;
             try
             {
                 await nm.SendRequest<LevelLinkApi.SetMemberRequest, LevelLinkApi.SetMemberResponse>(new LevelLinkApi.SetMemberRequest {LevelLinkCellNo = cell, UserCharacterGuid = c.Guid});

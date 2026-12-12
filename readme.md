@@ -38,6 +38,7 @@ Everything upstream has, plus:
   - **Claim Arcana** (new autopilot step) raises each Arcana as soon as its characters reach the required rarity
   - Level Link slot cooldowns are read on the server's clock ([#4](https://github.com/LLRHook/mementomori-helper/pull/4))
   - **Unlock characters** (new autopilot step) turns character fragments into copies, and level-up also uses the 6/8/24-hour idle-reward items ([#6](https://github.com/LLRHook/mementomori-helper/pull/6))
+- **Growing past Level Link 120**: Smart rank-up reports SR+ stock and demand by element, protects all saved decks, and can finish a low-tier R+ → SR → SR+ chain for a team or base character that still needs materials. Fill Level Link keeps eligible SR+ fodder available. Base promotion favors characters with an available rank-up path and confirms a character has left the base before resetting its level.
 - **Sell N characters** (new action): frees roster space by selling unused, unlocked level-1 N characters ([#7](https://github.com/LLRHook/mementomori-helper/pull/7))
 - **Session retry**: an action that loses the session partway is run once more after logging back in; Legend League logs "not qualified yet" instead of erroring ([#8](https://github.com/LLRHook/mementomori-helper/pull/8))
 - **Ranking-arrival rewards**: claims rewards even when the account has no claim history, and stops if the session drops.
