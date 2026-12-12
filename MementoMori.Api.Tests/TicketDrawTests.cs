@@ -132,6 +132,55 @@ public partial class RewardAndBannerRegressionTests
         Assert.Empty(await tracker.GetEventsAsync(1, 10));
     }
 
+    [Fact]
+    public async Task Batch4_TicketsGoToTheLargestOpenShortfall()
+    {
+        var blue = PathCopy("blue-target", 461, CharacterRarityFlags.SRPlus);
+        var yellow = PathCopy("yellow-target", 462, CharacterRarityFlags.SRPlus);
+        var yellowTwo = PathCopy("yellow-target-2", 463, CharacterRarityFlags.SRPlus);
+        var green = PathCopy("green-target", 464, CharacterRarityFlags.SRPlus);
+        var greenTwo = PathCopy("green-target-2", 465, CharacterRarityFlags.SRPlus);
+        var greenThree = PathCopy("green-target-3", 466, CharacterRarityFlags.SRPlus);
+        var donor = PathCopy("yellow-fodder", 467, CharacterRarityFlags.SRPlus);
+        var baseFive = PathBase();
+        var chars = baseFive.Concat([blue, yellow, yellowTwo, green, greenTwo, greenThree, donor]).ToList();
+        LoadTicketMasters();
+        LoadPathMasters(chars, id => id == 461 ? ElementType.Blue : id is 462 or 463 or 467 ? ElementType.Yellow : ElementType.Green);
+        using var db = MemoryDb();
+        var tiers = PathTiers(db, baseFive);
+        for (var id = 461; id <= 466; id++) tiers.SetTier(id, "SS");
+        tiers.SetTier(467, "C");
+        var balance = 10;
+        var buttons = new List<long>();
+        using var network = OfflineNetwork((path, body) =>
+        {
+            if (path == "/gacha/getList")
+                return Reply(new GetListResponse
+                {
+                    GachaElementInfo = new() {ServerOpenElementType = ElementType.Blue,
+                        EndTimeOpenYellow = DateTimeOffset.UtcNow.AddHours(-4).ToUnixTimeMilliseconds()},
+                    GachaCaseInfoList = [ElementPrayer(3, ElementType.Blue), ElementPrayer(5, ElementType.Green),
+                        ElementPrayer(6, ElementType.Yellow)],
+                    UserSyncData = new() {UserItemDtoInfo = [new() {ItemType = ItemType.GachaTicket, ItemId = 3, ItemCount = balance}]}
+                });
+            Assert.Equal("/gacha/draw", path);
+            buttons.Add(MessagePackSerializer.Deserialize<DrawRequest>(body).GachaButtonId);
+            balance = 0;
+            return Reply(new DrawResponse());
+        });
+        SeedPath(network, chars, blue.Guid);
+        network.UserSyncData.UserDeckDtoInfos[0].UserCharacterGuid2 = yellow.Guid;
+        network.UserSyncData.UserDeckDtoInfos[0].UserCharacterGuid3 = yellowTwo.Guid;
+        network.UserSyncData.UserDeckDtoInfos[0].UserCharacterGuid4 = green.Guid;
+        network.UserSyncData.UserDeckDtoInfos[0].UserCharacterGuid5 = greenTwo.Guid;
+        SetTicketServerClock(network);
+        using var services = LogServices();
+        var logger = JobLog(services);
+        await new AutoPullGachaHandler(new BannerAdvisor(tiers, new GrowthTracker(db, logger)), PathSettings(db), tiers, logger)
+            .ExecuteAsync(Context(network));
+        Assert.Equal(new long[] {12}, buttons);
+    }
+
     private static GachaCaseInfo ElementPrayer(long id, ElementType element) => new()
     {
         GachaCaseId = id,

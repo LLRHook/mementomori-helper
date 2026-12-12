@@ -256,6 +256,7 @@ public record BannerAdvice(long GachaCaseId, string Name, long PickupCharacterId
 {
     internal GachaSelectListType SelectPickupType { get; init; }
     internal bool NeedsSelection { get; init; }
+    internal ElementType SoulTicketElement { get; init; }
 }
 
 /// <summary>
@@ -265,6 +266,7 @@ public record BannerAdvice(long GachaCaseId, string Name, long PickupCharacterId
 [AutoConstructor]
 public partial class BannerAdvisor
 {
+    private const long TicketOfSoulsId = 3;
     private readonly TierListService _tiers;
     private readonly GrowthTracker _tracker;
 
@@ -317,7 +319,9 @@ public partial class BannerAdvisor
                 anyTicket == null ? 0 : data.GetUserItemCount(ItemType.GachaTicket, anyTicket.ItemId), anyTicket?.ItemCount ?? 0, diamonds)
             {
                 SelectPickupType = isSelectPickup ? c.GachaSelectListType : GachaSelectListType.None,
-                NeedsSelection = needsSelection
+                NeedsSelection = needsSelection,
+                SoulTicketElement = c.GachaGroupType == GachaGroupType.Element && ticketBtn?.ConsumeUserItem.ItemId == TicketOfSoulsId
+                    ? c.ElementType : ElementType.None
             });
         }
 
@@ -414,7 +418,7 @@ public partial class AutoPullGachaHandler : IGameActionHandler
         {
             var advice = (await _advisor.EvaluateAsync(nm, config))
                 .Where(a => !skippedCases.Contains(a.GachaCaseId)).ToList();
-            var (spent, btn) = ChooseDraw(advice, config);
+            var (spent, btn) = ChooseDraw(advice, config, nm.UserSyncData);
             if (spent == null || btn == null) break;
             var name = spent.Name;
             if (spent.NeedsSelection)
@@ -425,7 +429,7 @@ public partial class AutoPullGachaHandler : IGameActionHandler
                     var confirmed = await _advisor.ConfirmSelectionAsync(nm, config, spent)
                         ?? throw new InvalidOperationException("the server did not confirm the pickup");
                     await _log.LogAsync(userId, $"Select banner {name}: selected {CharName(confirmed.PickupCharacterId)} ({confirmed.PickupTier})");
-                    (spent, btn) = ChooseDraw([confirmed], config);
+                    (spent, btn) = ChooseDraw([confirmed], config, nm.UserSyncData);
                     if (spent == null || btn == null)
                         throw new InvalidOperationException("the refreshed banner does not meet the draw policy");
                 }
@@ -461,12 +465,22 @@ public partial class AutoPullGachaHandler : IGameActionHandler
         }
     }
 
-    private (BannerAdvice? Banner, long? ButtonId) ChooseDraw(List<BannerAdvice> advice, AutopilotConfig config)
+    private (BannerAdvice? Banner, long? ButtonId) ChooseDraw(List<BannerAdvice> advice, AutopilotConfig config, UserSyncData data)
     {
-        var ticket = advice.FirstOrDefault(a => a.TicketButtonId != null
+        var tickets = advice.Where(a => a.TicketButtonId != null
             && (a.SelectPickupType == GachaSelectListType.None || a.Worth
                 && (!a.NeedsSelection || a.FreeDiamonds >= config.GachaDiamondReserve)));
-        if (ticket != null) return (ticket, ticket.TicketButtonId);
+        var ticket = tickets.FirstOrDefault();
+        if (ticket != null)
+        {
+            if (ticket.SoulTicketElement != ElementType.None && data.UserCharacterDtoInfos is {Count: > 0})
+            {
+                var balances = SsrFodder.For(data, _tiers, config.RankUpWithFodder).BalanceByElement();
+                ticket = tickets.Where(a => a.SoulTicketElement != ElementType.None)
+                    .MaxBy(a => balances.GetValueOrDefault(a.SoulTicketElement).Shortfall)!;
+            }
+            return (ticket, ticket.TicketButtonId);
+        }
 
         if (!config.GachaSpendDiamonds) return (null, null);
         var pull = advice.FirstOrDefault(a => a.Worth && a.DiamondButtonId != null
