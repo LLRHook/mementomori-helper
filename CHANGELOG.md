@@ -7,10 +7,12 @@ All notable changes to this project are documented here.
 ### 中文
 
 - 排名达成奖励支持空的已领取记录。单项领取失败后继续处理其他奖励，遇到可能导致会话失效的错误时停止。
+- 按任务组查找活跃度奖励。初心者和限时任务使用完成次数，其余有奖组使用活跃度；跳过已过期的任务组。
 
 ### English
 
 - Ranking-arrival rewards treat a missing claim history as empty. Individual claim errors leave the remaining rewards eligible, and errors that can drop the session stop the claim loop.
+- Mission activity claims use completion counts for Beginner and Limited missions and use medal counts from the matching mission group for other activity rewards. Expired groups are skipped.
 
 ## [2.2.3-fork.9] - 2026-12-11
 

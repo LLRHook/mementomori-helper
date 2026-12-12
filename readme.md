@@ -41,6 +41,7 @@ Everything upstream has, plus:
 - **Sell N characters** (new action): frees roster space by selling unused, unlocked level-1 N characters ([#7](https://github.com/LLRHook/mementomori-helper/pull/7))
 - **Session retry**: an action that loses the session partway is run once more after logging back in; Legend League logs "not qualified yet" instead of erroring ([#8](https://github.com/LLRHook/mementomori-helper/pull/8))
 - **Ranking-arrival rewards**: claims rewards even when the account has no claim history, and stops if the session drops.
+- **Mission rewards**: matches activity reward counts to the mission group and skips expired missions on the server clock.
 - **CI**: build and test on every pull request
 
 Upstream changes are merged in from `moonheart/mementomori-helper`.
