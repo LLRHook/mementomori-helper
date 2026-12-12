@@ -1,3 +1,7 @@
+using System.Text.Json;
+using MementoMori.Api.Controllers;
+using MementoMori.Api.Infrastructure.Database;
+using Microsoft.AspNetCore.Mvc;
 using MementoMori.Api.Autopilot;
 using MementoMori.Api.Handlers;
 using MementoMori.Api.Extensions;
@@ -15,6 +19,113 @@ namespace MementoMori.Api.Tests;
 
 public partial class RewardAndBannerRegressionTests
 {
+    [Fact]
+    public async Task Round1_SettingsEndpointsKeepResetAllowancePrivate()
+    {
+        const string key = PlayerSettingService.LevelResetAllowanceKey;
+        using var db = MemoryDb();
+        var settings = PathSettings(db);
+        await settings.SaveSettingAsync(1, key, new {DayStart = 1_000, Attempts = 20});
+        await settings.SaveSettingAsync(1, "visible", new {Enabled = true});
+        var controller = new SettingsController(settings, null!, NullLogger<SettingsController>.Instance);
+
+        var all = Assert.IsType<OkObjectResult>(await controller.GetAllSettings(1));
+        var values = Assert.IsType<Dictionary<string, object?>>(all.Value);
+        Assert.Contains("visible", values.Keys);
+        Assert.DoesNotContain(key, values.Keys);
+        Assert.IsType<NotFoundResult>(await controller.GetSetting(1, key));
+        using var overwrite = JsonDocument.Parse("""{"DayStart":1000,"Attempts":1}""");
+        Assert.IsType<NotFoundResult>(await controller.SaveSetting(1, key.ToUpperInvariant(), overwrite.RootElement));
+        Assert.Equal("""{"DayStart":1000,"Attempts":20}""", await ResetAllowanceJson(db));
+    }
+
+    [Theory]
+    [InlineData("""{"DayStart":2000,"Attempts":1}""")]
+    [InlineData("""{"DayStart":1000,"Attempts":0}""")]
+    [InlineData("""{"DayStart":1000,"Attempts":"1"}""")]
+    [InlineData("malformed")]
+    public async Task Round1_InvalidResetAllowanceRemainsUnchanged(string json)
+    {
+        using var db = MemoryDb();
+        await db.Insert(new PlayerSettingEntity
+        {
+            UserId = 1, SettingKey = PlayerSettingService.LevelResetAllowanceKey, JsonValue = json
+        }).ExecuteAffrowsAsync();
+
+        await Assert.ThrowsAnyAsync<Exception>(() => PathSettings(db).TryReserveLevelResetAsync(1, 1_000, 20));
+
+        Assert.Equal(json, await ResetAllowanceJson(db));
+    }
+
+    [Fact]
+    public async Task Round1_DayChangeAfterReservationPreventsTheResetRequest()
+    {
+        var baseFive = PathBase();
+        var chars = baseFive.Append(PathCopy("stranded", 411, SR, 50)).ToList();
+        LoadPathMasters(chars);
+        using var db = MemoryDb();
+        var sent = 0;
+        using var network = OfflineNetwork((_, _) =>
+        {
+            sent++;
+            return Reply(new ResetLevelResponse());
+        });
+        SeedPath(network, chars, baseFive[0].Guid);
+        var context = ResetPathContext(network);
+        var before = context.TimeManager.ServerDayStart;
+        db.Aop.CommandAfter += (_, command) =>
+        {
+            if (command.Command.CommandText.Contains("ON CONFLICT (UserId, SettingKey)", StringComparison.Ordinal))
+                context.TimeManager.SetTimeServerMb(new TimeServerMB(4, null, "", "", default, "17:00:00", default, default, "", []));
+        };
+        var log = new RecordingJobLog();
+        using var services = LogServices(log);
+        var logger = JobLog(services);
+
+        await new AutoPromoteBaseHandler(new GrowthTracker(db, logger), PathTiers(db, baseFive), PathSettings(db), logger)
+            .ExecuteAsync(context);
+
+        Assert.Equal(before + 86_400_000, context.TimeManager.ServerDayStart);
+        Assert.Equal($$"""{"DayStart":{{before}},"Attempts":1}""", await ResetAllowanceJson(db));
+        Assert.Equal(0, sent);
+        Assert.Contains(log.Entries, e => e.Message.Contains("the server day changed before the request"));
+    }
+
+    [Fact]
+    public async Task Round1_OnlyOneDatabaseWriterCanReserveTheTwentiethAttempt()
+    {
+        var dbPath = Path.Combine(Path.GetTempPath(), $"L26-reservation-{Guid.NewGuid():N}.db");
+        IFreeSql OpenDb() => new FreeSql.FreeSqlBuilder()
+            .UseConnectionString(FreeSql.DataType.Sqlite, $"Data Source={dbPath};Pooling=false")
+            .UseAutoSyncStructure(true).Build();
+        try
+        {
+            using var db = OpenDb();
+            await PathSettings(db).SaveSettingAsync(1, PlayerSettingService.LevelResetAllowanceKey,
+                new {DayStart = 1_000, Attempts = 19});
+            var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var writers = Enumerable.Range(0, 4).Select(async _ =>
+            {
+                using var writer = OpenDb();
+                await start.Task;
+                return await PathSettings(writer).TryReserveLevelResetAsync(1, 1_000, 20);
+            }).ToArray();
+            start.SetResult();
+
+            Assert.Single((await Task.WhenAll(writers)).Where(granted => granted));
+            Assert.Equal("""{"DayStart":1000,"Attempts":20}""", await ResetAllowanceJson(db));
+        }
+        finally
+        {
+            File.Delete(dbPath);
+        }
+    }
+
+    private static async Task<string> ResetAllowanceJson(IFreeSql db) =>
+        (await db.Select<PlayerSettingEntity>()
+            .Where(row => row.UserId == 1 && row.SettingKey == PlayerSettingService.LevelResetAllowanceKey)
+            .FirstAsync()).JsonValue;
+
     [Fact]
     public async Task Batch4_ResetLimitSurvivesRestartAndRenewsTheNextServerDay()
     {
