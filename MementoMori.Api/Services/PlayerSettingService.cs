@@ -119,7 +119,7 @@ public partial class PlayerSettingService
     public async Task<Dictionary<string, object?>> GetAllSettingsAsync(long userId)
     {
         var entities = await _fsql.Select<PlayerSettingEntity>()
-            .Where(s => s.UserId == userId)
+            .Where(s => s.UserId == userId && s.SettingKey != LevelResetAllowanceKey)
             .ToListAsync();
 
         return entities.ToDictionary(
@@ -197,6 +197,32 @@ public partial class PlayerSettingService
             AutoBountyQuestReward = true
         };
         await SaveSettingAsync(userId, SettingKeys.AutoJob, autoJob);
+    }
+
+    internal const string LevelResetAllowanceKey = "internal-level-reset-allowance";
+
+    private sealed record LevelResetAllowance(long DayStart, int Attempts);
+
+    // Both the read and the write run under the account's request semaphore.
+    internal async Task<bool> TryReserveLevelResetAsync(long userId, long dayStart, int limit)
+    {
+        var row = await _fsql.Select<PlayerSettingEntity>()
+            .Where(s => s.UserId == userId && s.SettingKey == LevelResetAllowanceKey).FirstAsync();
+        var used = 0;
+        if (row != null)
+        {
+            // An unreadable row must stop the reset instead of replenishing the allowance.
+            var state = JsonConvert.DeserializeObject<LevelResetAllowance>(row.JsonValue);
+            if (state == null || state.DayStart <= 0 || state.DayStart > dayStart || state.Attempts < 1)
+                throw new InvalidOperationException("Invalid level-reset allowance");
+            if (state.DayStart == dayStart) used = state.Attempts;
+        }
+
+        if (used >= limit) return false;
+
+        // Count before sending so an interrupted or unconfirmed request cannot restore a slot.
+        await SaveSettingAsync(userId, LevelResetAllowanceKey, new LevelResetAllowance(dayStart, used + 1));
+        return true;
     }
 
     #region Convenience methods

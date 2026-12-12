@@ -34,6 +34,7 @@ public partial class SettingsController : ControllerBase
     public async Task<IActionResult> GetSetting(long userId, string key)
     {
         key = key.ToLowerInvariant();
+        if (key == PlayerSettingService.LevelResetAllowanceKey) return NotFound();
         _logger.LogInformation("Getting setting {Key} for user {UserId}", key, userId);
         
         // Always go through the PlayerSettingService convenience methods: new keys take priority, and legacy keys stay supported (ShopConfig / GachaConfig / PlayerOption)
@@ -68,6 +69,7 @@ public partial class SettingsController : ControllerBase
         try
         {
             key = key.ToLowerInvariant();
+            if (key == PlayerSettingService.LevelResetAllowanceKey) return NotFound();
 
             // Convert the JsonElement to a JSON string, then save it
             var jsonString = JsonSerializer.Serialize(value, JsonSerializerOptions.Web);
