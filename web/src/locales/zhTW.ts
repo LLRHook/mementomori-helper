@@ -41,6 +41,7 @@ export default {
     'ACTION_FriendPointTransfer': '好友點數轉送',
     'ACTION_PresentReceive': '領取禮物',
     'ACTION_EquipmentReinforcement': '裝備強化',
+    'ACTION_SmeltJunkGear': '熔煉閒置裝備',
     'ACTION_BossQuickBattle': 'Boss快速戰鬥',
     'ACTION_InfiniteTower': '無限塔',
     'ACTION_BossHighSpeedBattle': 'Boss高速戰鬥',

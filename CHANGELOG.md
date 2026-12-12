@@ -6,6 +6,7 @@ All notable changes to this project are documented here.
 
 ### 中文
 
+- 每日装备熔炼默认只预览。开启后仅处理通过上阵装备比较和各部位职业库存保留规则的闲置普通装备。
 - 自动镶嵌会优先用符文券和金币购买主力队职业主属性符文，以更高等级的符文替换较弱的符文。
 - 每日首领战和无穷之塔重打可用挑战券购买额外次数，购券请求只使用对应挑战券。
 - 已结束的任务组仍可领取状态为待领取的普通任务奖励和活跃度奖励。
@@ -13,6 +14,7 @@ All notable changes to this project are documented here.
 
 ### English
 
+- Daily gear smelting previews surplus gear by default. Opting in smelts individual plain pieces only after checking decked gear and keeping a reserve per slot and class.
 - Socket runes uses Rune Tickets and gold on class main-stat runes for the main team and replaces weaker runes with stronger ones.
 - Daily Boss and Tower of Infinity replays use their corresponding tickets for extra attempts after available attempts are used. Purchases select ticket payment.
 - The base-tier fallback for standard witch titles is limited to Light and Dark elements.

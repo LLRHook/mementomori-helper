@@ -41,6 +41,7 @@ export default {
     'ACTION_FriendPointTransfer': '친구 포인트 전송',
     'ACTION_PresentReceive': '선물 수령',
     'ACTION_EquipmentReinforcement': '장비 강화',
+    'ACTION_SmeltJunkGear': '남는 장비 제련',
     'ACTION_BossQuickBattle': '보스 빠른 전투',
     'ACTION_InfiniteTower': '무한 탑',
     'ACTION_BossHighSpeedBattle': '보스 고속 전투',
