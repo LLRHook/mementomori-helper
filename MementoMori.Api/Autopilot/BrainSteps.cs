@@ -71,7 +71,7 @@ public partial class AutoBuildTeamHandler : IGameActionHandler
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
-public partial class SmartRankUpHandler : IGameActionHandler
+public partial class SmartRankUpHandler : IBudgetedActionHandler
 {
     private readonly GrowthTracker _tracker;
     private readonly TierListService _tiers;
@@ -148,7 +148,8 @@ public partial class SmartRankUpHandler : IGameActionHandler
 
                 return pool.Select(c => (Copy: c, Spare: Spare(c.CharacterId, rarity, chars, used)))
                     .Where(x => x.Spare > 0 || allowReservedRPlus)
-                    .OrderByDescending(x => x.Spare).ThenBy(x => tier(x.Copy.CharacterId)).ThenBy(x => x.Copy.Level)
+                    .OrderByDescending(x => fodder.IsReservedFor(x.Copy.Guid, target.Guid))
+                    .ThenByDescending(x => x.Spare).ThenBy(x => tier(x.Copy.CharacterId)).ThenBy(x => x.Copy.Level)
                     .Select(x => x.Copy).FirstOrDefault();
             }
 
@@ -197,20 +198,24 @@ public partial class SmartRankUpHandler : IGameActionHandler
         return null;
     }
 
-    public async Task ExecuteAsync(AccountContext context)
+    public Task ExecuteAsync(AccountContext context) => ExecuteAsync(context, new());
+
+    Task IBudgetedActionHandler.ExecuteAsync(AccountContext context, ActionRunBudget budget) => ExecuteAsync(context, budget);
+
+    internal async Task ExecuteAsync(AccountContext context, ActionRunBudget budget)
     {
         var nm = context.NetworkManager;
         var userId = context.AccountInfo.UserId;
         var config = await _settings.GetSettingAsync<AutopilotConfig>(userId, AutopilotJob.SettingKey) ?? new();
         var rules = CharacterRankUpMaterialTable.GetArray();
         var done = 0;
-        for (var pass = 0; pass < MaxMerges; pass++)
+        while (budget.Attempts < MaxMerges)
         {
             var data = nm.UserSyncData;
             var protection = RankUpProtection.For(data, _tiers);
-            var fodder = new SsrFodder(data.UserCharacterDtoInfos, protection, CharacterElement, _tiers.Score);
+            var fodder = new SsrFodder(data.UserCharacterDtoInfos, protection, CharacterElement, _tiers.Score, CharacterBaseRarity, config.RankUpWithFodder);
             var move = Plan(data.UserCharacterDtoInfos, rules, fodder, protection, CharacterElement, _tiers.Score,
-                config.RankUpFodderMaxRarity, config.RankUpWithFodder, canFinishChain: pass + 1 < MaxMerges);
+                config.RankUpFodderMaxRarity, config.RankUpWithFodder, canFinishChain: budget.Attempts + 1 < MaxMerges);
             if (move == null) break;
 
             var (target, first, second, rule, chainFor) = move;
@@ -223,7 +228,9 @@ public partial class SmartRankUpHandler : IGameActionHandler
 
             try
             {
-                await nm.SendRequest<RankUpRequest, RankUpResponse>(new RankUpRequest {RankUpList = new() {job}});
+                var response = await nm.SendRequestIfAsync<RankUpRequest, RankUpResponse>(
+                    new RankUpRequest {RankUpList = new() {job}}, _ => budget.TryTake(MaxMerges));
+                if (response == null) break;
                 await _tracker.TrackAsync(userId, GrowthKind.RankUp, desc);
                 done++;
             }
@@ -236,7 +243,7 @@ public partial class SmartRankUpHandler : IGameActionHandler
 
         var current = nm.UserSyncData;
         var balance = new SsrFodder(current.UserCharacterDtoInfos, RankUpProtection.For(current, _tiers),
-            CharacterElement, _tiers.Score);
+            CharacterElement, _tiers.Score, CharacterBaseRarity, config.RankUpWithFodder);
         await _log.LogAsync(userId, balance.Summary());
         if (done == 0) await _log.LogAsync(userId, "Rank up: nothing to merge");
     }

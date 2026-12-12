@@ -28,11 +28,11 @@ public class SsrPathTests
     private static int Tier(long id) => id switch { Cordie or Fia => 5, Natasha or Nina => 4, Merlyn => 3, Zara or Rosalie or Iris => 1, _ => 0 };
     private static RankUpProtection Protect(string[] targets, params string[] other)
         => new(targets.ToHashSet(), targets.Concat(other).ToHashSet());
-    private static SsrFodder Fodder(IReadOnlyList<UserCharacterDtoInfo> chars, RankUpProtection protection)
-        => new(chars, protection, Element, Tier);
+    private static SsrFodder Fodder(IReadOnlyList<UserCharacterDtoInfo> chars, RankUpProtection protection, bool withFodder = true)
+        => new(chars, protection, Element, Tier, id => id switch { 501 => SR, 502 => SSR, 503 => None, _ => R }, withFodder);
     private static SmartRankUpHandler.Merge? Plan(IReadOnlyList<UserCharacterDtoInfo> chars, RankUpProtection protection,
         bool withFodder = true, bool canFinishChain = true)
-        => SmartRankUpHandler.Plan(chars, Rules, Fodder(chars, protection), protection, Element, Tier, RPlus, withFodder, canFinishChain);
+        => SmartRankUpHandler.Plan(chars, Rules, Fodder(chars, protection, withFodder), protection, Element, Tier, RPlus, withFodder, canFinishChain);
 
     [Fact]
     public void AllDecksLinkAndRarityBreakBaseLevelTiesAreProtected()
@@ -99,10 +99,57 @@ public class SsrPathTests
         List<UserCharacterDtoInfo> Candidates() => AutoFillLevelLinkHandler.LinkCandidates(chars, baseFive, linkedIds,
             new HashSet<long> {Fia}, new HashSet<string>(), Fodder(chars, protection).Reserved, new Dictionary<string, int>(), 120);
 
-        Assert.Equal(new[] {"wanted", "blue", "lower"}, Candidates().Select(c => c.Guid));
+        Assert.Equal(new[] {"wanted", "blue"}, Candidates().Select(c => c.Guid));
         target.RarityFlags = SSR;
         wanted.RarityFlags = SSR;
         Assert.Equal(new[] {"wanted", "reserve", "blue"}, Candidates().Select(c => c.Guid));
+    }
+
+    [Fact]
+    public void FillCanSeatAnUnreservedStrongerCopyOfACharacterWithReservedFodder()
+    {
+        var chars = new[] { Copy("cordie", Cordie, level: 120), Copy("reserved", Zara),
+            Copy("stronger", Zara, SSR), Copy("weaker", Zara, SR) };
+        var protection = Protect(new[] {"cordie"});
+
+        var candidate = Assert.Single(AutoFillLevelLinkHandler.LinkCandidates(chars, new HashSet<string> {"cordie"},
+            new HashSet<long>(), new HashSet<long>(), new HashSet<string>(), Fodder(chars, protection).Reserved,
+            new Dictionary<string, int>(), 120));
+
+        Assert.Equal("stronger", candidate.Guid);
+    }
+
+    [Fact]
+    public void FodderReservationUsesDistinctCopiesAndLeavesSurplusAvailable()
+    {
+        var chars = new[] { Copy("cordie", Cordie, level: 120), Copy("libra", Libra, level: 120), Copy("unranked1", 601),
+            Copy("unranked2", 602), Copy("unranked3", 603), Copy("zara", Zara), Copy("rosalie", Rosalie), Copy("unranked4", 604) };
+        var protection = Protect(new[] {"cordie", "libra"});
+        var fodder = Fodder(chars, protection);
+
+        Assert.Equal(4, fodder.Reserved.Count);
+        Assert.Equal(2, chars.Count(c => fodder.IsReservedFor(c.Guid, "libra")));
+        Assert.Equal(2, chars.Count(c => fodder.IsReservedFor(c.Guid, "cordie")));
+        Assert.False(fodder.IsReservedFor("zara", "libra"));
+        Assert.Empty(Fodder(chars, protection, withFodder: false).Reserved);
+    }
+
+    [Theory]
+    [InlineData(501)]
+    [InlineData(502)]
+    [InlineData(503)]
+    public void UnrankedBaseSrHigherOrUnknownCopiesCannotBeFodder(long characterId)
+    {
+        var target = Copy("cordie", Cordie);
+        var donor = Copy("unrated", characterId);
+        var low = Copy("zara", Zara);
+        var chars = new[] {target, donor, low};
+        var protection = Protect(new[] {"cordie"});
+        var fodder = Fodder(chars, protection);
+
+        Assert.DoesNotContain(donor.Guid, fodder.Demands[target.Guid].Available);
+        Assert.False(fodder.CanUseOther(target, donor));
+        Assert.Null(Plan(chars, protection));
     }
 
     [Fact]

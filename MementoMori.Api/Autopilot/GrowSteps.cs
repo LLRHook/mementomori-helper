@@ -388,6 +388,7 @@ public partial class AutoFillLevelLinkHandler : IGameActionHandler
 {
     private readonly GrowthTracker _tracker;
     private readonly TierListService _tiers;
+    private readonly PlayerSettingService _settings;
     private readonly JobLogger _log;
     public string ActionName => "Fill Level Link";
 
@@ -406,10 +407,17 @@ public partial class AutoFillLevelLinkHandler : IGameActionHandler
         long partyLevel)
     {
         var baseIds = chars.Where(c => baseFive.Contains(c.Guid)).Select(c => c.CharacterId).ToHashSet();
+        (CharacterRarityFlags Rarity, int Gear, long Level) Strength(UserCharacterDtoInfo c) =>
+            (c.RarityFlags, gear.GetValueOrDefault(c.Guid), c.Level);
+        var reservedBest = chars.Where(c => reserved.Contains(c.Guid)).GroupBy(c => c.CharacterId)
+            .ToDictionary(g => g.Key, g => g.Max(Strength));
+
         return chars.Where(c => !baseIds.Contains(c.CharacterId) && !linkedIds.Contains(c.CharacterId)
-                && !reserved.Contains(c.Guid) && c.Level < partyLevel)
+                && !reserved.Contains(c.Guid)
+                && (!reservedBest.TryGetValue(c.CharacterId, out var best) || Strength(c).CompareTo(best) >= 0)
+                && c.Level < partyLevel)
             .GroupBy(c => c.CharacterId)
-            .Select(g => g.MaxBy(c => (c.RarityFlags, gear.GetValueOrDefault(c.Guid), c.Level))!)
+            .Select(g => g.MaxBy(Strength)!)
             .OrderByDescending(c => wanted.Contains(c.CharacterId)).ThenByDescending(c => team.Contains(c.Guid))
             .ThenByDescending(c => c.RarityFlags).ThenByDescending(c => c.Level).ToList();
     }
@@ -426,7 +434,9 @@ public partial class AutoFillLevelLinkHandler : IGameActionHandler
         var team = data.GetMainTeam().Select(d => d.Guid).ToHashSet();
         var wanted = _tiers.GetWantedTeam(data).Select(d => d.CharacterId).ToHashSet();
         var linkedIds = members.Where(m => !string.IsNullOrEmpty(m.UserCharacterGuid)).Select(m => m.CharacterId).ToHashSet();
-        var fodder = new SsrFodder(data.UserCharacterDtoInfos, RankUpProtection.For(data, _tiers), CharacterElement, _tiers.Score);
+        var config = await _settings.GetSettingAsync<AutopilotConfig>(userId, AutopilotJob.SettingKey) ?? new();
+        var fodder = new SsrFodder(data.UserCharacterDtoInfos, RankUpProtection.For(data, _tiers), CharacterElement, _tiers.Score,
+            CharacterBaseRarity, config.RankUpWithFodder);
         var candidates = LinkCandidates(data.UserCharacterDtoInfos, baseFive, linkedIds, wanted, team, fodder.Reserved,
             data.GetGearCounts(), link.PartyLevel);
         var freeCells = FreeCells(link.MemberMaxCount, members, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), context.TimeManager.DiffFromUtc);

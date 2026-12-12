@@ -6,7 +6,7 @@ All notable changes to this project are documented here.
 
 ### 中文
 
-- 等级链接 120：保留主队和基准队伍需要的同属性 SR+ 素材，保护所有阵容中的角色，记录各属性素材库存与需求，并在确认角色退出基准队伍后才重置等级。
+- 等级链接 120：仅在启用素材升阶时按需求保留同属性 SR+ 素材，并按属性记录库存与需求。自动升阶可完成合规的 R+ → SR → SR+ 合成链，基准队伍优先保留更容易继续升阶的角色。重置等级前会重新确认阵容与基准队伍，每个任务最多重置 5 次，并保留至少 3,000 免费钻石。
 
 - 任务奖励处理会完成首次访问拼图图鉴任务，并领取服务器标记为可领取的钻石。
 
@@ -24,7 +24,7 @@ All notable changes to this project are documented here.
 
 ### English
 
-- At the Level Link 120 wall, autopilot reserves eligible SR+ fodder for team and base candidates, protects every saved deck, finishes eligible fodder chains when possible, and logs stock and demand by element. Base promotion favors characters with a path past 120 and checks the current base before resetting levels.
+- At the Level Link 120 wall, autopilot reserves eligible SR+ fodder for team and base candidates, protects every saved deck, finishes eligible fodder chains when possible, and logs stock and demand by element. Base promotion favors characters with a path past 120 and checks the current base and saved decks before resetting levels. Each job can request up to five resets while keeping at least 3,000 free diamonds.
 
 - Mission rewards visit the Panel Index once when its first-visit mission is pending and claim the diamonds when the server marks them ready.
 

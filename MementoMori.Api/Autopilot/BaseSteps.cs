@@ -3,6 +3,7 @@ using MementoMori.Api.Handlers;
 using MementoMori.Api.Infrastructure;
 using MementoMori.Api.Services;
 using MementoMori.Ortega.Share;
+using MementoMori.Ortega.Share.Data;
 using MementoMori.Ortega.Share.Data.DtoInfo;
 using MementoMori.Ortega.Share.Data.Item;
 using MementoMori.Ortega.Share.Enums;
@@ -47,8 +48,11 @@ public record BaseSwap(UserCharacterDtoInfo Out, UserCharacterDtoInfo In);
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
-public partial class AutoPromoteBaseHandler : IGameActionHandler
+public partial class AutoPromoteBaseHandler : IBudgetedActionHandler
 {
+    private const int MaxResets = 5;
+    private const long FreeDiamondReserve = 3_000;
+
     private readonly GrowthTracker _tracker;
     private readonly TierListService _tiers;
     private readonly PlayerSettingService _settings;
@@ -64,8 +68,7 @@ public partial class AutoPromoteBaseHandler : IGameActionHandler
     {
         var baseFive = LevelCaps.BaseFive(chars.Where(c => !linked.Contains(c.Guid)), promotability);
         if (baseFive.Count < 5) return new();
-        var weak = baseFive.Where(c => LevelCaps.Of(c.RarityFlags) <= partyLevel).OrderBy(c => LevelCaps.Of(c.RarityFlags))
-            .ThenBy(c => c.RarityFlags).ThenBy(c => promotability?.Invoke(c) ?? 0).ToList();
+        var weak = baseFive.AsEnumerable().Reverse().Where(c => LevelCaps.Of(c.RarityFlags) <= partyLevel).ToList();
         if (weak.Count == 0) return new();
         var baseGuids = baseFive.Select(c => c.Guid).ToHashSet();
         var strongIds = baseFive.Where(c => LevelCaps.Of(c.RarityFlags) > partyLevel).Select(c => c.CharacterId).ToHashSet();
@@ -79,7 +82,11 @@ public partial class AutoPromoteBaseHandler : IGameActionHandler
         return weak.Zip(candidates, (o, i) => new BaseSwap(o, i)).ToList();
     }
 
-    public async Task ExecuteAsync(AccountContext context)
+    public Task ExecuteAsync(AccountContext context) => ExecuteAsync(context, new());
+
+    Task IBudgetedActionHandler.ExecuteAsync(AccountContext context, ActionRunBudget budget) => ExecuteAsync(context, budget);
+
+    internal async Task ExecuteAsync(AccountContext context, ActionRunBudget budget)
     {
         var nm = context.NetworkManager;
         var userId = context.AccountInfo.UserId;
@@ -89,11 +96,10 @@ public partial class AutoPromoteBaseHandler : IGameActionHandler
         var data = nm.UserSyncData;
         var members = data.UserLevelLinkMemberDtoInfos ?? new();
         var linked = members.Where(m => !string.IsNullOrEmpty(m.UserCharacterGuid)).Select(m => m.UserCharacterGuid).ToHashSet();
-        var keep = data.GetMainTeam().Concat(_tiers.GetWantedTeam(data)).Select(c => c.Guid).ToHashSet();
-
+        var considered = new HashSet<string>();
         var config = await _settings.GetSettingAsync<AutopilotConfig>(userId, AutopilotJob.SettingKey) ?? new();
         var fodder = new SsrFodder(data.UserCharacterDtoInfos, RankUpProtection.For(data, _tiers),
-            CharacterElement, _tiers.Score);
+            CharacterElement, _tiers.Score, CharacterBaseRarity, config.RankUpWithFodder);
         int Promotability(UserCharacterDtoInfo copy) => fodder.Promotability(copy, config.RankUpWithFodder);
 
         foreach (var (old, add) in Plan(data.UserCharacterDtoInfos, linked, party, Promotability))
@@ -130,7 +136,8 @@ public partial class AutoPromoteBaseHandler : IGameActionHandler
             var promoted = $"Base: {CharName(add.CharacterId)} {add.RarityFlags} (cap {LevelCaps.Of(add.RarityFlags)})";
             if (wasInBase && !nowBase.Any(c => c.Guid == old.Guid))
             {
-                var refund = await ResetAsync(nm, userId, old, party, keep, Promotability);
+                considered.Add(old.Guid);
+                var refund = await ResetAsync(nm, userId, old, party, config, budget);
                 promoted += $" replaced {CharName(old.CharacterId)} {old.RarityFlags} (cap {LevelCaps.Of(old.RarityFlags)}){refund}";
             }
             await _tracker.TrackAsync(userId, GrowthKind.LevelLink, promoted);
@@ -139,19 +146,20 @@ public partial class AutoPromoteBaseHandler : IGameActionHandler
         // Levels stranded outside the base (pushed out by level-ups rather than a swap): their materials are worth more back
         data = nm.UserSyncData;
         var outside = data.UserCharacterDtoInfos.Where(c => !data.IsLevelLinkMember(c.Guid)).ToList();
-        foreach (var c in Stranded(outside, keep, data.UserLevelLinkDtoInfo?.PartyLevel ?? party, Promotability))
+        foreach (var c in Stranded(outside, data.UserLevelLinkDtoInfo?.PartyLevel ?? party, Promotability))
         {
-            var refund = await ResetAsync(nm, userId, c, party, keep, Promotability);
+            if (!considered.Add(c.Guid)) continue;
+            var refund = await ResetAsync(nm, userId, c, party, config, budget);
             if (refund.StartsWith("; ")) await _tracker.TrackAsync(userId, GrowthKind.LevelLink, $"Level reset {CharName(c.CharacterId)} {c.RarityFlags} Lv {c.Level}{refund}");
         }
     }
 
-    /// <summary>Levelled characters outside the base five that cannot pass the party level and are not in the team</summary>
-    internal static List<UserCharacterDtoInfo> Stranded(IReadOnlyList<UserCharacterDtoInfo> outsideLink, ISet<string> keep, long partyLevel,
+    /// <summary>Levelled characters outside the base five that cannot pass the party level.</summary>
+    internal static List<UserCharacterDtoInfo> Stranded(IReadOnlyList<UserCharacterDtoInfo> outsideLink, long partyLevel,
         Func<UserCharacterDtoInfo, int>? promotability = null)
     {
         var baseFive = LevelCaps.BaseFive(outsideLink, promotability).Select(c => c.Guid).ToHashSet();
-        return outsideLink.Where(c => c.Level > 1 && !baseFive.Contains(c.Guid) && !keep.Contains(c.Guid) && LevelCaps.Of(c.RarityFlags) <= partyLevel).ToList();
+        return outsideLink.Where(c => c.Level > 1 && !baseFive.Contains(c.Guid) && LevelCaps.Of(c.RarityFlags) <= partyLevel).ToList();
     }
 
     internal static bool CanReset(IReadOnlyList<UserCharacterDtoInfo> outsideLink, string guid, long partyLevel,
@@ -161,29 +169,65 @@ public partial class AutoPromoteBaseHandler : IGameActionHandler
         return baseFive.Count == 5 && baseFive.All(c => c.Guid != guid && c.Level >= partyLevel);
     }
 
-    /// <summary>Level-reset the character that left the base so its materials pay for the next swap. Never touches paid diamonds.</summary>
-    private async Task<string> ResetAsync(NetworkManager nm, long userId, UserCharacterDtoInfo old, long party, ISet<string> keep, Func<UserCharacterDtoInfo, int> promotability)
+    private async Task<string> ResetAsync(NetworkManager nm, long userId, UserCharacterDtoInfo old, long party, AutopilotConfig config, ActionRunBudget budget)
     {
-        var data = nm.UserSyncData;
-        var outside = data.UserCharacterDtoInfos.Where(c => !data.IsLevelLinkMember(c.Guid)).ToList();
-        if (keep.Contains(old.Guid) || !outside.Any(c => c.Guid == old.Guid && c.Level > 1)) return "";
-        if (!CanReset(outside, old.Guid, Math.Max(party, data.UserLevelLinkDtoInfo?.PartyLevel ?? party), promotability))
-            return " (kept its level: the party level needs it)";
-        if (data.GetUserItemCount(ItemType.CurrencyPaid) > 0) return " (no level reset: the account holds paid diamonds)";
-        if (data.GetUserItemCount(ItemType.CurrencyFree) < OrtegaConst.Character.ResetLevelRequiredCurrency)
-            return $" (no level reset: needs {OrtegaConst.Character.ResetLevelRequiredCurrency} diamonds)";
+        var reason = "";
+        long freeBefore = 0;
+        var price = OrtegaConst.Character.ResetLevelRequiredCurrency;
+
+        string? SkipReason(UserSyncData data)
+        {
+            if (budget.IsStopped) return "an earlier reset could not be confirmed";
+            if (budget.Attempts >= MaxResets) return $"this job reached the {MaxResets}-reset limit";
+            var outside = data.UserCharacterDtoInfos.Where(c => !data.IsLevelLinkMember(c.Guid)).ToList();
+            var keep = data.GetMainTeam().Concat(_tiers.GetWantedTeam(data)).Select(c => c.Guid)
+                .Concat(data.GetSavedDeckGuids()).ToHashSet();
+            if (keep.Contains(old.Guid)) return "the copy is in a saved deck or protected team";
+            if (!outside.Any(c => c.Guid == old.Guid && c.Level > 1)) return "the copy is linked, missing, or already level 1";
+
+            var fodder = new SsrFodder(data.UserCharacterDtoInfos, RankUpProtection.For(data, _tiers), CharacterElement, _tiers.Score,
+                CharacterBaseRarity, config.RankUpWithFodder);
+            if (!CanReset(outside, old.Guid, Math.Max(party, data.UserLevelLinkDtoInfo?.PartyLevel ?? party),
+                    c => fodder.Promotability(c, config.RankUpWithFodder)))
+                return "the base five still need the copy or cannot sustain the party level";
+
+            if (data.GetUserItemCount(ItemType.CurrencyPaid) > 0) return "the account holds paid diamonds";
+            freeBefore = data.GetUserItemCount(ItemType.CurrencyFree);
+            return freeBefore < FreeDiamondReserve + price ? $"the reset would leave fewer than {FreeDiamondReserve:N0} free diamonds" : null;
+        }
+
         try
         {
-            var r = await nm.SendRequest<CharacterApi.ResetLevelRequest, CharacterApi.ResetLevelResponse>(new CharacterApi.ResetLevelRequest {UserCharacterGuid = old.Guid});
-            var back = (r.ReturnItemList ?? new()).Where(i => i.ItemCount > 0).Select(i => $"{i.ItemType} {i.ItemCount:N0}");
+            var request = new CharacterApi.ResetLevelRequest {UserCharacterGuid = old.Guid};
+            var response = await nm.SendRequestIfAsync<CharacterApi.ResetLevelRequest, CharacterApi.ResetLevelResponse>(
+                request, data =>
+                {
+                    reason = SkipReason(data) ?? "";
+                    return reason.Length == 0 && budget.TryTake(MaxResets);
+                }, _ =>
+                {
+                    if (nm.UserSyncData.GetUserItemCount(ItemType.CurrencyFree) > freeBefore - price)
+                        budget.Stop();
+                });
+            if (response == null)
+            {
+                await _log.LogAsync(userId, $"Promote base: skipped reset for {CharName(old.CharacterId)} ({reason})");
+                return "";
+            }
+            if (budget.IsStopped)
+                await _log.LogAsync(userId, $"Promote base: free-diamond debit for {CharName(old.CharacterId)} was not confirmed", "Warning");
+
+            var back = (response.ReturnItemList ?? new()).Where(i => i.ItemCount > 0).Select(i => $"{i.ItemType} {i.ItemCount:N0}");
             return $"; level reset returned {string.Join(", ", back)}";
         }
-        catch (Exception e)
+        catch (Exception e) when (e is not NetworkManager.ApiErrorException {ErrorCode: ErrorCode.CommonNoSession})
         {
+            budget.Stop();
             await _log.LogAsync(userId, $"Promote base: level reset {CharName(old.CharacterId)}: {e.Message}", "Warning");
             return " (level reset failed)";
         }
     }
+
 }
 
 /// <summary>Raise each Arcana (character collection) as soon as its characters reach the required rarity: free stats</summary>
