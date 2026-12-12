@@ -9,6 +9,7 @@ namespace MementoMori.Api.Tests;
 public partial class RewardAndBannerRegressionTests
 {
     [Theory]
+    [InlineData(49, "Ophelia", "B")]
     [InlineData(26, "Merlyn", "SS")]
     [InlineData(131, "Sage Merlyn", "B")]
     [InlineData(132, "Winter Stella", "B")]
