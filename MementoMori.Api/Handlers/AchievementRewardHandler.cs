@@ -29,25 +29,26 @@ public partial class AchievementRewardHandler : IGameActionHandler
             await nm.SendRequest<GetPlayerRankingRequest, GetPlayerRankingResponse>(new GetPlayerRankingRequest());
 
             var claimedCount = 0;
-            if (nm.UserSyncData.ReceivableAchieveRankingRewardIdMap != null)
+            var receivable = nm.UserSyncData.ReceivableAchieveRankingRewardIdMap;
+            if (receivable != null)
             {
-                foreach (var (rankingDataType, mbId) in nm.UserSyncData.ReceivableAchieveRankingRewardIdMap)
+                var candidates = receivable.SelectMany(pair => Masters.AchieveRankingRewardTable.GetByRankingDataType(pair.Key)
+                    .Where(mb => mb.Id <= pair.Value)).ToList();
+                foreach (var mb in candidates)
                 {
-                    foreach (var mb in Masters.AchieveRankingRewardTable.GetByRankingDataType(rankingDataType))
-                    {
-                        if (mb.Id > mbId || nm.UserSyncData.ReceivedAchieveRankingRewardIdList.Contains(mb.Id))
-                            continue;
+                    if (nm.UserSyncData.ReceivedAchieveRankingRewardIdList?.Contains(mb.Id) == true)
+                        continue;
 
-                        try
-                        {
-                            var response = await nm.SendRequest<ReceiveAchieveRankingRewardRequest, ReceiveAchieveRankingRewardResponse>(
-                                new ReceiveAchieveRankingRewardRequest { AchieveRankingRewardMBId = mb.Id });
-                            claimedCount++;
-                        }
-                        catch (Exception ex)
-                        {
-                            _logger.LogWarning(ex, "Failed to claim achievement reward {MbId} for user {UserId}", mb.Id, userId);
-                        }
+                    try
+                    {
+                        await nm.SendRequest<ReceiveAchieveRankingRewardRequest, ReceiveAchieveRankingRewardResponse>(
+                            new ReceiveAchieveRankingRewardRequest { AchieveRankingRewardMBId = mb.Id });
+                        claimedCount++;
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogWarning(ex, "Failed to claim achievement reward {MbId} for user {UserId}", mb.Id, userId);
+                        if (ex is NetworkManager.ApiErrorException { MayHaveLostSession: true }) break;
                     }
                 }
             }
