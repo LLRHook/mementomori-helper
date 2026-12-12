@@ -402,6 +402,10 @@ public partial class NetworkManager : IDisposable
     {
         public ErrorCode ErrorCode { get; }
 
+        // An unhandled game-server exception can invalidate the session before it reports CommonNoSession.
+        internal bool MayHaveLostSession => ErrorCode is ErrorCode.CommonNoSession
+            or ErrorCode.CommonLoggedInAnotherDevice or ErrorCode.UncaughtException;
+
         public ApiErrorException(ErrorCode errorCode)
             : base($"API Error: {errorCode}")
         {

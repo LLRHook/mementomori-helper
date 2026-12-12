@@ -106,6 +106,7 @@
  },
  {
   "Name": "Summer Amleth",
+  "OfficialName": "Amleth A Midsummer Day’s Dream",
   "Tier": "S",
   "Role": "tank",
   "Element": "amber",
@@ -267,6 +268,7 @@
  },
  {
   "Name": "Winter Soltina",
+  "OfficialName": "Soltina Heartwarming Memories",
   "Tier": "A",
   "Role": "support",
   "Element": "crimson",
@@ -274,6 +276,7 @@
  },
  {
   "Name": "Winter Tropon",
+  "OfficialName": "Tropon Holy Night’s Prayer",
   "Tier": "A",
   "Role": "support",
   "Element": "azure",
@@ -344,6 +347,7 @@
  },
  {
   "Name": "Summer Nina",
+  "OfficialName": "Nina Little Big Adventure",
   "Tier": "A",
   "Role": "support",
   "Element": "azure",
@@ -351,6 +355,7 @@
  },
  {
   "Name": "Winter Amour",
+  "OfficialName": "Amour Holy Night’s Gift",
   "Tier": "A",
   "Role": "support",
   "Element": "amber",
@@ -358,6 +363,7 @@
  },
  {
   "Name": "Winter Lunalynn",
+  "OfficialName": "Lunalynn Holy Night’s Fairy",
   "Tier": "A",
   "Role": "support",
   "Element": "emerald",
@@ -365,6 +371,7 @@
  },
  {
   "Name": "Uniform A.A.",
+  "OfficialName": "A.A. Sky of Rust",
   "Tier": "A",
   "Role": "support",
   "Element": "radiance",
@@ -631,6 +638,7 @@
  },
  {
   "Name": "Winter Stella",
+  "OfficialName": "Stella Shining Star of Holy Darkness",
   "Tier": "B",
   "Role": "support",
   "Element": "emerald",
@@ -645,6 +653,7 @@
  },
  {
   "Name": "Traces Fia",
+  "OfficialName": "Fia A Trace of Days Gone By",
   "Tier": "B",
   "Role": "support",
   "Element": "azure",
@@ -764,6 +773,7 @@
  },
  {
   "Name": "Spring Shizu",
+  "OfficialName": "Shizu Snow Flower’s Vow",
   "Tier": "C",
   "Role": "dps",
   "Element": "crimson",
@@ -834,6 +844,7 @@
  },
  {
   "Name": "Summer Primavera",
+  "OfficialName": "Primavera Songstress of the Lake",
   "Tier": "C",
   "Role": "support",
   "Element": "azure",

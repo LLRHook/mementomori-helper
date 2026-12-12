@@ -4,6 +4,20 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### 中文
+
+- 排名达成奖励支持空的已领取记录。单项领取失败后继续处理其他奖励，遇到可能导致会话失效的错误时停止。
+- 按任务组查找活跃度奖励。初心者和限时任务使用完成次数，其余有奖组使用活跃度；跳过已过期的任务组。
+- 角色评级同时核对属性和正式全名，或按完整词匹配角色名和称号。只有无称号角色与标准魔女可以使用基础评级。
+- 自动抽卡支持可选 UP 卡池：按评级预选角色，确认保留钻石后设置并复核角色，再抽卡。保留已选角色和普通愿望清单。同一选择类型有多个卡池同时开放时，跳过自动设置。
+
+### English
+
+- Ranking-arrival rewards treat a missing claim history as empty. Individual claim errors leave the remaining rewards eligible, and errors that can drop the session stop the claim loop.
+- Mission activity claims use completion counts for Beginner and Limited missions and use medal counts from the matching mission group for other activity rewards. Expired groups are skipped.
+- Built-in tiers require the same element. Titled variants match by official full name or whole-word title qualifiers. Only untitled characters and standard witches can use a base entry.
+- Autopilot previews the highest-tier character on selectable pickup banners, then sets and confirms the pickup only when the draw meets the tier and reserve rules. Existing selections and the standard Wish List are preserved. Automatic selection is skipped when cases of the same type overlap.
+
 ## [2.2.3-fork.9] - 2026-12-11
 
 ### 中文
