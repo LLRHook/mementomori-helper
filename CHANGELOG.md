@@ -6,6 +6,8 @@ All notable changes to this project are documented here.
 
 ### 中文
 
+- 魔女邀请函优先选择能组成合规 SR+ 素材并推动 SSR 升阶的角色，否则按评级和属性素材缺口选择。
+
 - 自动使用魔女心片（R/SR）时，每 60 片按 1 个角色计算，并为祈愿预留 10 个角色栏位。
 
 - 等级链接 120：仅在启用素材升阶时按需求保留同属性 SR+ 素材，并按属性记录库存与需求。自动升阶可完成合规的 R+ → SR → SR+ 合成链，基准队伍优先保留更容易继续升阶的角色。重置等级前会重新确认阵容与基准队伍，每个任务最多重置 5 次，每个服务器日（04:00 起）最多尝试 20 次，重启后仍计数，并保留至少 3,000 免费钻石。仅在跳过原因发生变化时记录。未评级的原生 SR 角色不会作为异名素材。
@@ -25,6 +27,8 @@ All notable changes to this project are documented here.
 - 基础魔女称号的评级回退仅适用于光冥属性。
 
 ### English
+
+- Witch’s Invitation prioritizes a duplicate that makes eligible SR+ fodder for a protected SSR target. Otherwise it picks by tier, then elemental SR+ shortfall.
 
 - Auto-use counts one character per 60 Witch’s Shards (R/SR) and leaves 10 character-box slots for summons.
 

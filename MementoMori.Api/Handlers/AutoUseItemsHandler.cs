@@ -1,6 +1,6 @@
+using MementoMori.Api.Autopilot;
 using MementoMori.Api.Extensions;
 using MementoMori.Api.Infrastructure;
-using MementoMori.Api.Models;
 using MementoMori.Api.Services;
 using MementoMori.Ortega.Share;
 using MementoMori.Ortega.Share.Data;
@@ -24,6 +24,7 @@ public partial class AutoUseItemsHandler : IGameActionHandler
     private readonly ILogger<AutoUseItemsHandler> _logger;
     private readonly JobLogger _jobLogger;
     private readonly PlayerSettingService _playerSettingService;
+    private readonly TierListService _tiers;
 
     public string ActionName => Text.T("ActionAutoUseItems");
 
@@ -46,6 +47,7 @@ public partial class AutoUseItemsHandler : IGameActionHandler
             // The item type setting is not in the UI and was always empty → previously no chest was ever opened; the AutoUseItems switch is enough
 
             var openedCount = 0;
+            var invitationOpened = false;
             var maxIterations = 20; // prevent an infinite loop
             var iterations = 0;
 
@@ -60,6 +62,42 @@ public partial class AutoUseItemsHandler : IGameActionHandler
                 {
                     var treasureChestMb = Masters.TreasureChestTable.GetById(userItemDtoInfo.ItemId);
                     if (treasureChestMb == null) continue;
+
+                    if (treasureChestMb.Id == WitchInvitation.ChestId)
+                    {
+                        if (invitationOpened || !WitchInvitation.IsSupported(treasureChestMb) || CharacterRewardSlots(nm.UserSyncData) == 0) continue;
+
+                        var config = await _playerSettingService.GetSettingAsync<AutopilotConfig>(userId, AutopilotJob.SettingKey) ?? new();
+                        var (choice, reason) = WitchInvitation.Pick(nm.UserSyncData, _tiers, config.RankUpWithFodder);
+                        if (choice == 0) continue;
+
+                        var pick = $"Witch’s Invitation: {AutopilotExtensions.CharName(choice)} ({reason})";
+                        try
+                        {
+                            var response = await nm.SendRequestIfAsync<OpenTreasureChestRequest, OpenTreasureChestResponse>(
+                                new OpenTreasureChestRequest
+                                {
+                                    TreasureChestId = WitchInvitation.ChestId,
+                                    OpenCount = 1,
+                                    SelectedCharacterId = choice
+                                },
+                                data => data.GetUserItemCount(ItemType.TreasureChest, WitchInvitation.ChestId) > 0
+                                    && CharacterRewardSlots(data) > 0
+                                    && WitchInvitation.Pick(data, _tiers, config.RankUpWithFodder).CharacterId == choice);
+                            if (response == null) continue;
+                            await _jobLogger.LogAsync(userId, pick);
+                        }
+                        catch (Exception ex)
+                        {
+                            await _jobLogger.LogAsync(userId, $"{pick} could not be opened: {ex.Message}", "Warning");
+                            return;
+                        }
+
+                        invitationOpened = true;
+                        openedCount++;
+                        successOpen = true;
+                        continue;
+                    }
 
                     if (treasureChestMb.TreasureChestLotteryType != TreasureChestLotteryType.Fix &&
                         treasureChestMb.TreasureChestLotteryType != TreasureChestLotteryType.Random)
