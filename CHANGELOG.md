@@ -6,6 +6,16 @@ All notable changes to this project are documented here.
 
 ### 中文
 
+- 已结束的任务组仍可领取状态为待领取的普通任务奖励和活跃度奖励。
+
+### English
+
+- Claim ordinary mission and activity rewards marked available after their mission group ends.
+
+## [2.2.3-fork.10] - 2026-12-12
+
+### 中文
+
 - 排名达成奖励支持空的已领取记录。单项领取失败后继续处理其他奖励，遇到可能导致会话失效的错误时停止。
 - 按任务组查找活跃度奖励。初心者和限时任务使用完成次数，其余有奖组使用活跃度；跳过已过期的任务组。
 - 角色评级同时核对属性和正式全名，或按完整词匹配角色名和称号。只有无称号角色与标准魔女可以使用基础评级。
