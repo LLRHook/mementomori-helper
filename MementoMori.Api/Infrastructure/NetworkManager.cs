@@ -278,6 +278,18 @@ public partial class NetworkManager : IDisposable
     /// </summary>
     public async Task<TResp> SendRequest<TReq, TResp>(TReq request, Action<UserSyncData>? userDataCallback = null)
         where TReq : ApiRequestBase
+        where TResp : ApiResponseBase =>
+        (await SendRequestCoreAsync<TReq, TResp>(request, userDataCallback, null))!;
+
+    // Check state while holding the same lock that serializes requests and their sync updates.
+    internal Task<TResp?> SendRequestIfAsync<TReq, TResp>(TReq request, Func<UserSyncData, bool> canSend)
+        where TReq : ApiRequestBase
+        where TResp : ApiResponseBase =>
+        SendRequestCoreAsync<TReq, TResp>(request, null, canSend);
+
+    private async Task<TResp?> SendRequestCoreAsync<TReq, TResp>(TReq request,
+        Action<UserSyncData>? userDataCallback, Func<UserSyncData, bool>? canSend)
+        where TReq : ApiRequestBase
         where TResp : ApiResponseBase
     {
         await _requestSemaphore.WaitAsync();
@@ -300,6 +312,8 @@ public partial class NetworkManager : IDisposable
 
         // Retry label (used to retry after an automatic update)
         RETRY_AFTER_UPDATE:
+            if (canSend != null && !canSend(UserSyncData)) return null;
+
             try
             {
                 // Send the request
