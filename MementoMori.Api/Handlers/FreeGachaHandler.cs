@@ -88,7 +88,7 @@ public partial class FreeGachaHandler : IGameActionHandler
                         {
                             var day = context.TimeManager.ServerDayStart;
                             var loggedDay = LastGearLockLogDay.GetValueOrDefault(userId);
-                            if (day > loggedDay && (LastGearLockLogDay.TryAdd(userId, day)
+                            if (day != loggedDay && (LastGearLockLogDay.TryAdd(userId, day)
                                                    || LastGearLockLogDay.TryUpdate(userId, day, loggedDay)))
                             {
                                 var questName = QuestTable.GetById(requiredQuestId)?.Memo ?? requiredQuestId.ToString();

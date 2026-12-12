@@ -1,6 +1,8 @@
 using MementoMori.Api.Handlers;
+using MementoMori.Api.Infrastructure;
 using MementoMori.Ortega.Share;
 using MementoMori.Ortega.Share.Data.ApiInterface.Mission;
+using MementoMori.Ortega.Share.Data.ApiInterface.PictureBook;
 using MementoMori.Ortega.Share.Data.Mission;
 using MementoMori.Ortega.Share.Enums;
 using MessagePack;
@@ -78,5 +80,70 @@ public partial class RewardAndBannerRegressionTests
 
         Assert.Equal(expectedVisits, transitions);
         Assert.Equal(Enumerable.Repeat(1184L, expectedClaims), claims);
+    }
+
+    [Fact]
+    public async Task PanelIndex_RechecksVisitInsideTheRequestLock()
+    {
+        var allowVisitResponse = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task<TransitionPanelPictureBookResponse>? concurrentVisit = null;
+        var transitionRequests = 0;
+        NetworkManager network = null!;
+        using var offline = OfflineNetwork(async (path, body) =>
+        {
+            if (path == "/pictureBook/transitionPanelPictureBook")
+            {
+                transitionRequests++;
+                await allowVisitResponse.Task;
+                return Reply(new TransitionPanelPictureBookResponse
+                {
+                    UserSyncData = new() {HasTransitionedPanelPictureBook = true}
+                });
+            }
+
+            Assert.Equal("/mission/getMissionInfo", path);
+            var group = MessagePackSerializer.Deserialize<GetMissionInfoRequest>(body).TargetMissionGroupList.Single();
+            if (group != MissionGroupType.Main) return Reply(new GetMissionInfoResponse());
+            // Queue the other visit while this request holds the semaphore. Its response
+            // can only update sync data after the handler has made its outer check.
+            concurrentVisit ??= network.SendRequest<TransitionPanelPictureBookRequest, TransitionPanelPictureBookResponse>(new());
+            return Reply(new GetMissionInfoResponse
+            {
+                MissionInfoDict = new()
+                {
+                    [MissionGroupType.Main] = new MissionInfo
+                    {
+                        UserMissionDtoInfoDict = new()
+                        {
+                            [MissionType.Main] =
+                            [
+                                new() {AchievementType = MissionAchievementType.PictureBookTransitionPanel,
+                                    MissionStatusHistory = new() {[MissionStatusType.Progress] = [1184]}}
+                            ]
+                        }
+                    }
+                }
+            });
+        });
+        network = offline;
+        network.UserSyncData.HasTransitionedPanelPictureBook = false;
+        using var services = LogServices();
+        var handler = new MissionRewardHandler(NullLogger<MissionRewardHandler>.Instance, JobLog(services), services);
+
+        var missionRun = handler.ExecuteAsync(Context(network));
+        try
+        {
+            Assert.NotNull(concurrentVisit);
+            Assert.False(missionRun.IsCompleted);
+            Assert.False(network.UserSyncData.HasTransitionedPanelPictureBook);
+        }
+        finally
+        {
+            allowVisitResponse.SetResult();
+            await missionRun;
+        }
+
+        Assert.True(network.UserSyncData.HasTransitionedPanelPictureBook);
+        Assert.Equal(1, transitionRequests);
     }
 }

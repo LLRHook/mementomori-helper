@@ -12,7 +12,7 @@ All notable changes to this project are documented here.
 
 - 装备熔炼日志显示实际获得的碎片（13:2）。
 
-- 自动抽卡根据服务器轮换跳过未开放的属性祈愿，并在任务日志记录服务器拒绝的抽卡。
+- 自动抽卡根据服务器轮换跳过未开放的属性祈愿。服务器时区未知时暂停属性祈愿，并在任务日志记录服务器拒绝的抽卡。
 
 - 每日装备熔炼默认只预览。开启后仅处理通过上阵装备比较和各部位职业库存保留规则的闲置普通装备。
 - 自动镶嵌会优先用符文券和金币购买主力队职业主属性符文，以更高等级的符文替换较弱的符文。
@@ -28,7 +28,7 @@ All notable changes to this project are documented here.
 
 - Smelting logs the Fragments (13:2) actually received.
 
-- Autopilot uses the server rotation to skip closed elemental prayers and records rejected draws in the job log.
+- Autopilot skips closed elemental prayers using the server rotation and pauses them when the server clock is unavailable. Rejected draws appear in the job log.
 
 - Daily gear smelting previews surplus gear by default. Opting in smelts individual plain pieces only after checking decked gear and keeping a reserve per slot and class.
 - Socket runes uses Rune Tickets and gold on class main-stat runes for the main team and replaces weaker runes with stronger ones.

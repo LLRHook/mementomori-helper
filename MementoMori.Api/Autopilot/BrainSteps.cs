@@ -213,7 +213,8 @@ public partial class BannerAdvisor
         var list = await nm.SendRequest<GetListRequest, GetListResponse>(new GetListRequest());
         var data = nm.UserSyncData;
         var diamonds = data.GetUserItemCount(ItemType.CurrencyFree); // Count free diamonds only
-        var clock = nm.TimeServerMb == null ? new OrtegaTimeManager() : new OrtegaTimeManager(nm.TimeServerMb);
+        var timeServer = nm.TimeServerMb;
+        var clock = timeServer == null ? new OrtegaTimeManager() : new OrtegaTimeManager(timeServer);
         var serverNow = clock.GetLocalTimestamp();
         var jstNow = clock.GetJstDateTime();
         var rotation = list.GachaElementInfo;
@@ -226,11 +227,12 @@ public partial class BannerAdvisor
                 ? ResolveSelectPickup(c, list, serverNow, jstNow)
                 : (ui?.PickUpCharacterId ?? 0, false);
             var name = ui == null ? c.GachaCaseId.ToString() : TextResourceTable.Get(ui.NameKey);
-            // The list can advertise ticket buttons for all four prayers even when only one element is open.
+            // The list can advertise all four prayers. Use the server clock to evaluate their expiry.
             var closedElement = c.GachaGroupType == GachaGroupType.Element
-                && rotation is {ServerOpenElementType: not ElementType.None}
-                && c.ElementType != rotation.ServerOpenElementType
-                && ElementOpenUntil(rotation, c.ElementType) <= serverNow;
+                && (timeServer == null
+                    || (rotation is {ServerOpenElementType: not ElementType.None}
+                        && c.ElementType != rotation.ServerOpenElementType
+                        && ElementOpenUntil(rotation, c.ElementType) <= serverNow));
             var availableButtons = closedElement || (isSelectPickup && pickup == 0) ? null : c.GachaButtonInfoList;
             var diamondBtn = availableButtons?.Where(b => b.ConsumeUserItem?.ItemType == ItemType.CurrencyFree).MaxBy(b => b.LotteryCount);
             var ticketBtn = availableButtons?.Where(b => b.ConsumeUserItem?.ItemType == ItemType.GachaTicket
@@ -240,13 +242,13 @@ public partial class BannerAdvisor
             var anyTicket = c.GachaButtonInfoList?.Where(b => b.ConsumeUserItem?.ItemType == ItemType.GachaTicket).MinBy(b => b.LotteryCount)?.ConsumeUserItem;
             var tier = pickup > 0 ? _tiers.GetTier(pickup) : null;
             var worth = pickup > 0 && _tiers.Score(pickup) >= config.GachaMinPickupTier;
-            var verdict = pickup > 0
-                ? worth
-                    ? $"{(needsSelection ? "Select" : "Pull")}: {CharName(pickup)} is {tier}-tier"
-                    : $"Skip: {CharName(pickup)} is {tier ?? "unranked"} — save diamonds"
-                : closedElement ? "Elemental prayer is closed"
+            var verdict = closedElement ? "Elemental prayer is closed"
+                : pickup > 0
+                    ? worth
+                        ? $"{(needsSelection ? "Select" : "Pull")}: {CharName(pickup)} is {tier}-tier"
+                        : $"Skip: {CharName(pickup)} is {tier ?? "unranked"} — save diamonds"
                     : isSelectPickup ? "No confirmed or available pickup"
-                    : ticketBtn != null ? "Use tickets (free value)" : "Standard pool — not worth diamonds";
+                        : ticketBtn != null ? "Use tickets (free value)" : "Standard pool — not worth diamonds";
             var cost = diamondBtn?.ConsumeUserItem.ItemCount ?? 0;
             if (diamondBtn != null && worth && diamonds - cost < config.GachaDiamondReserve)
                 verdict += $" (need {cost + config.GachaDiamondReserve - diamonds:N0} more diamonds above reserve)";

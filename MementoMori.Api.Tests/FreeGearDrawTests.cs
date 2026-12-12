@@ -18,13 +18,16 @@ public partial class RewardAndBannerRegressionTests
     [InlineData(329, 330, false)]
     [InlineData(330, 330, true)]
     [InlineData(330, 331, false)]
-    public async Task FreeGear_UsesMasterGateAndOnlyAttemptsZeroCostButtons(long questId, long unlock, bool open)
+    [InlineData(330, 330, false, false)]
+    [InlineData(330, 330, false, true, true)]
+    public async Task FreeGear_UsesMasterGateAndOnlyAttemptsZeroCostButtons(long questId, long unlock, bool open,
+        bool hasUnlock = true, bool ignoredUnlock = false)
     {
-        Masters.OpenContentTable.Load(MessagePackSerializer.Serialize(new[]
-        {
-            new OpenContentMB(37, null, "", "", "", OpenContentType.QuestClear, unlock,
-                OpenCommandType.GachaEquipment, false, 0, "", 0, "", 0)
-        }));
+        OpenContentMB[] unlockRows = hasUnlock
+            ? [new(37, ignoredUnlock, "", "", "", OpenContentType.QuestClear, unlock,
+                OpenCommandType.GachaEquipment, false, 0, "", 0, "", 0)]
+            : [];
+        Masters.OpenContentTable.Load(MessagePackSerializer.Serialize(unlockRows));
         Masters.QuestTable.Load(MessagePackSerializer.ConvertFromJson($$"""[{"Id":{{unlock}},"Memo":"13-22"}]"""));
         var buttons = new List<long>();
         GachaButtonInfo Button(long id, ItemType type, int count, int draws) => new()
@@ -89,11 +92,22 @@ public partial class RewardAndBannerRegressionTests
         Assert.Equal(open ? new long[] {41, 25, 3} : [3], buttons);
 
         if (open) return;
+        if (!hasUnlock || ignoredUnlock)
+        {
+            Assert.DoesNotContain(log.Entries, e => e.Message.Contains("Free gear draws unlock"));
+            return;
+        }
+
         await new FreeGachaHandler(NullLogger<FreeGachaHandler>.Instance, JobLog(services), settings).ExecuteAsync(context);
         Assert.Equal(new long[] {3}, buttons);
         Assert.Single(log.Entries, e => e.Message.Contains("Free gear draws unlock after clearing quest 13-22"));
         context.TimeManager.SetTimeServerMb(new TimeServerMB(1, null, "", "", default, "1.00:00:00", default, default, "", []));
         await handler.ExecuteAsync(context);
         Assert.Equal(2, log.Entries.Count(e => e.Message.Contains("Free gear draws unlock after clearing quest 13-22")));
+
+        context.TimeManager.SetTimeServerMb(new TimeServerMB(1, null, "", "", default, "-1.00:00:00", default, default, "", []));
+        await handler.ExecuteAsync(context);
+        await handler.ExecuteAsync(context);
+        Assert.Equal(3, log.Entries.Count(e => e.Message.Contains("Free gear draws unlock after clearing quest 13-22")));
     }
 }
