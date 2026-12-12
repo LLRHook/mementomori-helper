@@ -40,14 +40,15 @@ public partial class ActionExecutor
                 }
             }
 
-            await RunAsync(context, handler);
+            var budget = new ActionRunBudget();
+            await RunAsync(context, handler, budget);
 
             // The handler lost the session partway and swallowed the error (the league handlers log it and stop):
             // log back in and run it once more, or a single-handler job such as the Legend League one does nothing that day.
             if (RetryAfterSessionLoss(relogged, context.AccountInfo.IsLoggedIn, context.NetworkManager.LastSessionError) && await ReloginAsync(context))
             {
                 relogged = true;
-                await RunAsync(context, handler);
+                await RunAsync(context, handler, budget);
             }
         }
     }
@@ -60,14 +61,17 @@ public partial class ActionExecutor
     public static bool RetryAfterSessionLoss(bool relogged, bool isLoggedIn, ErrorCode? lastSessionError) =>
         !isLoggedIn && CanRelogin(relogged, lastSessionError);
 
-    private async Task RunAsync(AccountContext context, IGameActionHandler handler)
+    private async Task RunAsync(AccountContext context, IGameActionHandler handler, ActionRunBudget budget)
     {
         var userId = context.AccountInfo.UserId;
         try
         {
             _logger.LogInformation("Starting action {ActionName} for user {UserId}", handler.ActionName, userId);
 
-            await handler.ExecuteAsync(context);
+            if (handler is IBudgetedActionHandler budgeted)
+                await budgeted.ExecuteAsync(context, budget);
+            else
+                await handler.ExecuteAsync(context);
 
             // A small delay between actions, to mimic a realistic pace of play
             await Task.Delay(TimeSpan.FromSeconds(2));
