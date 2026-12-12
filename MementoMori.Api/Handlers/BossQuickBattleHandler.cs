@@ -4,7 +4,7 @@ using MementoMori.Api.Services;
 using MementoMori.Ortega.Share.Data.ApiInterface.Battle;
 using MementoMori.Ortega.Share;
 using MementoMori.Ortega.Share.Data;
-using MementoMori.Ortega.Share.Data.ApiInterface.Quest;
+using MementoMori.Ortega.Share.Data.ApiInterface.User;
 using MementoMori.Ortega.Share.Data.Battle.Result;
 
 namespace MementoMori.Api.Handlers;
@@ -30,18 +30,25 @@ public partial class BossQuickBattleHandler : IGameActionHandler
 
         try
         {
-            var boss = nm.UserSyncData.UserBattleBossDtoInfo;
+            var fresh = (await nm.SendRequest<GetUserDataRequest, GetUserDataResponse>(new())).UserSyncData;
+            var boss = fresh?.UserBattleBossDtoInfo;
             if (boss == null || boss.BossClearMaxQuestId <= 0) return;
             var questId = boss.BossClearMaxQuestId;
             var quick = IsBossBattleQuickAvailable(nm.UserSyncData);
             long Tickets() => nm.UserSyncData.GetUserItemCount(ItemType.BossChallengeTicket, 1);
 
+            bool IsCurrentDay(UserSyncData data) => !context.TimeManager.IsEarlierServerDay(data.UserBattleBossDtoInfo.BossLastChallengeTime);
+            long Wins(UserSyncData data) => IsCurrentDay(data) ? data.UserBattleBossDtoInfo.BossTodayWinCount : 0;
+            long AvailableAttempts(UserSyncData data) => OrtegaConst.BattleBoss.MaxBossBattleFreeCount
+                + (IsCurrentDay(data) ? data.UserBattleBossDtoInfo.BossTodayUseTicketCount
+                    + data.UserBattleBossDtoInfo.BossTodayUseCurrencyCount - data.UserBattleBossDtoInfo.BossTodayWinCount : 0);
+
             long Diamonds() => nm.UserSyncData.GetUserItemCount(ItemType.CurrencyFree, isAnyCurrency: true);
 
             async Task<bool> ReplayAsync(int count)
             {
-                var wins = nm.UserSyncData.UserBattleBossDtoInfo.BossTodayWinCount;
-                bool CanReplay(UserSyncData data) => data.UserBattleBossDtoInfo.BossTodayWinCount == wins
+                var wins = Wins(nm.UserSyncData);
+                bool CanReplay(UserSyncData data) => Wins(data) == wins
                     && AvailableAttempts(data) >= count;
                 var diamonds = Diamonds();
                 var reward = quick
@@ -56,7 +63,7 @@ public partial class BossQuickBattleHandler : IGameActionHandler
                     return false;
                 }
 
-                if (reward == null || nm.UserSyncData.UserBattleBossDtoInfo.BossTodayWinCount - wins != count)
+                if (reward == null || Wins(nm.UserSyncData) - wins != count)
                 {
                     await _jobLogger.LogAsync(userId, "Boss replay did not confirm all rewards. Stopping replays.", "Warning");
                     return false;
@@ -75,7 +82,7 @@ public partial class BossQuickBattleHandler : IGameActionHandler
                 remaining = AvailableAttempts(nm.UserSyncData);
             }
 
-            var budget = Tickets();
+            var budget = Math.Min(Tickets(), fresh.GetUserItemCount(ItemType.BossChallengeTicket, 1));
             for (var i = 0L; i < budget; i++)
             {
                 var before = Tickets();
@@ -112,13 +119,6 @@ public partial class BossQuickBattleHandler : IGameActionHandler
             await _jobLogger.LogAsync(userId, Text.T("BossQuickFailed", ex.Message), "Error");
             throw;
         }
-    }
-
-    private static long AvailableAttempts(UserSyncData data)
-    {
-        var boss = data.UserBattleBossDtoInfo;
-        return OrtegaConst.BattleBoss.MaxBossBattleFreeCount + boss.BossTodayUseTicketCount
-            + boss.BossTodayUseCurrencyCount - boss.BossTodayWinCount;
     }
 
     internal static bool IsBossBattleQuickAvailable(UserSyncData data)

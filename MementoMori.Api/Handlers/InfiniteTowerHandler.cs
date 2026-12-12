@@ -5,6 +5,7 @@ using MementoMori.Ortega.Share;
 using MementoMori.Ortega.Share.Data;
 using MementoMori.Ortega.Share.Data.DtoInfo;
 using MementoMori.Ortega.Share.Data.ApiInterface.TowerBattle;
+using MementoMori.Ortega.Share.Data.ApiInterface.User;
 using MementoMori.Ortega.Share.Enums;
 
 namespace MementoMori.Api.Handlers;
@@ -30,9 +31,10 @@ public partial class InfiniteTowerHandler : IGameActionHandler
 
         try
         {
-            UserTowerBattleDtoInfo? Tower() =>
-                nm.UserSyncData.UserTowerBattleDtoInfos?.FirstOrDefault(d => d.TowerType == TowerType.Infinite);
-            var tower = Tower();
+            var fresh = (await nm.SendRequest<GetUserDataRequest, GetUserDataResponse>(new())).UserSyncData;
+            static UserTowerBattleDtoInfo? Tower(UserSyncData? data) =>
+                data?.UserTowerBattleDtoInfos?.FirstOrDefault(d => d.TowerType == TowerType.Infinite);
+            var tower = Tower(fresh);
             if (tower == null || tower.MaxTowerBattleId <= 0)
             {
                 await _jobLogger.LogAsync(userId, Text.T("TowerInfiniteNoData"));
@@ -42,15 +44,17 @@ public partial class InfiniteTowerHandler : IGameActionHandler
             var floor = tower.MaxTowerBattleId;
             var quick = BossQuickBattleHandler.IsBossBattleQuickAvailable(nm.UserSyncData);
             long Tickets() => nm.UserSyncData.GetUserItemCount(ItemType.TowerBattleTicket, 1);
-            int AvailableAttempts() => Tower() is { } state
-                ? OrtegaConst.TowerBattle.FreeCountPerDay + state.BoughtCount - state.TodayBattleCount : 0;
+            bool IsCurrentDay(UserTowerBattleDtoInfo state) => !context.TimeManager.IsEarlierServerDay(state.LastUpdateTime);
+            int Battles(UserSyncData data) => Tower(data) is { } state && IsCurrentDay(state) ? state.TodayBattleCount : 0;
+            int AvailableAttempts(UserSyncData data) => OrtegaConst.TowerBattle.FreeCountPerDay
+                + (Tower(data) is { } state && IsCurrentDay(state) ? state.BoughtCount - state.TodayBattleCount : 0);
 
             long Diamonds() => nm.UserSyncData.GetUserItemCount(ItemType.CurrencyFree, isAnyCurrency: true);
 
             async Task<bool> ReplayAsync(int count)
             {
-                var battles = Tower()!.TodayBattleCount;
-                bool CanReplay(UserSyncData _) => Tower()?.TodayBattleCount == battles && AvailableAttempts() >= count;
+                var battles = Battles(nm.UserSyncData);
+                bool CanReplay(UserSyncData data) => Battles(data) == battles && AvailableAttempts(data) >= count;
                 var diamonds = Diamonds();
                 var reward = quick
                     ? (await nm.SendRequestIfAsync<TowerBattleQuickRequest, TowerBattleQuickResponse>(new()
@@ -67,7 +71,7 @@ public partial class InfiniteTowerHandler : IGameActionHandler
                     return false;
                 }
 
-                if (reward == null || Tower()?.TodayBattleCount - battles != count)
+                if (reward == null || Battles(nm.UserSyncData) - battles != count)
                 {
                     await _jobLogger.LogAsync(userId, "Tower of Infinity replay did not confirm all rewards. Stopping replays.", "Warning");
                     return false;
@@ -77,15 +81,15 @@ public partial class InfiniteTowerHandler : IGameActionHandler
                 return true;
             }
 
-            var remaining = AvailableAttempts();
+            var remaining = AvailableAttempts(nm.UserSyncData);
             while (remaining > 0)
             {
                 var count = quick ? Math.Min(remaining, OrtegaConst.TowerBattle.FreeCountPerDay) : 1;
                 if (!await ReplayAsync(count)) return;
-                remaining = AvailableAttempts();
+                remaining = AvailableAttempts(nm.UserSyncData);
             }
 
-            var budget = Tickets();
+            var budget = Math.Min(Tickets(), fresh.GetUserItemCount(ItemType.TowerBattleTicket, 1));
             for (var i = 0L; i < budget; i++)
             {
                 var before = Tickets();
@@ -94,7 +98,7 @@ public partial class InfiniteTowerHandler : IGameActionHandler
                 var purchased = await nm.SendRequestIfAsync<BuyRequest, BuyResponse>(new()
                 {
                     BuyCount = 1, IsCurrency = false, TargetTowerType = TowerType.Infinite
-                }, _ => Tickets() == before && AvailableAttempts() == 0);
+                }, data => Tickets() == before && AvailableAttempts(data) == 0);
                 if (Diamonds() < diamonds)
                 {
                     await _jobLogger.LogAsync(userId, "Tower of Infinity ticket purchases stopped after the diamond balance decreased.", "Error");
@@ -102,7 +106,7 @@ public partial class InfiniteTowerHandler : IGameActionHandler
                 }
 
                 if (purchased?.UserSyncData?.UserTowerBattleDtoInfos?.Any(d => d.TowerType == TowerType.Infinite) != true
-                    || Tickets() != before - 1 || AvailableAttempts() != 1)
+                    || Tickets() != before - 1 || AvailableAttempts(nm.UserSyncData) != 1)
                 {
                     await _jobLogger.LogAsync(userId, "Tower ticket purchase did not confirm one debit and one replay. Stopping replays.", "Warning");
                     return;
