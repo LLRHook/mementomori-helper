@@ -3,8 +3,10 @@ using MementoMori.Api.Infrastructure;
 using MementoMori.Api.Models;
 using MementoMori.Api.Services;
 using MementoMori.Ortega.Share;
+using MementoMori.Ortega.Share.Data;
 using MementoMori.Ortega.Share.Data.ApiInterface.Item;
 using MementoMori.Ortega.Share.Enums;
+using MementoMori.Ortega.Share.Master.Data;
 
 namespace MementoMori.Api.Handlers;
 
@@ -15,6 +17,10 @@ namespace MementoMori.Api.Handlers;
 [AutoConstructor]
 public partial class AutoUseItemsHandler : IGameActionHandler
 {
+    private const long RareShardChestId = 27;
+    private const long SuperRareShardChestId = 28;
+    private const int PullHeadroom = 10;
+
     private readonly ILogger<AutoUseItemsHandler> _logger;
     private readonly JobLogger _jobLogger;
     private readonly PlayerSettingService _playerSettingService;
@@ -59,32 +65,21 @@ public partial class AutoUseItemsHandler : IGameActionHandler
                         treasureChestMb.TreasureChestLotteryType != TreasureChestLotteryType.Random)
                         continue;
 
-                    if (userItemDtoInfo.ItemCount < treasureChestMb.MinOpenCount)
-                        continue;
-
-                    long openCount;
-                    if (treasureChestMb.ChestKeyItemId > 0)
-                    {
-                        var keyCount = nm.UserSyncData.GetUserItemCount(ItemType.TreasureChestKey, treasureChestMb.ChestKeyItemId);
-                        var available = Math.Min(userItemDtoInfo.ItemCount, keyCount);
-                        if (available <= 0) continue;
-                        openCount = available / treasureChestMb.MinOpenCount * treasureChestMb.MinOpenCount;
-                    }
-                    else
-                    {
-                        openCount = userItemDtoInfo.ItemCount / treasureChestMb.MinOpenCount * treasureChestMb.MinOpenCount;
-                    }
-
+                    var shards = treasureChestMb.Id is RareShardChestId or SuperRareShardChestId;
+                    var openCount = OpenCount(nm.UserSyncData, treasureChestMb, shards);
                     if (openCount <= 0) continue;
 
                     try
                     {
-                        await nm.SendRequest<OpenTreasureChestRequest, OpenTreasureChestResponse>(
-                            new OpenTreasureChestRequest
-                            {
-                                OpenCount = (int) openCount,
-                                TreasureChestId = treasureChestMb.Id
-                            });
+                        var request = new OpenTreasureChestRequest {OpenCount = openCount, TreasureChestId = treasureChestMb.Id};
+                        var response = await nm.SendRequestIfAsync<OpenTreasureChestRequest, OpenTreasureChestResponse>(
+                            request, data => OpenCount(data, treasureChestMb, shards) >= openCount);
+                        if (response == null) continue;
+                        if (shards)
+                        {
+                            var name = TextResourceTable.Get(treasureChestMb.NameKey);
+                            await _jobLogger.LogAsync(userId, $"Opened {name} ×{openCount / treasureChestMb.MinOpenCount} ({openCount:N0} shards)");
+                        }
                         openedCount++;
                         successOpen = true;
                     }
@@ -111,4 +106,31 @@ public partial class AutoUseItemsHandler : IGameActionHandler
             _logger.LogWarning(ex, "Failed to auto-use items for user {UserId}", userId);
         }
     }
+    private static int OpenCount(UserSyncData data, TreasureChestMB chest, bool shards)
+    {
+        if (chest.MinOpenCount <= 0) return 0;
+
+        var available = data.GetUserItemCount(ItemType.TreasureChest, chest.Id);
+        if (chest.ChestKeyItemId > 0)
+            available = Math.Min(available, data.GetUserItemCount(ItemType.TreasureChestKey, chest.ChestKeyItemId));
+        if (shards)
+        {
+            // Every shard bundle gives one character.
+            available = Math.Min(available, CharacterRewardSlots(data) * chest.MinOpenCount);
+        }
+
+        return (int) (Math.Min(available, int.MaxValue) / chest.MinOpenCount * chest.MinOpenCount);
+    }
+
+    private static long CharacterRewardSlots(UserSyncData data)
+    {
+        if (data.UserBoxSizeDtoInfo == null || data.UserStatusDtoInfo == null || data.UserCharacterDtoInfos == null)
+            return 0;
+
+        var box = Masters.CharacterBoxSizeTable.GetById(data.UserBoxSizeDtoInfo.CharacterBoxSizeId);
+        var vip = Masters.VipTable.GetByLevel(data.UserStatusDtoInfo.Vip);
+        return box == null || vip == null ? 0
+            : Math.Max(0, box.BoxSize + vip.MaxCharacterBoxPlus - data.UserCharacterDtoInfos.Count - PullHeadroom);
+    }
+
 }

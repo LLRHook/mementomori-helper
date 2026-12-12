@@ -6,6 +6,8 @@ All notable changes to this project are documented here.
 
 ### 中文
 
+- 自动使用魔女心片（R/SR）时，每 60 片按 1 个角色计算，并为祈愿预留 10 个角色栏位。
+
 - 等级链接 120：仅在启用素材升阶时按需求保留同属性 SR+ 素材，并按属性记录库存与需求。自动升阶可完成合规的 R+ → SR → SR+ 合成链，基准队伍优先保留更容易继续升阶的角色。重置等级前会重新确认阵容与基准队伍，每个任务最多重置 5 次，每个服务器日（04:00 起）最多尝试 20 次，重启后仍计数，并保留至少 3,000 免费钻石。仅在跳过原因发生变化时记录。未评级的原生 SR 角色不会作为异名素材。
 
 - 任务奖励处理会完成首次访问拼图图鉴任务，并领取服务器标记为可领取的钻石。
@@ -23,6 +25,8 @@ All notable changes to this project are documented here.
 - 基础魔女称号的评级回退仅适用于光冥属性。
 
 ### English
+
+- Auto-use counts one character per 60 Witch’s Shards (R/SR) and leaves 10 character-box slots for summons.
 
 - At the Level Link 120 wall, autopilot reserves only the eligible SR+ copies needed by team and base candidates when fodder rank-up is enabled, protects every saved deck, finishes eligible fodder chains when possible, and logs stock and demand by element. Base promotion favors characters with a path past 120 and checks the current base and saved decks before resetting levels. Unranked base-SR characters are ineligible as cross-character fodder. Level reset attempts are capped at five per job and 20 per server day (starting at 04:00), persist across helper restarts, and keep at least 3,000 free diamonds. Skipped resets are logged when the reason changes.
 
