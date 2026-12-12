@@ -25,6 +25,8 @@ internal static class WitchInvitation
 
     internal static (long CharacterId, string Reason) Pick(UserSyncData data, TierListService tiers, bool withFodder)
     {
+        if (data.UserCharacterDtoInfos == null) return (0, "");
+
         var choices = ChoiceIds.Select(Masters.CharacterTable.GetById)
             .Where(c => c is {IsIgnore: not true, RarityFlags: CharacterRarityFlags.SR, ElementType: not ElementType.None})
             .ToList();
@@ -38,7 +40,9 @@ internal static class WitchInvitation
             var pairs = data.UserCharacterDtoInfos.Where(c => c.RarityFlags == CharacterRarityFlags.SR && choiceSet.Contains(c.CharacterId));
             var best = (from demand in fodder.Demands.Values
                         where balance[demand.Element].Shortfall > 0 && demand.Available.Count < demand.Need
-                        from pair in pairs.Where(c => fodder.CanUseOther(demand.Target, c)).GroupBy(c => c.CharacterId)
+                        from pair in pairs.Where(c => SsrFodder.IsSpecial(demand.Element)
+                            ? fodder.CanUseDuplicate(demand.Target, c)
+                            : fodder.CanUseOther(demand.Target, c)).GroupBy(c => c.CharacterId)
                         where pair.Count() % 2 == 1
                         let immediate = demand.Available.Count + 1 == demand.Need
                         orderby immediate descending, balance[demand.Element].Shortfall descending, pair.Key

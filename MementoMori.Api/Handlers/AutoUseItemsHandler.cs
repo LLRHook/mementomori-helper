@@ -15,10 +15,9 @@ namespace MementoMori.Api.Handlers;
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
-public partial class AutoUseItemsHandler : IGameActionHandler
+public partial class AutoUseItemsHandler : IBudgetedActionHandler
 {
-    private const long RareShardChestId = 27;
-    private const long SuperRareShardChestId = 28;
+    private const int MaxInvitationAttempts = 1;
     private const int PullHeadroom = 10;
 
     private readonly ILogger<AutoUseItemsHandler> _logger;
@@ -28,7 +27,11 @@ public partial class AutoUseItemsHandler : IGameActionHandler
 
     public string ActionName => Text.T("ActionAutoUseItems");
 
-    public async Task ExecuteAsync(AccountContext context)
+    public Task ExecuteAsync(AccountContext context) => ExecuteAsync(context, new());
+
+    Task IBudgetedActionHandler.ExecuteAsync(AccountContext context, ActionRunBudget budget) => ExecuteAsync(context, budget);
+
+    private async Task ExecuteAsync(AccountContext context, ActionRunBudget budget)
     {
         var userId = context.AccountInfo.UserId;
         var nm = context.NetworkManager;
@@ -47,7 +50,6 @@ public partial class AutoUseItemsHandler : IGameActionHandler
             // The item type setting is not in the UI and was always empty → previously no chest was ever opened; the AutoUseItems switch is enough
 
             var openedCount = 0;
-            var invitationOpened = false;
             var maxIterations = 20; // prevent an infinite loop
             var iterations = 0;
 
@@ -65,7 +67,7 @@ public partial class AutoUseItemsHandler : IGameActionHandler
 
                     if (treasureChestMb.Id == WitchInvitation.ChestId)
                     {
-                        if (invitationOpened || !WitchInvitation.IsSupported(treasureChestMb) || CharacterRewardSlots(nm.UserSyncData) == 0) continue;
+                        if (budget.Attempts >= MaxInvitationAttempts || !WitchInvitation.IsSupported(treasureChestMb)) continue;
 
                         var config = await _playerSettingService.GetSettingAsync<AutopilotConfig>(userId, AutopilotJob.SettingKey) ?? new();
                         var (choice, reason) = WitchInvitation.Pick(nm.UserSyncData, _tiers, config.RankUpWithFodder);
@@ -83,7 +85,8 @@ public partial class AutoUseItemsHandler : IGameActionHandler
                                 },
                                 data => data.GetUserItemCount(ItemType.TreasureChest, WitchInvitation.ChestId) > 0
                                     && CharacterRewardSlots(data) > 0
-                                    && WitchInvitation.Pick(data, _tiers, config.RankUpWithFodder).CharacterId == choice);
+                                    && WitchInvitation.Pick(data, _tiers, config.RankUpWithFodder).CharacterId == choice
+                                    && budget.TryTake(MaxInvitationAttempts));
                             if (response == null) continue;
                             await _jobLogger.LogAsync(userId, pick);
                         }
@@ -93,7 +96,6 @@ public partial class AutoUseItemsHandler : IGameActionHandler
                             return;
                         }
 
-                        invitationOpened = true;
                         openedCount++;
                         successOpen = true;
                         continue;
@@ -103,17 +105,17 @@ public partial class AutoUseItemsHandler : IGameActionHandler
                         treasureChestMb.TreasureChestLotteryType != TreasureChestLotteryType.Random)
                         continue;
 
-                    var shards = treasureChestMb.Id is RareShardChestId or SuperRareShardChestId;
-                    var openCount = OpenCount(nm.UserSyncData, treasureChestMb, shards);
+                    var charactersPerOpen = CharacterRewardsPerOpen(treasureChestMb);
+                    var openCount = OpenCount(nm.UserSyncData, treasureChestMb, charactersPerOpen);
                     if (openCount <= 0) continue;
 
                     try
                     {
                         var request = new OpenTreasureChestRequest {OpenCount = openCount, TreasureChestId = treasureChestMb.Id};
                         var response = await nm.SendRequestIfAsync<OpenTreasureChestRequest, OpenTreasureChestResponse>(
-                            request, data => OpenCount(data, treasureChestMb, shards) >= openCount);
+                            request, data => OpenCount(data, treasureChestMb, charactersPerOpen) >= openCount);
                         if (response == null) continue;
-                        if (shards)
+                        if (charactersPerOpen > 0 && treasureChestMb.MinOpenCount > 1)
                         {
                             var name = TextResourceTable.Get(treasureChestMb.NameKey);
                             await _jobLogger.LogAsync(userId, $"Opened {name} ×{openCount / treasureChestMb.MinOpenCount} ({openCount:N0} shards)");
@@ -124,6 +126,7 @@ public partial class AutoUseItemsHandler : IGameActionHandler
                     catch (Exception ex)
                     {
                         _logger.LogWarning(ex, "Failed to open chest {ChestId} for user {UserId}", treasureChestMb.Id, userId);
+                        if (ex is NetworkManager.ApiErrorException {MayHaveLostSession: true}) return;
                     }
                 }
 
@@ -144,20 +147,25 @@ public partial class AutoUseItemsHandler : IGameActionHandler
             _logger.LogWarning(ex, "Failed to auto-use items for user {UserId}", userId);
         }
     }
-    private static int OpenCount(UserSyncData data, TreasureChestMB chest, bool shards)
+
+    private static long CharacterRewardsPerOpen(TreasureChestMB chest) =>
+        (chest.TreasureChestItemIdList ?? []).Select(Masters.TreasureChestItemTable.GetById).Sum(item =>
+            item?.TreasureChestItemListType == TreasureChestItemListType.GachaLotteryItemList ? 1L
+                : item?.FixItemList?.Where(reward => reward.FixItem?.ItemType == ItemType.Character)
+                    .Sum(reward => reward.FixItem.ItemCount) ?? 0);
+
+    private static int OpenCount(UserSyncData data, TreasureChestMB chest, long charactersPerOpen)
     {
         if (chest.MinOpenCount <= 0) return 0;
 
         var available = data.GetUserItemCount(ItemType.TreasureChest, chest.Id);
         if (chest.ChestKeyItemId > 0)
             available = Math.Min(available, data.GetUserItemCount(ItemType.TreasureChestKey, chest.ChestKeyItemId));
-        if (shards)
-        {
-            // Every shard bundle gives one character.
-            available = Math.Min(available, CharacterRewardSlots(data) * chest.MinOpenCount);
-        }
+        var bundles = Math.Min(available, int.MaxValue) / chest.MinOpenCount;
+        if (charactersPerOpen > 0)
+            bundles = Math.Min(bundles, CharacterRewardSlots(data) / charactersPerOpen);
 
-        return (int) (Math.Min(available, int.MaxValue) / chest.MinOpenCount * chest.MinOpenCount);
+        return (int) (bundles * chest.MinOpenCount);
     }
 
     private static long CharacterRewardSlots(UserSyncData data)

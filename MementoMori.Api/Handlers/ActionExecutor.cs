@@ -26,6 +26,8 @@ public partial class ActionExecutor
     {
         var userId = context.AccountInfo.UserId;
         var relogged = false;
+        // The daily job runs item use before and after free gacha.
+        var itemUseBudget = new ActionRunBudget();
 
         foreach (var handler in handlers)
         {
@@ -44,7 +46,7 @@ public partial class ActionExecutor
                 }
             }
 
-            var budget = new ActionRunBudget();
+            var budget = handler is AutoUseItemsHandler ? itemUseBudget : new ActionRunBudget();
             await RunAsync(context, handler, budget, delay);
 
             // The handler lost the session partway and swallowed the error (the league handlers log it and stop):

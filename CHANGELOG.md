@@ -6,9 +6,9 @@ All notable changes to this project are documented here.
 
 ### 中文
 
-- 魔女邀请函优先选择能组成合规 SR+ 素材并推动 SSR 升阶的角色，否则按评级和属性素材缺口选择。
+- 每个任务最多尝试开启一次魔女邀请函，重新登录重试时沿用同一额度。优先选择能组成合规 SR+ 素材并推动 SSR 升阶的角色，光暗角色只使用同名素材，否则按评级和属性素材缺口选择。
 
-- 自动使用魔女心片（R/SR）时，每 60 片按 1 个角色计算，并为祈愿预留 10 个角色栏位。
+- 自动开启有角色奖励的宝箱（包括魔女心片和魔女之信）时，根据奖励类型计算角色数量，并为祈愿预留 10 个角色栏位。
 
 - 等级链接 120：仅在启用素材升阶时按需求保留同属性 SR+ 素材，并按属性记录库存与需求。自动升阶可完成合规的 R+ → SR → SR+ 合成链，基准队伍优先保留更容易继续升阶的角色。重置等级前会重新确认阵容与基准队伍，每个任务最多重置 5 次，每个服务器日（04:00 起）最多尝试 20 次，重启后仍计数，并保留至少 3,000 免费钻石。仅在跳过原因发生变化时记录。未评级的原生 SR 角色不会作为异名素材。
 
@@ -28,9 +28,9 @@ All notable changes to this project are documented here.
 
 ### English
 
-- Witch’s Invitation prioritizes a duplicate that makes eligible SR+ fodder for a protected SSR target. Otherwise it picks by tier, then elemental SR+ shortfall.
+- Witch’s Invitation prioritizes an eligible SR pair for a protected SSR target. Light and Dark upgrades require same-name fodder. Other picks are ranked by tier, then elemental SR+ shortfall. A job can attempt one Invitation, including across a session retry.
 
-- Auto-use counts one character per 60 Witch’s Shards (R/SR) and leaves 10 character-box slots for summons.
+- Auto-use reserves 10 character-box slots for summons when opening chests with character rewards, including Witch’s Shards and Letters.
 
 - At the Level Link 120 wall, autopilot reserves only the eligible SR+ copies needed by team and base candidates when fodder rank-up is enabled, protects every saved deck, finishes eligible fodder chains when possible, and logs stock and demand by element. Base promotion favors characters with a path past 120 and checks the current base and saved decks before resetting levels. Unranked base-SR characters are ineligible as cross-character fodder. Level reset attempts are capped at five per job and 20 per server day (starting at 04:00), persist across helper restarts, and keep at least 3,000 free diamonds. Skipped resets are logged when the reason changes.
 

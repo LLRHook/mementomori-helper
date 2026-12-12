@@ -48,8 +48,8 @@ Everything upstream has, plus:
 - **Mission rewards**: uses the mission group’s activity reward thresholds and claims rewards still marked available after the group ends. It also visits the Panel Index when the one-time mission is pending and claims the 20 diamonds once available.
 - **Built-in character tiers**: matches titled variants by official name or whole-word title qualifiers and the same element. The base-tier fallback for standard witch titles applies to Light and Dark.
 - **Free equipment summons** use only zero-cost buttons after the required quest clear and log the gate once per server day if it is still closed.
-- **Witch’s Invitation** chooses one character at a time, prioritizing an eligible SR pair that advances a protected SSR upgrade, then falling back to tier and elemental fodder demand.
-- **Witch’s Shards** open in 60-shard bundles within the current character-box capacity, leaving room for a ten-pull.
+- **Witch’s Invitation** is limited to one attempt per job, including session retries. It prioritizes an eligible SR pair that advances a protected SSR upgrade, using same-name fodder for Light and Dark, then falls back to tier and elemental fodder demand.
+- **Character reward chests**, including Witch’s Shards and Letters, open within the current character-box capacity and leave room for a ten-pull.
 - **Elemental prayers** use the current server rotation when the server clock is known. Tickets of Souls favor the open element with the largest SR+ fodder shortfall. The job log records rejected draws.
 - **Selectable pickup banners**: previews the best pickup and confirms it before an eligible autopilot draw. Existing selections and the standard Wish List are preserved. Automatic selection is skipped when cases of the same type overlap.
 - **CI**: build and test on every pull request
