@@ -45,7 +45,7 @@ Everything upstream has, plus:
 - **Socket runes** trades Rune Tickets and gold for main-stat runes and upgrades the main team’s weakest eligible sockets.
 - **Buy gear upgrades** is an opt-in autopilot step that assigns owned spares first and buys up to three strict upgrades for characters in decks 1–7 with Fragments or Holy Fragments.
 - **Smelt junk gear** runs a daily dry run and lists candidates in the job log. After reviewing the preview, enable casting with `POST /api/settings/{userId}/smelting` and `{"enabled":true}`. It keeps five plain spare pieces per slot and class and casts at most 300 eligible pieces per run, and logs the Fragments received.
-- **Mission rewards**: uses the mission group’s activity reward thresholds and claims rewards still marked available after the group ends.
+- **Mission rewards**: uses the mission group’s activity reward thresholds and claims rewards still marked available after the group ends. It also visits the Panel Index when the one-time mission is pending and claims the 20 diamonds once available.
 - **Built-in character tiers**: matches titled variants by official name or whole-word title qualifiers and the same element. The base-tier fallback for standard witch titles applies to Light and Dark.
 - **Free equipment summons** use only zero-cost buttons after the required quest clear and log the gate once per server day if it is still closed.
 - **Elemental prayers** use the current server rotation, and the job log records rejected draws.

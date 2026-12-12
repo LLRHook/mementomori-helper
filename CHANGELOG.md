@@ -6,6 +6,8 @@ All notable changes to this project are documented here.
 
 ### 中文
 
+- 任务奖励处理会完成首次访问拼图图鉴任务，并领取服务器标记为可领取的钻石。
+
 - 免费武具祈愿遵守主线解锁条件，只使用零成本按钮，且每个服务器日最多记录一次未解锁提示。
 
 - 新增可选的自动购买装备步骤。先分配已有备用装备，仅为已上阵角色购买可穿戴且战力更高的装备，每次最多三件，只使用碎片和圣碎片。
@@ -20,6 +22,8 @@ All notable changes to this project are documented here.
 - 基础魔女称号的评级回退仅适用于光冥属性。
 
 ### English
+
+- Mission rewards visit the Panel Index once when its first-visit mission is pending and claim the diamonds when the server marks them ready.
 
 - Free equipment summons honor the master-table quest unlock, use only zero-cost buttons, and log the lock once per server day.
 
