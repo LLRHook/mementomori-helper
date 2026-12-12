@@ -17,6 +17,8 @@ public class TimeManager
 
     public TimeSpan DiffFromUtc => TimeSpan.FromMilliseconds(_inner.DifferenceFromUtc);
 
+    internal bool HasServerClock { get; private set; }
+
     public DateTime ServerNow => _inner.GetLocalDateTime();
 
     /// <summary>The current server day starts at 04:00, with both timestamps on the server wall clock.</summary>
@@ -43,6 +45,7 @@ public class TimeManager
         }
 
         _inner = new OrtegaTimeManager(timeServerMb);
+        HasServerClock = true;
     }
 
     public bool IsInTime(IHasStartEndTime hasStartEndTime)

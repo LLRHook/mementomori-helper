@@ -184,7 +184,7 @@ public partial class RewardAndBannerRegressionTests
         using var services = LogServices(log);
         var logger = JobLog(services);
 
-        await new AutoPromoteBaseHandler(new GrowthTracker(db, logger), tiers, PathSettings(db), logger).ExecuteAsync(Context(network));
+        await new AutoPromoteBaseHandler(new GrowthTracker(db, logger), tiers, PathSettings(db), logger).ExecuteAsync(ResetPathContext(network));
 
         Assert.Equal(expected, calls.Count);
         Assert.Contains(log.Entries, e => e.Message.Contains("skipped reset") && e.Message.Contains(reason));
@@ -213,13 +213,21 @@ public partial class RewardAndBannerRegressionTests
         using var services = LogServices();
         var logger = JobLog(services);
         IBudgetedActionHandler handler = new AutoPromoteBaseHandler(new GrowthTracker(db, logger), tiers, PathSettings(db), logger);
-        var context = Context(network);
-        var budget = new ActionRunBudget();
+        var context = ResetPathContext(network);
+        network.SessionLost += () => context.AccountInfo.IsLoggedIn = false;
+        var executor = new ActionExecutor(NullLogger<ActionExecutor>.Instance, logger, services);
+        var relogins = 0;
 
-        var noSession = await Assert.ThrowsAsync<NetworkManager.ApiErrorException>(() => handler.ExecuteAsync(context, budget));
-        Assert.Equal(ErrorCode.CommonNoSession, noSession.ErrorCode);
-        Assert.Equal(3, calls.Count);
-        await handler.ExecuteAsync(context, budget);
+        await executor.ExecuteActionsAsync(context, [handler], account =>
+        {
+            relogins++;
+            Assert.Equal(3, calls.Count);
+            Assert.Equal(ErrorCode.CommonNoSession, network.LastSessionError);
+            account.AccountInfo.IsLoggedIn = true;
+            return Task.FromResult(true);
+        }, () => Task.CompletedTask);
+
+        Assert.Equal(1, relogins);
 
         Assert.Equal(5, calls.Count);
         Assert.Equal(3300, free);
@@ -255,7 +263,7 @@ public partial class RewardAndBannerRegressionTests
         using var services = LogServices(log);
         var logger = JobLog(services);
 
-        await new AutoPromoteBaseHandler(new GrowthTracker(db, logger), tiers, PathSettings(db), logger).ExecuteAsync(Context(network));
+        await new AutoPromoteBaseHandler(new GrowthTracker(db, logger), tiers, PathSettings(db), logger).ExecuteAsync(ResetPathContext(network));
 
         Assert.Equal(new[] {"safe"}, calls);
         Assert.Contains(log.Entries, e => e.Message.Contains("base five still need the copy"));
@@ -306,7 +314,7 @@ public partial class RewardAndBannerRegressionTests
         using var services = LogServices(log);
         var logger = JobLog(services);
 
-        await new AutoPromoteBaseHandler(new GrowthTracker(db, logger), tiers, PathSettings(db), logger).ExecuteAsync(Context(network));
+        await new AutoPromoteBaseHandler(new GrowthTracker(db, logger), tiers, PathSettings(db), logger).ExecuteAsync(ResetPathContext(network));
 
         Assert.Equal(new[] {"incoming-first", "old-first", "promotion logged", "incoming-second", "promotion logged", "old-second"}, timeline);
     }
@@ -331,11 +339,18 @@ public partial class RewardAndBannerRegressionTests
         using var services = LogServices(log);
         var logger = JobLog(services);
 
-        await new AutoPromoteBaseHandler(new GrowthTracker(db, logger), tiers, PathSettings(db), logger).ExecuteAsync(Context(network));
+        await new AutoPromoteBaseHandler(new GrowthTracker(db, logger), tiers, PathSettings(db), logger).ExecuteAsync(ResetPathContext(network));
 
         Assert.Equal(new[] {"first"}, calls);
         Assert.Contains(log.Entries, e => e.Message.Contains("free-diamond debit") && e.Level == "Warning");
         Assert.Contains(log.Entries, e => e.Message.Contains("skipped reset") && e.Message.Contains("could not be confirmed"));
+    }
+
+    private static AccountContext ResetPathContext(NetworkManager network)
+    {
+        var context = Context(network);
+        context.TimeManager.SetTimeServerMb(new TimeServerMB(4, null, "", "", default, "-07:00:00", default, default, "", []));
+        return context;
     }
 
     private static UserCharacterDtoInfo PathCopy(string guid, long id, CharacterRarityFlags rarity, long level = 1) =>

@@ -119,7 +119,7 @@ public partial class PlayerSettingService
     public async Task<Dictionary<string, object?>> GetAllSettingsAsync(long userId)
     {
         var entities = await _fsql.Select<PlayerSettingEntity>()
-            .Where(s => s.UserId == userId)
+            .Where(s => s.UserId == userId && s.SettingKey != LevelResetAllowanceKey)
             .ToListAsync();
 
         return entities.ToDictionary(
@@ -197,6 +197,50 @@ public partial class PlayerSettingService
             AutoBountyQuestReward = true
         };
         await SaveSettingAsync(userId, SettingKeys.AutoJob, autoJob);
+    }
+
+    internal const string LevelResetAllowanceKey = "internal-level-reset-allowance";
+
+    internal async Task<bool> TryReserveLevelResetAsync(long userId, long dayStart, int limit)
+    {
+        // A single conditional upsert keeps the last slot exclusive even across helper processes.
+        // Keep the stored JSON shape compatible with allowances written by earlier builds.
+        const string reserve = """
+            INSERT INTO PlayerSettingEntity (UserId, SettingKey, JsonValue, UpdatedAt)
+            VALUES (@userId, @settingKey, json_object('DayStart', @dayStart, 'Attempts', 1), @updatedAt)
+            ON CONFLICT (UserId, SettingKey) DO UPDATE SET
+                JsonValue = json_object('DayStart', @dayStart, 'Attempts',
+                    CASE WHEN json_extract(JsonValue, '$.DayStart') = @dayStart
+                        THEN json_extract(JsonValue, '$.Attempts') + 1 ELSE 1 END),
+                UpdatedAt = excluded.UpdatedAt
+            WHERE CASE WHEN json_valid(JsonValue) THEN
+                json_type(JsonValue, '$.DayStart') = 'integer'
+                AND json_extract(JsonValue, '$.DayStart') BETWEEN 1 AND @dayStart
+                AND json_type(JsonValue, '$.Attempts') = 'integer'
+                AND json_extract(JsonValue, '$.Attempts') BETWEEN 1 AND 2147483647
+                AND (json_extract(JsonValue, '$.DayStart') < @dayStart
+                    OR json_extract(JsonValue, '$.Attempts') < @limit)
+                ELSE 0 END
+            """;
+        if (_fsql.CodeFirst.IsAutoSyncStructure) _fsql.CodeFirst.SyncStructure<PlayerSettingEntity>();
+        var reserved = await _fsql.Ado.ExecuteNonQueryAsync(reserve,
+            new {userId, settingKey = LevelResetAllowanceKey, dayStart, limit, updatedAt = DateTime.Now});
+        if (reserved == 1) return true;
+
+        // Diagnose a blocked row without making another write. Keep malformed or future rows intact.
+        var row = await _fsql.Select<PlayerSettingEntity>()
+            .Where(s => s.UserId == userId && s.SettingKey == LevelResetAllowanceKey).FirstAsync();
+        if (row == null) throw new InvalidOperationException("Missing level-reset allowance");
+        using var document = JsonDocument.Parse(row.JsonValue);
+        var state = document.RootElement;
+        if (state.ValueKind != JsonValueKind.Object
+            || !state.TryGetProperty("DayStart", out var day) || day.ValueKind != JsonValueKind.Number
+            || !day.TryGetInt64(out var storedDay) || storedDay <= 0 || storedDay > dayStart
+            || !state.TryGetProperty("Attempts", out var attempts) || attempts.ValueKind != JsonValueKind.Number
+            || !attempts.TryGetInt32(out var storedAttempts) || storedAttempts < 1)
+            throw new InvalidOperationException("Invalid level-reset allowance");
+
+        return false;
     }
 
     #region Convenience methods

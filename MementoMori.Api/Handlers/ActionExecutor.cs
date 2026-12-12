@@ -18,17 +18,23 @@ public partial class ActionExecutor
     /// <summary>
     /// Execute a series of actions in order
     /// </summary>
-    public async Task ExecuteActionsAsync(AccountContext context, IEnumerable<IGameActionHandler> handlers)
+    public Task ExecuteActionsAsync(AccountContext context, IEnumerable<IGameActionHandler> handlers) =>
+        ExecuteActionsAsync(context, handlers, ReloginAsync, () => Task.Delay(TimeSpan.FromSeconds(2)));
+
+    internal async Task ExecuteActionsAsync(AccountContext context, IEnumerable<IGameActionHandler> handlers,
+        Func<AccountContext, Task<bool>> relogin, Func<Task> delay)
     {
         var userId = context.AccountInfo.UserId;
         var relogged = false;
+        // The daily job runs item use before and after free gacha.
+        var itemUseBudget = new ActionRunBudget();
 
         foreach (var handler in handlers)
         {
             if (!context.AccountInfo.IsLoggedIn)
             {
                 // Nobody logged in elsewhere (just NoSession, e.g. a game server error dropped the session): log in again right away and carry on
-                if (CanRelogin(relogged, context.NetworkManager.LastSessionError) && await ReloginAsync(context))
+                if (CanRelogin(relogged, context.NetworkManager.LastSessionError) && await relogin(context))
                 {
                     relogged = true;
                 }
@@ -40,15 +46,15 @@ public partial class ActionExecutor
                 }
             }
 
-            var budget = new ActionRunBudget();
-            await RunAsync(context, handler, budget);
+            var budget = handler is AutoUseItemsHandler ? itemUseBudget : new ActionRunBudget();
+            await RunAsync(context, handler, budget, delay);
 
             // The handler lost the session partway and swallowed the error (the league handlers log it and stop):
             // log back in and run it once more, or a single-handler job such as the Legend League one does nothing that day.
-            if (RetryAfterSessionLoss(relogged, context.AccountInfo.IsLoggedIn, context.NetworkManager.LastSessionError) && await ReloginAsync(context))
+            if (RetryAfterSessionLoss(relogged, context.AccountInfo.IsLoggedIn, context.NetworkManager.LastSessionError) && await relogin(context))
             {
                 relogged = true;
-                await RunAsync(context, handler, budget);
+                await RunAsync(context, handler, budget, delay);
             }
         }
     }
@@ -61,7 +67,7 @@ public partial class ActionExecutor
     public static bool RetryAfterSessionLoss(bool relogged, bool isLoggedIn, ErrorCode? lastSessionError) =>
         !isLoggedIn && CanRelogin(relogged, lastSessionError);
 
-    private async Task RunAsync(AccountContext context, IGameActionHandler handler, ActionRunBudget budget)
+    private async Task RunAsync(AccountContext context, IGameActionHandler handler, ActionRunBudget budget, Func<Task> delay)
     {
         var userId = context.AccountInfo.UserId;
         try
@@ -74,7 +80,7 @@ public partial class ActionExecutor
                 await handler.ExecuteAsync(context);
 
             // A small delay between actions, to mimic a realistic pace of play
-            await Task.Delay(TimeSpan.FromSeconds(2));
+            await delay();
         }
         catch (Exception ex)
         {

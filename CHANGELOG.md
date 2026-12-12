@@ -6,7 +6,11 @@ All notable changes to this project are documented here.
 
 ### 中文
 
-- 等级链接 120：仅在启用素材升阶时按需求保留同属性 SR+ 素材，并按属性记录库存与需求。自动升阶可完成合规的 R+ → SR → SR+ 合成链，基准队伍优先保留更容易继续升阶的角色。重置等级前会重新确认阵容与基准队伍，每个任务最多重置 5 次，并保留至少 3,000 免费钻石。
+- 每个任务最多尝试开启一次魔女邀请函，重新登录重试时沿用同一额度。优先选择能组成合规 SR+ 素材并推动 SSR 升阶的角色，光暗角色只使用同名素材，否则按评级和属性素材缺口选择。
+
+- 自动开启有角色奖励的宝箱（包括魔女心片和魔女之信）时，根据奖励类型计算角色数量，并为祈愿预留 10 个角色栏位。
+
+- 等级链接 120：仅在启用素材升阶时按需求保留同属性 SR+ 素材，并按属性记录库存与需求。自动升阶可完成合规的 R+ → SR → SR+ 合成链，基准队伍优先保留更容易继续升阶的角色。重置等级前会重新确认阵容与基准队伍，每个任务最多重置 5 次，每个服务器日（04:00 起）最多尝试 20 次，重启后仍计数，并保留至少 3,000 免费钻石。仅在跳过原因发生变化时记录。未评级的原生 SR 角色不会作为异名素材。
 
 - 任务奖励处理会完成首次访问拼图图鉴任务，并领取服务器标记为可领取的钻石。
 
@@ -14,7 +18,7 @@ All notable changes to this project are documented here.
 
 - 装备熔炼日志显示实际获得的碎片（13:2）。
 
-- 自动抽卡根据服务器轮换跳过未开放的属性祈愿。服务器时区未知时暂停属性祈愿，并在任务日志记录服务器拒绝的抽卡。
+- 自动抽卡根据服务器轮换跳过未开放的属性祈愿。服务器时区未知时暂停属性祈愿，并在任务日志记录服务器拒绝的抽卡。同时开放时，灵魂祈愿券优先用于 SR+ 素材缺口最大的属性。
 
 - 每日装备熔炼默认只预览。开启后仅处理通过上阵装备比较和各部位职业库存保留规则的闲置普通装备。
 - 自动镶嵌会优先用符文券和金币购买主力队职业主属性符文，以更高等级的符文替换较弱的符文。
@@ -24,7 +28,11 @@ All notable changes to this project are documented here.
 
 ### English
 
-- At the Level Link 120 wall, autopilot reserves eligible SR+ fodder for team and base candidates, protects every saved deck, finishes eligible fodder chains when possible, and logs stock and demand by element. Base promotion favors characters with a path past 120 and checks the current base and saved decks before resetting levels. Each job can request up to five resets while keeping at least 3,000 free diamonds.
+- Witch’s Invitation prioritizes an eligible SR pair for a protected SSR target. Light and Dark upgrades require same-name fodder. Other picks are ranked by tier, then elemental SR+ shortfall. A job can attempt one Invitation, including across a session retry.
+
+- Auto-use reserves 10 character-box slots for summons when opening chests with character rewards, including Witch’s Shards and Letters.
+
+- At the Level Link 120 wall, autopilot reserves only the eligible SR+ copies needed by team and base candidates when fodder rank-up is enabled, protects every saved deck, finishes eligible fodder chains when possible, and logs stock and demand by element. Base promotion favors characters with a path past 120 and checks the current base and saved decks before resetting levels. Unranked base-SR characters are ineligible as cross-character fodder. Level reset attempts are capped at five per job and 20 per server day (starting at 04:00), persist across helper restarts, and keep at least 3,000 free diamonds. Skipped resets are logged when the reason changes.
 
 - Mission rewards visit the Panel Index once when its first-visit mission is pending and claim the diamonds when the server marks them ready.
 
@@ -32,7 +40,7 @@ All notable changes to this project are documented here.
 
 - Smelting logs the Fragments (13:2) actually received.
 
-- Autopilot skips closed elemental prayers using the server rotation and pauses them when the server clock is unavailable. Rejected draws appear in the job log.
+- Autopilot skips closed elemental prayers using the server rotation and pauses them when the server clock is unavailable. When several are open, Tickets of Souls go first to the element with the largest SR+ fodder shortfall. Rejected draws appear in the job log.
 
 - Daily gear smelting previews surplus gear by default. Opting in smelts individual plain pieces only after checking decked gear and keeping a reserve per slot and class.
 - Socket runes uses Rune Tickets and gold on class main-stat runes for the main team and replaces weaker runes with stronger ones.

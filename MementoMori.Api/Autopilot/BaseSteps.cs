@@ -51,6 +51,7 @@ public record BaseSwap(UserCharacterDtoInfo Out, UserCharacterDtoInfo In);
 public partial class AutoPromoteBaseHandler : IBudgetedActionHandler
 {
     private const int MaxResets = 5;
+    private const int MaxDailyResetAttempts = 20;
     private const long FreeDiamondReserve = 3_000;
 
     private readonly GrowthTracker _tracker;
@@ -137,7 +138,7 @@ public partial class AutoPromoteBaseHandler : IBudgetedActionHandler
             if (wasInBase && !nowBase.Any(c => c.Guid == old.Guid))
             {
                 considered.Add(old.Guid);
-                var refund = await ResetAsync(nm, userId, old, party, config, budget);
+                var refund = await ResetAsync(context, old, party, config, budget);
                 promoted += $" replaced {CharName(old.CharacterId)} {old.RarityFlags} (cap {LevelCaps.Of(old.RarityFlags)}){refund}";
             }
             await _tracker.TrackAsync(userId, GrowthKind.LevelLink, promoted);
@@ -149,7 +150,7 @@ public partial class AutoPromoteBaseHandler : IBudgetedActionHandler
         foreach (var c in Stranded(outside, data.UserLevelLinkDtoInfo?.PartyLevel ?? party, Promotability))
         {
             if (!considered.Add(c.Guid)) continue;
-            var refund = await ResetAsync(nm, userId, c, party, config, budget);
+            var refund = await ResetAsync(context, c, party, config, budget);
             if (refund.StartsWith("; ")) await _tracker.TrackAsync(userId, GrowthKind.LevelLink, $"Level reset {CharName(c.CharacterId)} {c.RarityFlags} Lv {c.Level}{refund}");
         }
     }
@@ -169,9 +170,11 @@ public partial class AutoPromoteBaseHandler : IBudgetedActionHandler
         return baseFive.Count == 5 && baseFive.All(c => c.Guid != guid && c.Level >= partyLevel);
     }
 
-    private async Task<string> ResetAsync(NetworkManager nm, long userId, UserCharacterDtoInfo old, long party, AutopilotConfig config, ActionRunBudget budget)
+    private async Task<string> ResetAsync(AccountContext context, UserCharacterDtoInfo old, long party, AutopilotConfig config, ActionRunBudget budget)
     {
-        var reason = "";
+        var nm = context.NetworkManager;
+        var userId = context.AccountInfo.UserId;
+        string? reasonToLog = null;
         long freeBefore = 0;
         var price = OrtegaConst.Character.ResetLevelRequiredCurrency;
 
@@ -179,6 +182,7 @@ public partial class AutoPromoteBaseHandler : IBudgetedActionHandler
         {
             if (budget.IsStopped) return "an earlier reset could not be confirmed";
             if (budget.Attempts >= MaxResets) return $"this job reached the {MaxResets}-reset limit";
+            if (!context.TimeManager.HasServerClock) return "the server clock is unavailable";
             var outside = data.UserCharacterDtoInfos.Where(c => !data.IsLevelLinkMember(c.Guid)).ToList();
             var keep = data.GetMainTeam().Concat(_tiers.GetWantedTeam(data)).Select(c => c.Guid)
                 .Concat(data.GetSavedDeckGuids()).ToHashSet();
@@ -200,10 +204,30 @@ public partial class AutoPromoteBaseHandler : IBudgetedActionHandler
         {
             var request = new CharacterApi.ResetLevelRequest {UserCharacterGuid = old.Guid};
             var response = await nm.SendRequestIfAsync<CharacterApi.ResetLevelRequest, CharacterApi.ResetLevelResponse>(
-                request, data =>
+                request, async data =>
                 {
-                    reason = SkipReason(data) ?? "";
-                    return reason.Length == 0 && budget.TryTake(MaxResets);
+                    var reason = SkipReason(data);
+                    if (reason == null)
+                    {
+                        var dayStart = context.TimeManager.ServerDayStart;
+                        if (!await _settings.TryReserveLevelResetAsync(userId, dayStart, MaxDailyResetAttempts))
+                            reason = $"the server day reached the {MaxDailyResetAttempts}-reset limit";
+                        else if (dayStart != context.TimeManager.ServerDayStart)
+                            reason = "the server day changed before the request";
+                    }
+
+                    if (reason == null)
+                    {
+                        context.LevelResetSkipReasons.Remove(old.Guid);
+                        return budget.TryTake(MaxResets);
+                    }
+
+                    if (context.LevelResetSkipReasons.GetValueOrDefault(old.Guid) != reason)
+                    {
+                        context.LevelResetSkipReasons[old.Guid] = reason;
+                        reasonToLog = reason;
+                    }
+                    return false;
                 }, _ =>
                 {
                     if (nm.UserSyncData.GetUserItemCount(ItemType.CurrencyFree) > freeBefore - price)
@@ -211,7 +235,8 @@ public partial class AutoPromoteBaseHandler : IBudgetedActionHandler
                 });
             if (response == null)
             {
-                await _log.LogAsync(userId, $"Promote base: skipped reset for {CharName(old.CharacterId)} ({reason})");
+                if (reasonToLog != null)
+                    await _log.LogAsync(userId, $"Promote base: skipped reset for {CharName(old.CharacterId)} ({reasonToLog})");
                 return "";
             }
             if (budget.IsStopped)

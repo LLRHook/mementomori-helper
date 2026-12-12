@@ -14,6 +14,8 @@ public class AccountContext
     public AccountDto AccountInfo { get; set; } = null!;
     public NetworkManager NetworkManager { get; set; } = null!;
     public TimeManager TimeManager { get; set; } = new();
+    // Accessed only by the level-reset guard under the account's request semaphore.
+    internal Dictionary<string, string> LevelResetSkipReasons { get; } = new();
 }
 
 /// <summary>

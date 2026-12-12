@@ -26,6 +26,11 @@ internal sealed record RankUpProtection(HashSet<string> Targets, HashSet<string>
 
 internal sealed record SsrFodderDemand(UserCharacterDtoInfo Target, ElementType Element, int Need, HashSet<string> Available);
 
+internal readonly record struct SsrFodderBalance(int Have, int Need)
+{
+    public int Shortfall => Math.Max(0, Need - Have);
+}
+
 internal sealed class SsrFodder
 {
     private readonly Func<long, ElementType> _element;
@@ -51,6 +56,10 @@ internal sealed class SsrFodder
         if (withFodder) Allocate();
         Reserved = _allocations.Keys.ToHashSet();
     }
+
+    public static SsrFodder For(UserSyncData data, TierListService tiers, bool withFodder) =>
+        new(data.UserCharacterDtoInfos, RankUpProtection.For(data, tiers), AutopilotExtensions.CharacterElement,
+            tiers.Score, AutopilotExtensions.CharacterBaseRarity, withFodder);
 
     public Dictionary<string, SsrFodderDemand> Demands { get; }
     public HashSet<string> Reserved { get; }
@@ -124,10 +133,10 @@ internal sealed class SsrFodder
         return IsSpecial(demand.Element) ? 0 : 1;
     }
 
-    public string Summary()
+    public Dictionary<ElementType, SsrFodderBalance> BalanceByElement()
     {
         var elements = Enum.GetValues<ElementType>().Where(e => e != ElementType.None);
-        var balances = elements.Select(element =>
+        return elements.ToDictionary(element => element, element =>
         {
             var demands = Demands.Values.Where(d => d.Element == element).ToList();
             // The same available card can qualify for several targets. Count it only once.
@@ -135,8 +144,10 @@ internal sealed class SsrFodder
                 ? demands.SelectMany(d => d.Available).Distinct().Count()
                 : _roster.Count(c => !IsSpecial(element) && c.RarityFlags == CharacterRarityFlags.SRPlus
                     && IsFree(c) && _element(c.CharacterId) == element && _tier(c.CharacterId) <= 2 && IsKnownFodder(c.CharacterId));
-            return $"{element} {have}/{demands.Sum(d => d.Need)}";
+            return new SsrFodderBalance(have, demands.Sum(d => d.Need));
         });
-        return "SR+ fodder by element: " + string.Join(", ", balances);
     }
+
+    public string Summary() => "SR+ fodder by element: " + string.Join(", ",
+        BalanceByElement().Select(pair => $"{pair.Key} {pair.Value.Have}/{pair.Value.Need}"));
 }

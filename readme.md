@@ -38,7 +38,7 @@ Everything upstream has, plus:
   - **Claim Arcana** (new autopilot step) raises each Arcana as soon as its characters reach the required rarity
   - Level Link slot cooldowns are read on the server's clock ([#4](https://github.com/LLRHook/mementomori-helper/pull/4))
   - **Unlock characters** (new autopilot step) turns character fragments into copies, and level-up also uses the 6/8/24-hour idle-reward items ([#6](https://github.com/LLRHook/mementomori-helper/pull/6))
-- **Growing past Level Link 120**: Smart rank-up reports SR+ stock and demand by element, protects all saved decks, and can finish a low-tier R+ → SR → SR+ chain for a team or base character that still needs materials. When fodder rank-up is enabled, Fill Level Link reserves only the eligible SR+ copies needed for team and base targets. Base promotion favors characters with an available rank-up path and checks the current base and saved decks before resetting a level. Each job can request up to five resets while keeping at least 3,000 free diamonds.
+- **Growing past Level Link 120**: Smart rank-up reports SR+ stock and demand by element, protects all saved decks, and can finish a low-tier R+ → SR → SR+ chain for a team or base character that still needs materials. When fodder rank-up is enabled, Fill Level Link reserves only the eligible SR+ copies needed for team and base targets. Base promotion favors characters with an available rank-up path and checks the current base and saved decks before resetting a level. Level resets keep at least 3,000 free diamonds, are limited to five attempts per job and 20 per server day starting at 04:00, and keep counting across helper restarts.
 - **Sell N characters** (new action): frees roster space by selling unused, unlocked level-1 N characters ([#7](https://github.com/LLRHook/mementomori-helper/pull/7))
 - **Session retry**: an action that loses the session partway is run once more after logging back in; Legend League logs "not qualified yet" instead of erroring ([#8](https://github.com/LLRHook/mementomori-helper/pull/8))
 - **Ranking-arrival rewards**: claims rewards even when the account has no claim history, and stops if the session drops.
@@ -48,7 +48,9 @@ Everything upstream has, plus:
 - **Mission rewards**: uses the mission group’s activity reward thresholds and claims rewards still marked available after the group ends. It also visits the Panel Index when the one-time mission is pending and claims the 20 diamonds once available.
 - **Built-in character tiers**: matches titled variants by official name or whole-word title qualifiers and the same element. The base-tier fallback for standard witch titles applies to Light and Dark.
 - **Free equipment summons** use only zero-cost buttons after the required quest clear and log the gate once per server day if it is still closed.
-- **Elemental prayers** use the current server rotation when the server clock is known. The job log records rejected draws.
+- **Witch’s Invitation** is limited to one attempt per job, including session retries. It prioritizes an eligible SR pair that advances a protected SSR upgrade, using same-name fodder for Light and Dark, then falls back to tier and elemental fodder demand.
+- **Character reward chests**, including Witch’s Shards and Letters, open within the current character-box capacity and leave room for a ten-pull.
+- **Elemental prayers** use the current server rotation when the server clock is known. Tickets of Souls favor the open element with the largest SR+ fodder shortfall. The job log records rejected draws.
 - **Selectable pickup banners**: previews the best pickup and confirms it before an eligible autopilot draw. Existing selections and the standard Wish List are preserved. Automatic selection is skipped when cases of the same type overlap.
 - **CI**: build and test on every pull request
 

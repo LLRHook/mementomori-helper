@@ -288,10 +288,16 @@ public partial class NetworkManager : IDisposable
         Action<UserSyncData>? userDataCallback = null)
         where TReq : ApiRequestBase
         where TResp : ApiResponseBase =>
+        SendRequestCoreAsync<TReq, TResp>(request, userDataCallback, data => Task.FromResult(canSend(data)));
+
+    internal Task<TResp?> SendRequestIfAsync<TReq, TResp>(TReq request, Func<UserSyncData, Task<bool>> canSend,
+        Action<UserSyncData>? userDataCallback = null)
+        where TReq : ApiRequestBase
+        where TResp : ApiResponseBase =>
         SendRequestCoreAsync<TReq, TResp>(request, userDataCallback, canSend);
 
     private async Task<TResp?> SendRequestCoreAsync<TReq, TResp>(TReq request,
-        Action<UserSyncData>? userDataCallback, Func<UserSyncData, bool>? canSend)
+        Action<UserSyncData>? userDataCallback, Func<UserSyncData, Task<bool>>? canSend)
         where TReq : ApiRequestBase
         where TResp : ApiResponseBase
     {
@@ -315,7 +321,7 @@ public partial class NetworkManager : IDisposable
 
         // Retry label (used to retry after an automatic update)
         RETRY_AFTER_UPDATE:
-            if (canSend != null && !canSend(UserSyncData)) return null;
+            if (canSend != null && !await canSend(UserSyncData)) return null;
             RequestSequence++;
 
             try
