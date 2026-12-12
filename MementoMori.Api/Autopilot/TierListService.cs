@@ -40,10 +40,30 @@ public class TierListService
     {
         var mb = CharacterTable.GetById(characterId);
         if (mb == null) return null;
-        var name = Normalize(TextResourceTable.Get(mb.NameKey));
-        var full = Normalize(mb.GetCombinedName());
-        // The name may carry a title ("Natasha, The Witch of ..."): try the full name first, then the short name
-        return _builtin.FirstOrDefault(t => Normalize(t.Name) == full) ?? _builtin.FirstOrDefault(t => Normalize(t.Name) == name);
+        return MatchBuiltin(_builtin, TextResourceTable.Get(mb.NameKey), mb.GetCombinedName(), mb.ElementType);
+    }
+
+    internal static TierEntry? MatchBuiltin(IEnumerable<TierEntry> entries, string shortName, string fullName, ElementType element)
+    {
+        var name = Normalize(shortName);
+        if (name.Length == 0) return null;
+        var full = Normalize(fullName);
+        var tierElement = element switch
+        {
+            ElementType.Blue => "azure",
+            ElementType.Red => "crimson",
+            ElementType.Green => "emerald",
+            ElementType.Yellow => "amber",
+            ElementType.Light => "radiance",
+            ElementType.Dark => "chaos",
+            _ => null
+        };
+        var named = entries.Select(entry => (Entry: entry, Name: Normalize(entry.Name))).ToList();
+        bool SameElement(TierEntry entry) => tierElement != null && string.Equals(entry.Element, tierElement, StringComparison.OrdinalIgnoreCase);
+
+        return named.FirstOrDefault(t => t.Name == full && (full != name || SameElement(t.Entry))).Entry
+            ?? named.FirstOrDefault(t => t.Name != name && t.Name.Contains(name, StringComparison.Ordinal) && SameElement(t.Entry)).Entry
+            ?? named.FirstOrDefault(t => t.Name == name && SameElement(t.Entry)).Entry;
     }
 
     private static string Normalize(string? s) => new string((s ?? "").Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();

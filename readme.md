@@ -42,6 +42,7 @@ Everything upstream has, plus:
 - **Session retry**: an action that loses the session partway is run once more after logging back in; Legend League logs "not qualified yet" instead of erroring ([#8](https://github.com/LLRHook/mementomori-helper/pull/8))
 - **Ranking-arrival rewards**: claims rewards even when the account has no claim history, and stops if the session drops.
 - **Mission rewards**: matches activity reward counts to the mission group and skips expired missions on the server clock.
+- **Built-in character tiers**: matches titled variants by full name and element, so each banner uses the tier for its specific pickup.
 - **CI**: build and test on every pull request
 
 Upstream changes are merged in from `moonheart/mementomori-helper`.
