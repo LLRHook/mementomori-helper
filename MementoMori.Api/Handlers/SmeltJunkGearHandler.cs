@@ -7,6 +7,7 @@ using MementoMori.Ortega.Share.Data.ApiInterface.User;
 using MementoMori.Ortega.Share.Data.DtoInfo;
 using MementoMori.Ortega.Share.Data.Item.Model;
 using MementoMori.Ortega.Share.Master.Data;
+using MessagePack;
 
 namespace MementoMori.Api.Handlers;
 
@@ -35,10 +36,16 @@ public partial class SmeltJunkGearHandler : IGameActionHandler
         var userId = context.AccountInfo.UserId;
         var nm = context.NetworkManager;
         var enabled = (await _settings.GetSettingAsync<Settings>(userId, SettingKey))?.Enabled == true;
-        var fresh = await nm.SendRequest<GetUserDataRequest, GetUserDataResponse>(new());
+        UserSyncData? snapshot = null;
+        long snapshotSequence = 0;
+        await nm.SendRequest<GetUserDataRequest, GetUserDataResponse>(new(), data =>
+        {
+            snapshot = data == null ? null : CopySync(data);
+            snapshotSequence = nm.RequestSequence;
+        });
         var equipment = EquipmentTable.GetArray().ToDictionary(e => e.Id);
         var characters = CharacterTable.GetArray().ToDictionary(c => c.Id);
-        var candidates = Plan(fresh.UserSyncData, equipment, characters);
+        var candidates = Plan(snapshot, equipment, characters);
         var total = candidates.Sum(c => c.Count);
         var breakdown = candidates.GroupBy(c => (c.Gear.RarityFlags, c.Gear.SlotType, Band: (c.Gear.EquipmentLv - 1) / 20 * 20 + 1))
             .Select(g => $"{g.Key.RarityFlags}/{g.Key.SlotType}/Lv{g.Key.Band}–{g.Key.Band + 19}: {g.Sum(c => c.Count)}");
@@ -56,6 +63,8 @@ public partial class SmeltJunkGearHandler : IGameActionHandler
             return;
         }
 
+        if (snapshot == null) return;
+
         var cast = 0;
         long fragments = 0;
         foreach (var candidate in candidates)
@@ -67,13 +76,25 @@ public partial class SmeltJunkGearHandler : IGameActionHandler
                 {
                     Guid = candidate.Instance?.Guid ?? "",
                     UserEquipment = candidate.Instance is { } e ? new UserEquipment(e) : new UserEquipment(candidate.Gear.Id, 1L)
-                }, data =>
+                }, _ =>
                 {
-                    before = Count(data, candidate);
-                    return before > 0 && Plan(data, equipment, characters).Any(c => c.Key == candidate.Key);
+                    // An intervening request can make the snapshot stale. Only our own confirmed casts advance it.
+                    if (nm.RequestSequence != snapshotSequence) return false;
+                    before = Count(snapshot, candidate);
+                    return before > 0 && Plan(snapshot, equipment, characters).Any(c => c.Key == candidate.Key);
+                }, delta =>
+                {
+                    if (delta == null) return;
+                    snapshot.UserItemEditorMergeUserSyncData(CopySync(delta));
+                    snapshotSequence = nm.RequestSequence;
                 });
-                if (result == null) break; // The reserve or the item's protection changed while queued.
-                if (result.UserSyncData == null || Count(nm.UserSyncData, candidate) != before - 1)
+                if (result == null)
+                {
+                    await _log.LogAsync(userId, $"Smelting stopped after {cast} confirmed casts because inventory changed.", "Warning");
+                    return;
+                }
+
+                if (result.UserSyncData == null || Count(snapshot, candidate) != before - 1)
                 {
                     await _log.LogAsync(userId, $"Smelting stopped after {cast} confirmed casts. The last cast did not confirm a one-piece debit for item {candidate.Gear.Id}.", "Warning");
                     return;
@@ -88,6 +109,10 @@ public partial class SmeltJunkGearHandler : IGameActionHandler
 
         await _log.LogAsync(userId, $"Smelted {cast} pieces and received {fragments} gear fragments.");
     }
+
+    // Merging can share lists and DTOs with the input. The private snapshot must own its lists and entries.
+    private static UserSyncData CopySync(UserSyncData data) =>
+        MessagePackSerializer.Deserialize<UserSyncData>(MessagePackSerializer.Serialize(data));
 
     private sealed record Candidate(EquipmentMB Gear, UserEquipmentDtoInfo? Instance, long Count)
     {

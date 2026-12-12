@@ -30,6 +30,8 @@ public partial class NetworkManager : IDisposable
 
     [AutoConstructorIgnore]
     private readonly SemaphoreSlim _requestSemaphore = new(1, 1);
+    // Read only inside a request's guard or sync callback, where the request lock is held.
+    internal long RequestSequence { get; private set; }
     [AutoConstructorIgnore]
     private readonly CancellationTokenSource _cts = new();
 
@@ -282,10 +284,11 @@ public partial class NetworkManager : IDisposable
         (await SendRequestCoreAsync<TReq, TResp>(request, userDataCallback, null))!;
 
     // Check state while holding the same lock that serializes requests and their sync updates.
-    internal Task<TResp?> SendRequestIfAsync<TReq, TResp>(TReq request, Func<UserSyncData, bool> canSend)
+    internal Task<TResp?> SendRequestIfAsync<TReq, TResp>(TReq request, Func<UserSyncData, bool> canSend,
+        Action<UserSyncData>? userDataCallback = null)
         where TReq : ApiRequestBase
         where TResp : ApiResponseBase =>
-        SendRequestCoreAsync<TReq, TResp>(request, null, canSend);
+        SendRequestCoreAsync<TReq, TResp>(request, userDataCallback, canSend);
 
     private async Task<TResp?> SendRequestCoreAsync<TReq, TResp>(TReq request,
         Action<UserSyncData>? userDataCallback, Func<UserSyncData, bool>? canSend)
@@ -313,6 +316,7 @@ public partial class NetworkManager : IDisposable
         // Retry label (used to retry after an automatic update)
         RETRY_AFTER_UPDATE:
             if (canSend != null && !canSend(UserSyncData)) return null;
+            RequestSequence++;
 
             try
             {

@@ -25,7 +25,15 @@ public partial class RewardAndBannerRegressionTests
     [InlineData(true, false, false, 5)]
     [InlineData(true, true, false, 0)]
     [InlineData(true, false, true, 1)]
-    public async Task Smelting_OnlyCastsUnprotectedGearAboveReserve(bool enabled, bool missingDeckGear, bool loseGearInfoAfterCast, int expectedCasts)
+    [InlineData(true, false, false, 300, 400)]
+    [InlineData(true, false, false, 8, 7, 7)]
+    [InlineData(true, false, false, 4, 7, 1, true)]
+    [InlineData(true, false, false, 1, 7, 1, false, false)]
+    [InlineData(true, false, false, 0, 7, 1, true, true, true)]
+    [InlineData(true, false, false, 5, 7, 1, false, true, false, true)]
+    public async Task Smelting_OnlyCastsUnprotectedGearAboveReserve(bool enabled, bool missingDeckGear,
+        bool loseGearInfoAfterCast, int expectedCasts, int initialCount = 7, int equalCount = 1,
+        bool duplicateGuid = false, bool confirmDebit = true, bool interleaved = false, bool phantomEquippedGear = false)
     {
         Masters.CharacterTable.Load(MessagePackSerializer.ConvertFromJson("""[{"Id":1,"JobFlags":2}]"""));
         Masters.EquipmentTable.Load(MessagePackSerializer.ConvertFromJson("""
@@ -55,9 +63,10 @@ public partial class RewardAndBannerRegressionTests
             new() {Guid = "synchro", EquipmentId = 1, BeforeSynchroEquipmentId = 1},
             locked
         };
+        if (duplicateGuid) equipment.Add(new() {Guid = "plain", EquipmentId = 1});
         if (!missingDeckGear) equipment.Add(new() {Guid = "worn", EquipmentId = 10, CharacterGuid = "team"});
         var calls = new List<CastRequest>();
-        var count = 7;
+        var count = initialCount;
         UserItemDtoInfo Stack(long id, long size) => new() {ItemType = ItemType.Equipment, ItemId = id, ItemCount = size};
         var lockDeck = (LockEquipmentDeckType)1;
         using var network = OfflineNetwork((path, body) =>
@@ -69,7 +78,8 @@ public partial class RewardAndBannerRegressionTests
                     UserCharacterDtoInfos = [new() {Guid = "team", CharacterId = 1, Level = 120}],
                     UserEquipmentDtoInfos = equipment,
                     LockedUserEquipmentDtoInfoListMap = new() {[lockDeck] = [locked]},
-                    UserItemDtoInfo = [Stack(1, count), .. Enumerable.Range(2, 7).Select(id => Stack(id, 1)), Stack(9, 7)]
+                    UserItemDtoInfo = [Stack(1, count), .. Enumerable.Range(2, 7).Where(id => !interleaved || id != 2)
+                        .Select(id => Stack(id, id <= 3 ? equalCount : 1)), Stack(9, 7)]
                 }});
 
             Assert.True(enabled);
@@ -79,11 +89,11 @@ public partial class RewardAndBannerRegressionTests
             Assert.Equal(1, cast.UserEquipment.ItemId);
             Assert.Equal(1, cast.UserEquipment.ItemCount);
             var sync = new UserSyncData();
-            if (calls.Count == 1)
+            if (calls.Count == 1 && !duplicateGuid)
             {
                 Assert.Equal("plain", cast.Guid);
                 Assert.True(cast.UserEquipment.HasParameter);
-                sync.DeletedEquipmentGuidList = [cast.Guid];
+                if (confirmDebit) sync.DeletedEquipmentGuidList = [cast.Guid];
                 if (loseGearInfoAfterCast)
                     sync.UserEquipmentDtoInfos = [new() {Guid = "unrecognized-gear", CharacterGuid = "team", EquipmentId = 999}];
             }
@@ -103,6 +113,18 @@ public partial class RewardAndBannerRegressionTests
         var settings = new PlayerSettingService(db, NullLogger<PlayerSettingService>.Instance);
         if (enabled) await settings.SaveSettingAsync(1, SmeltJunkGearHandler.SettingKey, new SmeltJunkGearHandler.Settings {Enabled = true});
         var logs = new RecordingJobLog();
+        if (phantomEquippedGear)
+            network.UserSyncData.UserEquipmentDtoInfos = [new() {Guid = "stale-worn", CharacterGuid = "team", EquipmentId = 999}];
+        if (interleaved)
+        {
+            network.UserSyncData.UserItemDtoInfo = [Stack(2, 5)];
+            logs.OnMessage = async message =>
+            {
+                if (!message.StartsWith("Smelting enabled:")) return;
+                count = 4;
+                await network.SendRequest<GetUserDataRequest, GetUserDataResponse>(new());
+            };
+        }
         using var services = LogServices(logs);
 
         await new SmeltJunkGearHandler(settings, JobLog(services)).ExecuteAsync(Context(network));
@@ -113,6 +135,10 @@ public partial class RewardAndBannerRegressionTests
             Assert.Contains(logs.Entries, e => e.Message.Contains("5 candidates, keep 5 per slot/class. D/Weapon/Lv1–20: 5"));
             Assert.Contains(logs.Entries, e => e.Message.Contains("first 20 candidates: 1/D/Weapon/Lv20"));
         }
-        if (enabled && !missingDeckGear && !loseGearInfoAfterCast) Assert.Equal(3, count);
+        if (interleaved) Assert.Contains(logs.Entries, e => e.Message.Contains("Smelting stopped") && e.Message.Contains("inventory changed"));
+        if (!confirmDebit) Assert.Contains(logs.Entries, e => e.Message.Contains("did not confirm a one-piece debit"));
+        if (loseGearInfoAfterCast) Assert.Contains(logs.Entries, e => e.Message.Contains("Smelting stopped") && e.Message.Contains("inventory changed"));
+        if (enabled && !missingDeckGear && !loseGearInfoAfterCast && confirmDebit && !interleaved)
+            Assert.Equal(initialCount - expectedCasts + (duplicateGuid ? 0 : 1), count);
     }
 }
