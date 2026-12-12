@@ -1,6 +1,8 @@
 using MementoMori.Api.Infrastructure;
 using MementoMori.Api.Services;
 using MementoMori.Ortega.Share.Data.ApiInterface.Mission;
+using MementoMori.Ortega.Share.Data.ApiInterface.PictureBook;
+using MementoMori.Ortega.Share.Data.Mission;
 using MementoMori.Ortega.Share.Master.Data;
 
 namespace MementoMori.Api.Handlers;
@@ -39,10 +41,23 @@ public partial class MissionRewardHandler : IGameActionHandler
         {
             try
             {
-                var resp = await nm.SendRequest<GetMissionInfoRequest, GetMissionInfoResponse>(
-                    new GetMissionInfoRequest { TargetMissionGroupList = new List<MissionGroupType> { group } });
+                var request = new GetMissionInfoRequest { TargetMissionGroupList = [group] };
+                var resp = await nm.SendRequest<GetMissionInfoRequest, GetMissionInfoResponse>(request);
                 foreach (var (groupType, info) in resp.MissionInfoDict ?? new())
                     missionInfoResp.MissionInfoDict[groupType] = info;
+
+                if (group == MissionGroupType.Main && nm.UserSyncData.HasTransitionedPanelPictureBook == false
+                    && resp.MissionInfoDict?.TryGetValue(group, out var main) == true && HasPendingPanelIndexMission(main))
+                {
+                    var transition = await nm.SendRequestIfAsync<TransitionPanelPictureBookRequest, TransitionPanelPictureBookResponse>(
+                        new(), data => data.HasTransitionedPanelPictureBook == false);
+                    if (transition != null)
+                    {
+                        var refreshed = await nm.SendRequest<GetMissionInfoRequest, GetMissionInfoResponse>(request);
+                        if (refreshed.MissionInfoDict?.TryGetValue(group, out var updated) == true)
+                            missionInfoResp.MissionInfoDict[group] = updated;
+                    }
+                }
             }
             catch (NetworkManager.ApiErrorException e)
             {
@@ -106,6 +121,11 @@ public partial class MissionRewardHandler : IGameActionHandler
 
         await _jobLogger.LogAsync(userId, Text.T("MissionCheckDone"));
     }
+
+    private static bool HasPendingPanelIndexMission(MissionInfo main) =>
+        main.UserMissionDtoInfoDict?.Values.SelectMany(missions => missions)
+            .Any(m => m.AchievementType == MissionAchievementType.PictureBookTransitionPanel
+                && m.MissionStatusHistory != null && m.Any(MissionStatusType.Progress)) == true;
 
     internal static long? RequiredActivityCount(MissionGroupType group, long rewardId,
         IEnumerable<MissionClearCountRewardMB> clearCountRewards, IEnumerable<TotalActivityMedalRewardMB> medalRewards)

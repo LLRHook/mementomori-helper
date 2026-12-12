@@ -106,7 +106,12 @@ public partial class RewardAndBannerRegressionTests
 
             return Reply(new CastResponse
             {
-                UserSyncData = sync, ResultItemList = [new UserItem {ItemType = ItemType.EquipmentFragment, ItemId = 1, ItemCount = 1}]
+                UserSyncData = sync, ResultItemList =
+                [
+                    new UserItem {ItemType = ItemType.ExchangePlaceItem, ItemId = 2, ItemCount = 3},
+                    new UserItem {ItemType = ItemType.ExchangePlaceItem, ItemId = 3, ItemCount = 50},
+                    new UserItem {ItemType = ItemType.EquipmentFragment, ItemId = 1, ItemCount = 1}
+                ]
             });
         });
         using var db = MemoryDb();
@@ -139,6 +144,9 @@ public partial class RewardAndBannerRegressionTests
         if (!confirmDebit) Assert.Contains(logs.Entries, e => e.Message.Contains("did not confirm a one-piece debit"));
         if (loseGearInfoAfterCast) Assert.Contains(logs.Entries, e => e.Message.Contains("Smelting stopped") && e.Message.Contains("inventory changed"));
         if (enabled && !missingDeckGear && !loseGearInfoAfterCast && confirmDebit && !interleaved)
+        {
             Assert.Equal(initialCount - expectedCasts + (duplicateGuid ? 0 : 1), count);
+            Assert.Contains(logs.Entries, e => e.Message == $"Smelted {expectedCasts} pieces and received {expectedCasts * 3} gear fragments (13:2).");
+        }
     }
 }

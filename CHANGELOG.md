@@ -6,6 +6,14 @@ All notable changes to this project are documented here.
 
 ### 中文
 
+- 任务奖励处理会完成首次访问拼图图鉴任务，并领取服务器标记为可领取的钻石。
+
+- 免费武具祈愿遵守主线解锁条件，只使用零成本按钮，且每个服务器日最多记录一次未解锁提示。
+
+- 装备熔炼日志显示实际获得的碎片（13:2）。
+
+- 自动抽卡根据服务器轮换跳过未开放的属性祈愿。服务器时区未知时暂停属性祈愿，并在任务日志记录服务器拒绝的抽卡。
+
 - 每日装备熔炼默认只预览。开启后仅处理通过上阵装备比较和各部位职业库存保留规则的闲置普通装备。
 - 自动镶嵌会优先用符文券和金币购买主力队职业主属性符文，以更高等级的符文替换较弱的符文。
 - 每日首领战和无穷之塔重打可用挑战券购买额外次数，购券请求只使用对应挑战券，并在服务器 04:00 重置后优先使用免费次数。
@@ -13,6 +21,14 @@ All notable changes to this project are documented here.
 - 基础魔女称号的评级回退仅适用于光冥属性。
 
 ### English
+
+- Mission rewards visit the Panel Index once when its first-visit mission is pending and claim the diamonds when the server marks them ready.
+
+- Free equipment summons honor the master-table quest unlock, use only zero-cost buttons, and log the lock once per server day.
+
+- Smelting logs the Fragments (13:2) actually received.
+
+- Autopilot skips closed elemental prayers using the server rotation and pauses them when the server clock is unavailable. Rejected draws appear in the job log.
 
 - Daily gear smelting previews surplus gear by default. Opting in smelts individual plain pieces only after checking decked gear and keeping a reserve per slot and class.
 - Socket runes uses Rune Tickets and gold on class main-stat runes for the main team and replaces weaker runes with stronger ones.

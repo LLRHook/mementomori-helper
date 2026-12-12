@@ -43,9 +43,11 @@ Everything upstream has, plus:
 - **Ranking-arrival rewards**: claims rewards even when the account has no claim history, and stops if the session drops.
 - **Boss and Tower of Infinity replays** use the matching tickets to buy extra attempts after the existing attempts are used.
 - **Socket runes** trades Rune Tickets and gold for main-stat runes and upgrades the main team’s weakest eligible sockets.
-- **Smelt junk gear** runs a daily dry run and lists candidates in the job log. After reviewing the preview, enable casting with `POST /api/settings/{userId}/smelting` and `{"enabled":true}`. It keeps five plain spare pieces per slot and class and casts at most 300 eligible pieces per run.
-- **Mission rewards**: uses the mission group’s activity reward thresholds and claims rewards still marked available after the group ends.
+- **Smelt junk gear** runs a daily dry run and lists candidates in the job log. After reviewing the preview, enable casting with `POST /api/settings/{userId}/smelting` and `{"enabled":true}`. It keeps five plain spare pieces per slot and class and casts at most 300 eligible pieces per run, and logs the Fragments received.
+- **Mission rewards**: uses the mission group’s activity reward thresholds and claims rewards still marked available after the group ends. It also visits the Panel Index when the one-time mission is pending and claims the 20 diamonds once available.
 - **Built-in character tiers**: matches titled variants by official name or whole-word title qualifiers and the same element. The base-tier fallback for standard witch titles applies to Light and Dark.
+- **Free equipment summons** use only zero-cost buttons after the required quest clear and log the gate once per server day if it is still closed.
+- **Elemental prayers** use the current server rotation when the server clock is known. The job log records rejected draws.
 - **Selectable pickup banners**: previews the best pickup and confirms it before an eligible autopilot draw. Existing selections and the standard Wish List are preserved. Automatic selection is skipped when cases of the same type overlap.
 - **CI**: build and test on every pull request
 

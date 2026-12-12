@@ -73,7 +73,10 @@ public partial class RewardAndBannerRegressionTests
 
     private static JobLogger JobLog(IServiceProvider services) => new(services.GetRequiredService<IHubContext<JobHub>>());
 
-    private static NetworkManager OfflineNetwork(Func<string, byte[], HttpResponseMessage> respond)
+    private static NetworkManager OfflineNetwork(Func<string, byte[], HttpResponseMessage> respond) =>
+        OfflineNetwork((path, body) => Task.FromResult(respond(path, body)));
+
+    private static NetworkManager OfflineNetwork(Func<string, byte[], Task<HttpResponseMessage>> respond)
     {
         var config = new ConfigurationBuilder().Build();
         var version = new VersionService(NullLogger<VersionService>.Instance, config);
@@ -96,9 +99,9 @@ public partial class RewardAndBannerRegressionTests
         return response;
     }
 
-    private sealed class StubTransport(Func<string, byte[], HttpResponseMessage> respond) : HttpMessageHandler
+    private sealed class StubTransport(Func<string, byte[], Task<HttpResponseMessage>> respond) : HttpMessageHandler
     {
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-            respond(request.RequestUri!.AbsolutePath, await request.Content!.ReadAsByteArrayAsync(cancellationToken));
+            await respond(request.RequestUri!.AbsolutePath, await request.Content!.ReadAsByteArrayAsync(cancellationToken));
     }
 }

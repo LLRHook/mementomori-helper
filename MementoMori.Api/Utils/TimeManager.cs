@@ -20,7 +20,9 @@ public class TimeManager
     public DateTime ServerNow => _inner.GetLocalDateTime();
 
     /// <summary>The current server day starts at 04:00, with both timestamps on the server wall clock.</summary>
-    internal bool IsEarlierServerDay(long serverStampMs) => serverStampMs < _inner.GetLocalTodayChangeDayTimeStamp();
+    internal long ServerDayStart => _inner.GetLocalTodayChangeDayTimeStamp();
+
+    internal bool IsEarlierServerDay(long serverStampMs) => serverStampMs < ServerDayStart;
 
     /// <summary>Converts a server stamp (see <see cref="ServerStampToUtcMs(long, TimeSpan)"/>) to real UTC epoch ms.</summary>
     public long ServerStampToUtcMs(long serverStampMs) => ServerStampToUtcMs(serverStampMs, DiffFromUtc);
