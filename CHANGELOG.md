@@ -6,6 +6,8 @@ All notable changes to this project are documented here.
 
 ### 中文
 
+- 免费武具祈愿遵守主线解锁条件，只使用零成本按钮，且每个服务器日最多记录一次未解锁提示。
+
 - 新增可选的自动购买装备步骤。先分配已有备用装备，仅为已上阵角色购买可穿戴且战力更高的装备，每次最多三件，只使用碎片和圣碎片。
 - 装备熔炼日志显示实际获得的碎片（13:2）。
 
@@ -18,6 +20,8 @@ All notable changes to this project are documented here.
 - 基础魔女称号的评级回退仅适用于光冥属性。
 
 ### English
+
+- Free equipment summons honor the master-table quest unlock, use only zero-cost buttons, and log the lock once per server day.
 
 - The opt-in Buy gear upgrades step counts owned spares first and buys up to three usable upgrades for characters in decks 1–7 using Fragments and Holy Fragments.
 - Smelting logs the Fragments (13:2) actually received.

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using MementoMori.Api.Infrastructure;
 using MementoMori.Api.Services;
 using MementoMori.Ortega.Share;
@@ -17,6 +18,8 @@ public partial class FreeGachaHandler : IGameActionHandler
     private readonly ILogger<FreeGachaHandler> _logger;
     private readonly JobLogger _jobLogger;
     private readonly PlayerSettingService _playerSettingService;
+
+    private static readonly ConcurrentDictionary<long, long> LastGearLockLogDay = new();
 
     public string ActionName => Text.T("ActionFreeGacha");
 
@@ -65,37 +68,37 @@ public partial class FreeGachaHandler : IGameActionHandler
 
                 foreach (var gachaCaseInfo in gachaListResponse.GachaCaseInfoList)
                 {
+                    var isGear = gachaCaseInfo.GachaCategoryType == GachaCategoryType.Equipment;
                     var userItems = nm.UserSyncData.UserItemDtoInfo.ToList();
-
-                    // Find the available free draw button
-                    var buttonInfo = gachaCaseInfo.GachaButtonInfoList
+                    var buttonInfo = gachaCaseInfo.GachaButtonInfoList?
+                        .Where(d => !ignoredButtonIds.Contains(d.GachaButtonId))
                         .OrderByDescending(d => d.LotteryCount)
-                        .FirstOrDefault(d =>
-                            d.ConsumeUserItem == null ||
-                            d.ConsumeUserItem.ItemCount == 0 ||
-                            CheckConsumeItem(d, userItems, autoGachaConsumeItems));
-
+                        .FirstOrDefault(d => d.ConsumeUserItem is null or {ItemCount: 0}
+                            || (!isGear && CheckConsumeItem(d, userItems, autoGachaConsumeItems)));
                     if (buttonInfo == null) continue;
-                    if (ignoredButtonIds.Contains(buttonInfo.GachaButtonId)) continue;
 
-                    // Check the main-quest progress requirement of the equipment gacha (looked up dynamically from OpenContentMB)
-                    if (gachaCaseInfo.GachaCategoryType == GachaCategoryType.Equipment)
+                    if (isGear)
                     {
-                        var equipmentGachaOpenContent = OpenContentTable.GetByOpenCommandType(OpenCommandType.GachaEquipment);
+                        var unlock = OpenContentTable.GetByOpenContentTypeAndCommandType(
+                            OpenContentType.QuestClear, OpenCommandType.GachaEquipment);
+                        if (unlock is not {OpenContentValue: > 0, IsIgnore: not true}) continue;
 
-                        if (equipmentGachaOpenContent != null)
+                        var requiredQuestId = unlock.OpenContentValue;
+                        if ((nm.UserSyncData.UserBattleBossDtoInfo?.BossClearMaxQuestId ?? 0) < requiredQuestId)
                         {
-                            var requiredQuestId = equipmentGachaOpenContent.OpenContentValue;
-                            var currentMaxQuestId = nm.UserSyncData.UserBattleBossDtoInfo?.BossClearMaxQuestId ?? 0;
-
-                            if (currentMaxQuestId < requiredQuestId)
+                            var day = context.TimeManager.ServerDayStart;
+                            var loggedDay = LastGearLockLogDay.GetValueOrDefault(userId);
+                            if (day > loggedDay && (LastGearLockLogDay.TryAdd(userId, day)
+                                                   || LastGearLockLogDay.TryUpdate(userId, day, loggedDay)))
                             {
-                                _logger.LogInformation(
-                                    "Skipping equipment gacha: insufficient main-quest progress (need {Required}, current {Current}) for user {UserId}",
-                                    requiredQuestId, currentMaxQuestId, userId);
-                                continue;
+                                var questName = QuestTable.GetById(requiredQuestId)?.Memo ?? requiredQuestId.ToString();
+                                await _jobLogger.LogAsync(userId, $"Free gear draws unlock after clearing quest {questName}.");
                             }
+                            continue;
                         }
+
+                        // Do not retry a gear button if the next list still shows the same free offer.
+                        ignoredButtonIds.Add(buttonInfo.GachaButtonId);
                     }
 
                     try
@@ -121,9 +124,6 @@ public partial class FreeGachaHandler : IGameActionHandler
                 List<MementoMori.Ortega.Share.Data.DtoInfo.UserItemDtoInfo> userItems,
                 List<MementoMori.Ortega.Share.Data.Item.UserItem> consumeItems)
             {
-                if (buttonInfo.ConsumeUserItem == null || buttonInfo.ConsumeUserItem.ItemCount == 0)
-                    return true;
-
                 foreach (var consumeItem in consumeItems)
                 {
                     if (buttonInfo.ConsumeUserItem.ItemType == consumeItem.ItemType &&
