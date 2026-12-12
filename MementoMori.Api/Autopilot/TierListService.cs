@@ -1,12 +1,17 @@
 using MementoMori.Api.Extensions;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using MementoMori.Ortega.Share.Data;
 using MementoMori.Ortega.Share.Data.DtoInfo;
 using Newtonsoft.Json;
 
 namespace MementoMori.Api.Autopilot;
 
-public record TierEntry(string Name, string Tier, string Role, string Element, string Notes);
+public record TierEntry(string Name, string Tier, string Role, string Element, string Notes)
+{
+    [JsonProperty]
+    internal string? OfficialName { get; init; }
+}
 
 /// <summary>
 /// Character tier table: built-in community tier list (matched by name) + user overrides (SQLite, CharacterId -> tier)
@@ -40,14 +45,15 @@ public class TierListService
     {
         var mb = CharacterTable.GetById(characterId);
         if (mb == null) return null;
-        return MatchBuiltin(_builtin, TextResourceTable.Get(mb.NameKey), mb.GetCombinedName(), mb.ElementType);
+        return MatchBuiltin(_builtin, TextResourceTable.Get(mb.NameKey), mb.GetCombinedName(" "), mb.ElementType);
     }
 
     internal static TierEntry? MatchBuiltin(IEnumerable<TierEntry> entries, string shortName, string fullName, ElementType element)
     {
-        var name = Normalize(shortName);
-        if (name.Length == 0) return null;
-        var full = Normalize(fullName);
+        var name = NameWords(shortName);
+        var full = NameWords(fullName);
+        if (name.Length == 0 || !full.AsSpan().StartsWith(name)) return null;
+
         var tierElement = element switch
         {
             ElementType.Blue => "azure",
@@ -58,15 +64,39 @@ public class TierListService
             ElementType.Dark => "chaos",
             _ => null
         };
-        var named = entries.Select(entry => (Entry: entry, Name: Normalize(entry.Name))).ToList();
-        bool SameElement(TierEntry entry) => tierElement != null && string.Equals(entry.Element, tierElement, StringComparison.OrdinalIgnoreCase);
+        if (tierElement == null) return null;
+        var candidates = entries.Where(entry => string.Equals(entry.Element, tierElement, StringComparison.OrdinalIgnoreCase))
+            .Select(entry => (Entry: entry, Words: NameWords(entry.OfficialName ?? entry.Name))).ToArray();
+        var exact = candidates.FirstOrDefault(t => t.Words.AsSpan().SequenceEqual(full)).Entry;
+        if (exact != null || full.Length == name.Length) return exact;
 
-        return named.FirstOrDefault(t => t.Name == full && (full != name || SameElement(t.Entry))).Entry
-            ?? named.FirstOrDefault(t => t.Name != name && t.Name.Contains(name, StringComparison.Ordinal) && SameElement(t.Entry)).Entry
-            ?? named.FirstOrDefault(t => t.Name == name && SameElement(t.Entry)).Entry;
+        var title = full[name.Length..];
+        var titleWords = title.ToHashSet(StringComparer.Ordinal);
+        var variant = candidates.FirstOrDefault(t => t.Entry.OfficialName == null
+            && HasMatchingQualifier(t.Words, name, titleWords)).Entry;
+        if (variant != null) return variant;
+
+        // Standard witches carry a lore title. Other titled characters need a variant entry of their own.
+        return title.Length > 3 && title.AsSpan().StartsWith(new[] {"the", "witch", "of"})
+            ? candidates.FirstOrDefault(t => t.Entry.OfficialName == null && t.Words.AsSpan().SequenceEqual(name)).Entry
+            : null;
     }
 
-    private static string Normalize(string? s) => new string((s ?? "").Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
+    private static bool HasMatchingQualifier(string[] entryWords, string[] name, HashSet<string> titleWords)
+    {
+        if (entryWords.Length <= name.Length) return false;
+        for (var start = 0; start <= entryWords.Length - name.Length; start++)
+        {
+            if (entryWords.AsSpan(start, name.Length).SequenceEqual(name)
+                && entryWords.Take(start).Concat(entryWords.Skip(start + name.Length)).All(titleWords.Contains))
+                return true;
+        }
+
+        return false;
+    }
+
+    private static string[] NameWords(string text) =>
+        Regex.Matches(text.ToLowerInvariant(), @"[\p{L}\p{M}\p{N}]+").Select(word => word.Value).ToArray();
 
     public string? GetTier(long characterId) =>
         Overrides.TryGetValue(characterId, out var t) ? t : GetBuiltinEntry(characterId)?.Tier;

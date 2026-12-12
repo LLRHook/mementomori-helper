@@ -22,10 +22,52 @@ public partial class RewardAndBannerRegressionTests
         Assert.Equal(tier, entry?.Tier);
     }
 
+    [Fact]
+    public void Tier_SeparatesStandardFortinaFromTwilightFortina()
+    {
+        LoadCharacterMasters();
+        var tiers = new TierListService(null!);
+        var standard = Assert.IsType<TierEntry>(tiers.GetBuiltinEntry(42));
+        var twilight = Assert.IsType<TierEntry>(tiers.GetBuiltinEntry(151));
+        Assert.Equal(("Fortina", "B"), (standard.Name, standard.Tier));
+        Assert.Equal(("Twilight Fortina", "A"), (twilight.Name, twilight.Tier));
+    }
+
+    [Theory]
+    [InlineData(999)] // Emerald Tillie must not collide with Mertillier.
+    [InlineData(1000)] // A new emerald Merlyn must not inherit the base SS tier.
+    public void Tier_LeavesUnlistedTitledCharactersUnranked(long id)
+    {
+        LoadCharacterMasters();
+        Assert.Null(new TierListService(null!).GetBuiltinEntry(id));
+    }
+
+    [Theory]
+    [InlineData(73, "Winter Amour", "A")]
+    [InlineData(74, "Winter Tropon", "A")]
+    [InlineData(95, "Summer Nina", "A")]
+    [InlineData(96, "Summer Amleth", "S")]
+    [InlineData(107, "Winter Soltina", "A")]
+    [InlineData(108, "Winter Lunalynn", "A")]
+    [InlineData(112, "Spring Shizu", "C")]
+    [InlineData(117, "Uniform A.A.", "A")]
+    [InlineData(132, "Winter Stella", "B")]
+    [InlineData(134, "Traces Fia", "B")]
+    [InlineData(149, "Summer Primavera", "C")]
+    public void Tier_CommunityLabelsMatchOnlyTheirRegisteredOfficialName(long id, string name, string tier)
+    {
+        LoadCharacterMasters();
+        var tiers = new TierListService(null!);
+        var entry = Assert.IsType<TierEntry>(tiers.GetBuiltinEntry(id));
+        Assert.Equal((name, tier), (entry.Name, entry.Tier));
+        Assert.Null(tiers.GetBuiltinEntry(id + 2000)); // Same name and element, different title.
+        Assert.Null(tiers.GetBuiltinEntry(id + 3000)); // Same official name, different element.
+    }
+
     [Theory]
     [InlineData("Stella, Shining Star of Holy Darkness", ElementType.Green, "Stella Shining Star of Holy Darkness")]
-    [InlineData("Stella, Star", ElementType.Green, "Winter Stella")]
-    [InlineData("Stella, Star", ElementType.Blue, "Stella")]
+    [InlineData("Stella, Winter Star", ElementType.Green, "Winter Stella")]
+    [InlineData("Stella, The Witch of Stars", ElementType.Blue, "Stella")]
     [InlineData("Stella, Star", ElementType.Light, null)]
     public void Tier_UsesFullNameThenElementMatchedVariantThenElementMatchedShortName(string full, ElementType element, string? expected)
     {
@@ -44,15 +86,33 @@ public partial class RewardAndBannerRegressionTests
         (long Id, string Name, string? Title, ElementType Element)[] characters =
         [
             (26, "Merlyn", null, ElementType.Green),
+            (42, "Fortina", "The Witch of Sacred Swords", ElementType.Light),
             (44, "Rusalka", "The Witch of Torrential Sorrow", ElementType.Light),
             (49, "Ophelia", "The Witch of Fallen Crystals", ElementType.Dark),
             (60, "Fia", null, ElementType.Green),
+            (131, "Merlyn", "Sage of the Deep Forest", ElementType.Blue),
+            (151, "Fortina", "Twilight’s Promise", ElementType.Light),
+            (158, "Tillie", "Wings of Wintry Grace", ElementType.Red),
+            (999, "Tillie", "Gardener of the Dale", ElementType.Green),
+            (1000, "Merlyn", "Guardian of the Dale", ElementType.Green)
+        ];
+        (long Id, string Name, string? Title, ElementType Element)[] namedVariants =
+        [
+            (73, "Amour", "Holy Night’s Gift", ElementType.Yellow),
+            (74, "Tropon", "Holy Night’s Prayer", ElementType.Blue),
+            (95, "Nina", "Little Big Adventure", ElementType.Blue),
+            (96, "Amleth", "A Midsummer Day’s Dream", ElementType.Yellow),
             (107, "Soltina", "Heartwarming Memories", ElementType.Red),
             (108, "Lunalynn", "Holy Night’s Fairy", ElementType.Green),
-            (131, "Merlyn", "Sage of the Deep Forest", ElementType.Blue),
+            (112, "Shizu", "Snow Flower’s Vow", ElementType.Red),
+            (117, "A.A.", "Sky of Rust", ElementType.Light),
             (132, "Stella", "Shining Star of Holy Darkness", ElementType.Green),
-            (158, "Tillie", "Wings of Wintry Grace", ElementType.Red)
+            (134, "Fia", "A Trace of Days Gone By", ElementType.Blue),
+            (149, "Primavera", "Songstress of the Lake", ElementType.Blue)
         ];
+        characters = [.. characters, .. namedVariants,
+            .. namedVariants.Select(c => (c.Id + 2000, c.Name, (string?) "A Future Adventure", c.Element)),
+            .. namedVariants.Select(c => (c.Id + 3000, c.Name, c.Title, ElementType.Dark))];
         Masters.CharacterTable.Load(MessagePackSerializer.ConvertFromJson(System.Text.Json.JsonSerializer.Serialize(
             characters.Select(c => new {c.Id, NameKey = $"name-{c.Id}", Name2Key = c.Title == null ? null : $"title-{c.Id}", ElementType = c.Element}))));
         var text = new List<TextResourceEnUsMB>();

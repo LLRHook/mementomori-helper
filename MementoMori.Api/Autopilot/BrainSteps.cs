@@ -266,12 +266,10 @@ public partial class BannerAdvisor
         if (list.GachaSelectListCharacterIdMap?.TryGetValue(banner.GachaSelectListType, out var saved) != true || saved == null)
             return (0, false);
 
-        if (saved.Count > 0)
-        {
-            var singleCase = list.GachaCaseInfoList.Count(c => c.GachaSelectListType == banner.GachaSelectListType
-                && serverNow >= c.DrawStartTime && serverNow < c.EndTime) == 1;
-            return (singleCase && saved.Count == 1 && saved[0] > 0 ? saved[0] : 0, false);
-        }
+        var singleCase = list.GachaCaseInfoList.Count(c => c.GachaSelectListType == banner.GachaSelectListType
+            && serverNow >= c.DrawStartTime && serverNow < c.EndTime) == 1;
+        if (!singleCase) return (0, false);
+        if (saved.Count > 0) return (saved.Count == 1 && saved[0] > 0 ? saved[0] : 0, false);
 
         if (banner.GachaDrawCount > 0) return (0, false);
         var pool = SelectPool(banner.GachaCaseId, banner.GachaSelectListType, GachaSelectListTable.GetArray(), jstNow);

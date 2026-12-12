@@ -57,8 +57,9 @@ public partial class RewardAndBannerRegressionTests
     [InlineData(40003, GachaSelectListType.SpecialSelectablePickUp, 6000, 0, 0, "rejected", true, false)]
     [InlineData(273, GachaSelectListType.SelectablePickUp, 6000, 0, 0, "confirmed", false, false)]
     [InlineData(1, GachaSelectListType.Default, 6000, 0, 0, "confirmed", false, false)]
+    [InlineData(40003, GachaSelectListType.SpecialSelectablePickUp, 6000, 0, 0, "confirmed", false, false, true)]
     public async Task SelectBanner_AutopilotRequiresEligibleConfirmedPickup(long caseId, GachaSelectListType type, int diamonds,
-        long existing, int drawCount, string result, bool expectSet, bool expectDraw)
+        long existing, int drawCount, string result, bool expectSet, bool expectDraw, bool overlapping = false)
     {
         LoadCharacterMasters();
         Masters.GachaSelectListTable.Load(MessagePackSerializer.Serialize(new[]
@@ -79,20 +80,23 @@ public partial class RewardAndBannerRegressionTests
             switch (path)
             {
                 case "/gacha/getList":
+                    var cases = new List<GachaCaseInfo>
+                    {
+                        new()
+                        {
+                            GachaCaseId = caseId, GachaSelectListType = type, EndTime = 4102444800000,
+                            GachaDrawCount = drawCount,
+                            GachaButtonInfoList =
+                            [
+                                new() {GachaButtonId = buttonId, LotteryCount = 10, ConsumeUserItem = new() {ItemType = ItemType.CurrencyFree, ItemCount = 3000}}
+                            ]
+                        }
+                    };
+                    if (overlapping)
+                        cases.Add(new GachaCaseInfo {GachaCaseId = 40002, GachaSelectListType = type, EndTime = 4102444800000});
                     return Reply(new GetListResponse
                     {
-                        GachaCaseInfoList =
-                        [
-                            new()
-                            {
-                                GachaCaseId = caseId, GachaSelectListType = type, EndTime = 4102444800000,
-                                GachaDrawCount = drawCount,
-                                GachaButtonInfoList =
-                                [
-                                    new() {GachaButtonId = buttonId, LotteryCount = 10, ConsumeUserItem = new() {ItemType = ItemType.CurrencyFree, ItemCount = 3000}}
-                                ]
-                            }
-                        ],
+                        GachaCaseInfoList = cases,
                         GachaSelectListCharacterIdMap = new() {[type] = type == GachaSelectListType.Default ? [5, 6, 7] : selected > 0 ? [selected] : []},
                         UserSyncData = new() {UserItemDtoInfo = [new() {ItemType = ItemType.CurrencyFree, ItemId = 1, ItemCount = balance}]}
                     });
