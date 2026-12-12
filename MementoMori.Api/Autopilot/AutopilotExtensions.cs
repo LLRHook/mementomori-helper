@@ -3,16 +3,11 @@ using MementoMori.Ortega.Share.Data;
 using MementoMori.Ortega.Share.Data.DtoInfo;
 using MementoMori.Ortega.Share.Data.Item;
 using MementoMori.Ortega.Share.Utils;
-using MementoMori.Ortega.Share.Master.Data;
 
 namespace MementoMori.Api.Autopilot;
 
 public static class AutopilotExtensions
 {
-    internal static bool IsEquipmentUpgrade(EquipmentMB gear, EquipmentSlotType slot, JobFlags job, long level, long currentPower) =>
-        gear.SlotType == slot && (gear.EquippedJobFlags & job) != 0
-        && gear.EquipmentLv <= level && gear.PerformancePoint > currentPower;
-
     public static Dictionary<EquipmentSlotType, UserEquipmentDtoInfo?> GetEquipmentBySlot(this UserSyncData data, string characterGuid)
     {
         var result = EnumUtil.GetValueList<EquipmentSlotType>().ToDictionary(s => s, _ => (UserEquipmentDtoInfo?) null);

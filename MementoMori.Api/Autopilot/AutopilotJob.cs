@@ -19,7 +19,7 @@ public class AutopilotJob : AccountJobBase
     {
         typeof(AutoPullGachaHandler), typeof(AutoUnlockCharacterHandler), typeof(SmartRankUpHandler), typeof(AutoArcanaHandler), typeof(AutoBuildTeamHandler),
         typeof(AutoPromoteBaseHandler), typeof(AutoFillLevelLinkHandler),
-        typeof(AutoLevelUpHandler), typeof(AutoGearShopHandler), typeof(AutoEquipBestHandler), typeof(AutoReinforceTeamHandler), typeof(AutoSphereHandler),
+        typeof(AutoLevelUpHandler), typeof(AutoEquipBestHandler), typeof(AutoReinforceTeamHandler), typeof(AutoSphereHandler),
         typeof(AutoClimbQuestHandler), typeof(AutoClimbTowerHandler)
     };
 
