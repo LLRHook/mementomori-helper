@@ -46,6 +46,7 @@ public partial class AutoSphereHandler
 
                     var tickets = nm.UserSyncData.GetUserItemCount(ItemType.ExchangePlaceItem, RuneTicketId);
                     var owned = nm.UserSyncData.GetUserItemCount(ItemType.Sphere, rune.Id);
+                    var diamonds = nm.UserSyncData.GetUserItemCount(ItemType.CurrencyFree, isAnyCurrency: true);
                     var bought = await nm.SendRequestIfAsync<BuyItemRequest, BuyItemResponse>(new()
                     {
                         TradeShopTabId = tabId.Value, TradeShopSphereId = rune.Id, TradeSphereCount = 1
@@ -53,6 +54,12 @@ public partial class AutoSphereHandler
                         && data.GetUserItemCount(ItemType.Sphere, rune.Id) == owned
                         && data.GetUserItemCount(ItemType.Gold, 1) - (price.ConsumeItem2?.ItemCount ?? 0) >= ComposeGoldReserve
                         && CanApplyUpgrade(data, plan));
+                    if (nm.UserSyncData.GetUserItemCount(ItemType.CurrencyFree, isAnyCurrency: true) < diamonds)
+                    {
+                        await _log.LogAsync(userId, "Rune purchases stopped after the diamond balance decreased.", "Error");
+                        return false;
+                    }
+
                     if (bought?.UserSyncData == null
                         || nm.UserSyncData.GetUserItemCount(ItemType.ExchangePlaceItem, RuneTicketId) != tickets - price.ConsumeItem1.ItemCount
                         || nm.UserSyncData.GetUserItemCount(ItemType.Sphere, rune.Id) != owned + 1)
@@ -99,7 +106,14 @@ public partial class AutoSphereHandler
         var current = data.UserEquipmentDtoInfos?.Find(e => e.Guid == plan.Gear.Guid);
         return current != null && current.CharacterGuid == plan.Gear.CharacterGuid && current.EquipmentId == plan.Gear.EquipmentId
             && current.SphereUnlockedCount > plan.Index && current.GetSphereIds().SequenceEqual(plan.Slots)
-            && data.GetMainTeam().Any(c => c.Guid == current.CharacterGuid);
+            && RuneTeam(data).Any(c => c.Guid == current.CharacterGuid);
+    }
+
+    private static List<UserCharacterDtoInfo> RuneTeam(UserSyncData data)
+    {
+        if (data.UserCharacterDtoInfos == null) return [];
+        var boss = data.GetDeckCharacters(DeckUseContentType.Boss);
+        return boss.Count > 0 ? boss : data.GetDeckCharacters(DeckUseContentType.Auto);
     }
 
     private static RuneUpgrade? PlanUpgrade(UserSyncData data, ILookup<int, TradeShopSphereMB> prices, bool canBuy)
@@ -107,7 +121,7 @@ public partial class AutoSphereHandler
         if (data.UserEquipmentDtoInfos is not {Count: > 0} || data.UserItemDtoInfo == null) return null;
 
         var equipment = data.UserEquipmentDtoInfos.ToLookup(e => e.CharacterGuid);
-        var team = data.GetMainTeam().OrderByDescending(c => equipment[c.Guid]
+        var team = RuneTeam(data).OrderByDescending(c => equipment[c.Guid]
             .Where(e => EquipmentTable.GetById(e.EquipmentId)?.SlotType == EquipmentSlotType.Weapon)
             .Select(e => (e.ReinforcementLv, EquipmentTable.GetById(e.EquipmentId).PerformancePoint))
             .DefaultIfEmpty().Max());
