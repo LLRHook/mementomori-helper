@@ -33,6 +33,12 @@ public static class AutopilotExtensions
         return team.Count > 0 ? team : data.UserCharacterDtoInfos.OrderByDescending(d => d.Level).Take(5).ToList();
     }
 
+    internal static IEnumerable<string> GetSavedDeckGuids(this UserSyncData data) =>
+        (data.UserDeckDtoInfos ?? new()).SelectMany(d => d.GetUserCharacterGuids());
+
+    internal static CharacterRarityFlags CharacterBaseRarity(long characterId) =>
+        CharacterTable.GetById(characterId)?.RarityFlags ?? CharacterRarityFlags.None;
+
     public static long GetEffectiveLevel(this UserSyncData data, UserCharacterDtoInfo c) =>
         data.IsLevelLinkMember(c.Guid) ? data.GetLevelLinkLevel(c.CharacterId) : c.Level;
 
@@ -56,6 +62,8 @@ public static class AutopilotExtensions
 
     public static bool CanAfford(this UserSyncData data, IEnumerable<UserItem> items) =>
         items.All(i => i.ItemCount <= 0 || data.GetUserItemCount(i.ItemType, i.ItemId) >= i.ItemCount);
+
+    internal static ElementType CharacterElement(long characterId) => CharacterTable.GetById(characterId)?.ElementType ?? ElementType.None;
 
     /// <summary>Name only, without the title</summary>
     public static string CharName(long characterId)

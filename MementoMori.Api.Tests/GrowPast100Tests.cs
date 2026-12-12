@@ -56,7 +56,7 @@ public class GrowPast100Tests
         var plan = AutoPromoteBaseHandler.Plan(Stuck(), Linked, 100);
         var swap = Assert.Single(plan);
         Assert.Equal("irisSR+", swap.In.Guid);
-        Assert.Equal(N, swap.Out.RarityFlags);
+        Assert.Equal("rosalie", swap.Out.Guid);
     }
 
     [Fact]
@@ -65,10 +65,10 @@ public class GrowPast100Tests
         var chars = Stuck().Concat(new[] {C("cherna", Cherna, 1, SRPlus), C("soteira", Soteira, 1, SRPlus)}).ToList();
         var plan = AutoPromoteBaseHandler.Plan(chars, Linked, 100);
         Assert.Equal(5, plan.Count);
-        // Characters outside the link go first, the weakest caps leave first
+        // Characters outside the link go first, the base tie order determines which copies leave first
         Assert.Equal(new[] {"cherna", "irisSR+", "soteira"}, plan.Take(3).Select(s => s.In.Guid).OrderBy(g => g));
         Assert.Equal(new[] {"cordie", "natasha"}, plan.Skip(3).Select(s => s.In.Guid).OrderBy(g => g));
-        Assert.Equal(new[] {"monica1", "monica2"}, plan.Take(2).Select(s => s.Out.Guid).OrderBy(g => g));
+        Assert.Equal(new[] {"rosalie", "iris", "illya", "monica2", "monica1"}, plan.Select(s => s.Out.Guid));
     }
 
     [Fact]
@@ -96,8 +96,8 @@ public class GrowPast100Tests
         // Five SR+ at 101 took over the base by level-ups alone: the capped Monica at 100 is left out with its materials
         var chars = Enumerable.Range(0, 5).Select(i => C($"s{i}", 100 + i, 101, SRPlus)).ToList();
         chars.AddRange(new[] {C("monica", Monica, 100, N), C("teamSR", 28, 100, SR), C("spareSR+", 110, 50, SRPlus), C("fresh", 111, 1, N)});
-        var stranded = AutoPromoteBaseHandler.Stranded(chars, new HashSet<string> {"teamSR"}, 101);
-        Assert.Equal(new[] {"monica"}, stranded.Select(c => c.Guid)); // team members and characters that can still pass are kept
+        var stranded = AutoPromoteBaseHandler.Stranded(chars, 101);
+        Assert.Equal(new[] {"monica", "teamSR"}, stranded.Select(c => c.Guid)); // the request guard checks team membership against fresh data
     }
 
     [Fact]

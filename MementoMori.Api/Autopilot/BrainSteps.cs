@@ -67,11 +67,11 @@ public partial class AutoBuildTeamHandler : IGameActionHandler
 
 /// <summary>
 /// Rank up automatically per the CharacterRankUpMaterialMB rules:
-/// Same-name materials (duplicate cards) are free to use; same-element materials only use low-tier characters that are not in the recommended team/main team/level link/locked
+/// Same-name merges keep the stronger copy. Same-element fodder is limited to unprotected low-tier copies.
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
-public partial class SmartRankUpHandler : IGameActionHandler
+public partial class SmartRankUpHandler : IBudgetedActionHandler
 {
     private readonly GrowthTracker _tracker;
     private readonly TierListService _tiers;
@@ -79,7 +79,10 @@ public partial class SmartRankUpHandler : IGameActionHandler
     private readonly JobLogger _log;
     public string ActionName => "Smart rank up";
 
-    private static bool IsSpecialElement(long characterId) => CharacterTable.GetById(characterId)?.ElementType is ElementType.Light or ElementType.Dark;
+    private const int MaxMerges = 10;
+
+    internal sealed record Merge(UserCharacterDtoInfo Target, UserCharacterDtoInfo First, UserCharacterDtoInfo? Second,
+        CharacterRankUpMaterialMB Rule, UserCharacterDtoInfo? ChainFor = null);
 
     internal static bool LowFodder(CharacterRankUpMaterialMB rule, CharacterRarityFlags max) =>
         max != CharacterRarityFlags.None && rule.MaterialRankFlags <= max && rule.MaterialRankSecondFlags <= max;
@@ -114,68 +117,120 @@ public partial class SmartRankUpHandler : IGameActionHandler
         return have - Math.Max(0, 2 - mine.Count(c => c.RarityFlags == CharacterRarityFlags.SR));
     }
 
-    public async Task ExecuteAsync(AccountContext context)
+    internal static Merge? Plan(IReadOnlyList<UserCharacterDtoInfo> chars, IReadOnlyList<CharacterRankUpMaterialMB> rules,
+        SsrFodder fodder, RankUpProtection protection, Func<long, ElementType> element, Func<long, int> tier,
+        CharacterRarityFlags lowFodderMax, bool withFodder, bool canFinishChain)
+    {
+        CharacterRankUpMaterialMB? Rule(UserCharacterDtoInfo target)
+        {
+            var soul = element(target.CharacterId);
+            if (soul == ElementType.None) return null;
+            var classification = SsrFodder.IsSpecial(soul) ? ElementClassificationType.SpecialElement : ElementClassificationType.DefaultElement;
+            return rules.FirstOrDefault(r => r.RankFlags == target.RarityFlags && r.ElementClassification == classification);
+        }
+
+        Merge? Find(UserCharacterDtoInfo target, bool allowReservedRPlus = false)
+        {
+            var rule = Rule(target);
+            if (rule == null || rule.UpType is not (RankUpType.ElementType or RankUpType.SameName)) return null;
+            var sameName = rule.UpType == RankUpType.SameName;
+            if (!sameName && !withFodder && (!LowFodder(rule, lowFodderMax) || PairScore(target, chars) == 0)) return null;
+            var keepReserved = withFodder && !fodder.Demands.ContainsKey(target.Guid);
+            if (keepReserved && fodder.Reserved.Contains(target.Guid)) return null;
+
+            var used = new HashSet<string> {target.Guid};
+            UserCharacterDtoInfo? Pick(CharacterRarityFlags rarity)
+            {
+                var pool = chars.Where(c => c.RarityFlags == rarity && !used.Contains(c.Guid)
+                    && (sameName ? fodder.CanUseDuplicate(target, c) : fodder.CanUseOther(target, c)));
+                if (keepReserved) pool = pool.Where(c => !fodder.Reserved.Contains(c.Guid));
+                if (sameName) return pool.MinBy(c => c.Level);
+
+                return pool.Select(c => (Copy: c, Spare: Spare(c.CharacterId, rarity, chars, used)))
+                    .Where(x => x.Spare > 0 || allowReservedRPlus)
+                    .OrderByDescending(x => fodder.IsReservedFor(x.Copy.Guid, target.Guid))
+                    .ThenByDescending(x => x.Spare).ThenBy(x => tier(x.Copy.CharacterId)).ThenBy(x => x.Copy.Level)
+                    .Select(x => x.Copy).FirstOrDefault();
+            }
+
+            var first = Pick(rule.MaterialRankFlags);
+            if (first == null) return null;
+            used.Add(first.Guid);
+            var second = rule.MaterialRankSecondFlags == CharacterRarityFlags.None ? null : Pick(rule.MaterialRankSecondFlags);
+            return rule.MaterialRankSecondFlags != CharacterRarityFlags.None && second == null ? null : new Merge(target, first, second, rule);
+        }
+
+        var priority = fodder.Demands.Values.OrderByDescending(d => tier(d.Target.CharacterId)).ThenByDescending(d => d.Target.Level).ToList();
+        foreach (var demand in priority)
+        {
+            if (Find(demand.Target) is {} ready) return ready;
+        }
+
+        if (withFodder)
+        {
+            foreach (var demand in priority.Where(d => !SsrFodder.IsSpecial(d.Element) && d.Available.Count < d.Need))
+            {
+                // The existing SR must be free too: otherwise the next merge could leave the finished SR+ protected.
+                var pair = chars.Where(c => c.RarityFlags == CharacterRarityFlags.SR && fodder.CanUseOther(demand.Target, c)).ToList();
+                foreach (var sr in pair.OrderByDescending(c => c.Level))
+                {
+                    if (Find(sr) is {} finish) return finish;
+                }
+
+                if (!canFinishChain) continue;
+                var candidates = chars.Where(c => c.RarityFlags == CharacterRarityFlags.RPlus && fodder.CanUseOther(demand.Target, c)
+                    && pair.Any(sr => sr.CharacterId == c.CharacterId)).OrderBy(c => tier(c.CharacterId));
+                foreach (var candidate in candidates)
+                {
+                    if (Find(candidate, allowReservedRPlus: true) is {Rule.RankUpResultRarityFlags: CharacterRarityFlags.SR} start)
+                        return start with {ChainFor = demand.Target};
+                }
+            }
+        }
+
+        var targets = chars.OrderByDescending(c => PairScore(c, chars)).ThenByDescending(c => protection.Materials.Contains(c.Guid))
+            .ThenByDescending(c => tier(c.CharacterId)).ThenByDescending(c => c.RarityFlags).ThenByDescending(c => c.Level);
+        foreach (var target in targets)
+        {
+            if (Find(target) is {} merge) return merge;
+        }
+
+        return null;
+    }
+
+    public Task ExecuteAsync(AccountContext context) => ExecuteAsync(context, new());
+
+    Task IBudgetedActionHandler.ExecuteAsync(AccountContext context, ActionRunBudget budget) => ExecuteAsync(context, budget);
+
+    internal async Task ExecuteAsync(AccountContext context, ActionRunBudget budget)
     {
         var nm = context.NetworkManager;
         var userId = context.AccountInfo.UserId;
         var config = await _settings.GetSettingAsync<AutopilotConfig>(userId, AutopilotJob.SettingKey) ?? new();
         var rules = CharacterRankUpMaterialTable.GetArray();
         var done = 0;
-        for (var pass = 0; pass < 40; pass++)
+        while (budget.Attempts < MaxMerges)
         {
             var data = nm.UserSyncData;
-            var chars = data.UserCharacterDtoInfos;
-            var protectedGuids = _tiers.GetRecommendedTeam(data).Concat(_tiers.GetWantedTeam(data)).Concat(data.GetMainTeam()).Select(c => c.Guid)
-                .Concat(data.UserLevelLinkMemberDtoInfos?.Select(m => m.UserCharacterGuid) ?? Enumerable.Empty<string>())
-                .Concat(chars.Where(c => !data.IsLevelLinkMember(c.Guid)).OrderByDescending(c => c.Level).Take(5).Select(c => c.Guid))
-                .ToHashSet();
-            // Target priority: SR+ pairs first (see PairScore) → main/recommended team → tier → rarity
-            var targets = chars.OrderByDescending(c => PairScore(c, chars)).ThenByDescending(c => protectedGuids.Contains(c.Guid))
-                .ThenByDescending(c => _tiers.Score(c.CharacterId)).ThenByDescending(c => c.RarityFlags);
-            CharacterRankUpMaterialInfo? job = null;
-            var desc = "";
-            foreach (var target in targets)
-            {
-                var cls = IsSpecialElement(target.CharacterId) ? ElementClassificationType.SpecialElement : ElementClassificationType.DefaultElement;
-                var rule = rules.FirstOrDefault(r => r.RankFlags == target.RarityFlags && r.ElementClassification == cls);
-                if (rule == null) continue;
-                // Same-element fodder: any rarity when RankUpWithFodder is on; otherwise only low-rarity fodder, and only toward SR+
-                if (rule.UpType == RankUpType.ElementType && !config.RankUpWithFodder
-                    && (!LowFodder(rule, config.RankUpFodderMaxRarity) || PairScore(target, chars) == 0)) continue;
-                var element = CharacterTable.GetById(target.CharacterId).ElementType;
-                var used = new HashSet<string> {target.Guid};
+            var protection = RankUpProtection.For(data, _tiers);
+            var fodder = new SsrFodder(data.UserCharacterDtoInfos, protection, CharacterElement, _tiers.Score, CharacterBaseRarity, config.RankUpWithFodder);
+            var move = Plan(data.UserCharacterDtoInfos, rules, fodder, protection, CharacterElement, _tiers.Score,
+                config.RankUpFodderMaxRarity, config.RankUpWithFodder, canFinishChain: budget.Attempts + 1 < MaxMerges);
+            if (move == null) break;
 
-                UserCharacterDtoInfo? Pick(CharacterRarityFlags rarity)
-                {
-                    if (rarity == CharacterRarityFlags.None) return null;
-                    var pool = chars.Where(c => !used.Contains(c.Guid) && c.RarityFlags == rarity && !c.IsLocked);
-                    pool = rule.UpType == RankUpType.SameName
-                        ? pool.Where(c => c.CharacterId == target.CharacterId && !protectedGuids.Contains(c.Guid))
-                        // Same element: must not consume good characters, nor same-name ones (keep same-name for ranking up the character itself)
-                        : pool.Where(c => c.CharacterId != target.CharacterId && CharacterTable.GetById(c.CharacterId).ElementType == element
-                                          && !protectedGuids.Contains(c.Guid) && _tiers.Score(c.CharacterId) <= 2 && _tiers.Score(c.CharacterId) < _tiers.Score(target.CharacterId) + 1);
-                    // Same element: characters with copies to spare go first, and never the copies a character needs for its own SR+
-                    var spare = rule.UpType == RankUpType.SameName ? null : pool.ToDictionary(c => c.Guid, c => Spare(c.CharacterId, rarity, chars, used));
-                    var m = pool.Where(c => spare == null || spare[c.Guid] > 0)
-                        .OrderByDescending(c => spare?[c.Guid] ?? 0).ThenBy(c => _tiers.Score(c.CharacterId)).ThenBy(c => c.Level).FirstOrDefault();
-                    if (m != null) used.Add(m.Guid);
-                    return m;
-                }
+            var (target, first, second, rule, chainFor) = move;
+            var job = new CharacterRankUpMaterialInfo {TargetGuid = target.Guid, MaterialGuid1 = first.Guid, MaterialGuid2 = second?.Guid};
+            var donors = rule.UpType == RankUpType.SameName ? "duplicates"
+                : string.Join(" + ", new[] {first, second}.Where(c => c != null).Select(c => CharName(c!.CharacterId)));
+            var desc = $"{CharName(target.CharacterId)} {target.RarityFlags} → {rule.RankUpResultRarityFlags} (used {donors})";
+            if (chainFor != null)
+                await _log.LogAsync(userId, $"SR+ fodder chain for {CharName(chainFor.CharacterId)}: {CharName(target.CharacterId)} R+ → SR with {donors}, then merge its SR pair");
 
-                var m1 = Pick(rule.MaterialRankFlags);
-                if (m1 == null) continue;
-                var m2 = rule.MaterialRankSecondFlags == CharacterRarityFlags.None ? null : Pick(rule.MaterialRankSecondFlags);
-                if (rule.MaterialRankSecondFlags != CharacterRarityFlags.None && m2 == null) continue;
-                job = new CharacterRankUpMaterialInfo {TargetGuid = target.Guid, MaterialGuid1 = m1.Guid, MaterialGuid2 = m2?.Guid};
-                var fodder = rule.UpType == RankUpType.SameName ? "duplicates" : string.Join(" + ", new[] {m1, m2}.Where(x => x != null).Select(x => CharName(x!.CharacterId)));
-                desc = $"{CharName(target.CharacterId)} {target.RarityFlags} → {rule.RankUpResultRarityFlags} (used {fodder})";
-                break;
-            }
-
-            if (job == null) break;
             try
             {
-                await nm.SendRequest<RankUpRequest, RankUpResponse>(new RankUpRequest {RankUpList = new() {job}});
+                var response = await nm.SendRequestIfAsync<RankUpRequest, RankUpResponse>(
+                    new RankUpRequest {RankUpList = new() {job}}, _ => budget.TryTake(MaxMerges));
+                if (response == null) break;
                 await _tracker.TrackAsync(userId, GrowthKind.RankUp, desc);
                 done++;
             }
@@ -186,8 +241,13 @@ public partial class SmartRankUpHandler : IGameActionHandler
             }
         }
 
+        var current = nm.UserSyncData;
+        var balance = new SsrFodder(current.UserCharacterDtoInfos, RankUpProtection.For(current, _tiers),
+            CharacterElement, _tiers.Score, CharacterBaseRarity, config.RankUpWithFodder);
+        await _log.LogAsync(userId, balance.Summary());
         if (done == 0) await _log.LogAsync(userId, "Rank up: nothing to merge");
     }
+
 }
 
 public record BannerAdvice(long GachaCaseId, string Name, long PickupCharacterId, string? PickupTier,
