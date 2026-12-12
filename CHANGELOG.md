@@ -6,6 +6,9 @@ All notable changes to this project are documented here.
 
 ### 中文
 
+- 新增可选的自动购买装备步骤。先分配已有备用装备，仅为已上阵角色购买可穿戴且战力更高的装备，每次最多三件，只使用碎片和圣碎片。
+- 装备熔炼日志显示实际获得的碎片（13:2）。
+
 - 自动抽卡根据服务器轮换跳过未开放的属性祈愿，并在任务日志记录服务器拒绝的抽卡。
 
 - 每日装备熔炼默认只预览。开启后仅处理通过上阵装备比较和各部位职业库存保留规则的闲置普通装备。
@@ -15,6 +18,9 @@ All notable changes to this project are documented here.
 - 基础魔女称号的评级回退仅适用于光冥属性。
 
 ### English
+
+- The opt-in Buy gear upgrades step counts owned spares first and buys up to three usable upgrades for characters in decks 1–7 using Fragments and Holy Fragments.
+- Smelting logs the Fragments (13:2) actually received.
 
 - Autopilot uses the server rotation to skip closed elemental prayers and records rejected draws in the job log.
 

@@ -199,7 +199,7 @@ public partial class AutoEquipBestHandler : IGameActionHandler
             foreach (var (slot, current) in data.GetEquipmentBySlot(c.Guid))
             {
                 var currentPower = current == null ? -1 : EquipmentTable.GetById(current.EquipmentId).PerformancePoint;
-                bool Fits(EquipmentMB mb) => mb.SlotType == slot && (mb.EquippedJobFlags & job) != 0 && mb.EquipmentLv <= level && mb.PerformancePoint > currentPower;
+                bool Fits(EquipmentMB mb) => IsEquipmentUpgrade(mb, slot, job, level, currentPower);
 
                 // In the inventory: unreinforced ones are stacked in item, reinforced ones are ownerless EquipmentDtoInfo
                 var bestItem = data.UserItemDtoInfo

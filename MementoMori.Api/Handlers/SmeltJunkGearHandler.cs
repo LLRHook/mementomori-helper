@@ -90,24 +90,24 @@ public partial class SmeltJunkGearHandler : IGameActionHandler
                 });
                 if (result == null)
                 {
-                    await _log.LogAsync(userId, $"Smelting stopped after {cast} confirmed casts because inventory changed.", "Warning");
+                    await _log.LogAsync(userId, $"Smelting stopped after {cast} confirmed casts because inventory changed. Received {fragments} gear fragments (13:2).", "Warning");
                     return;
                 }
 
                 if (result.UserSyncData == null || Count(snapshot, candidate) != before - 1)
                 {
-                    await _log.LogAsync(userId, $"Smelting stopped after {cast} confirmed casts. The last cast did not confirm a one-piece debit for item {candidate.Gear.Id}.", "Warning");
+                    await _log.LogAsync(userId, $"Smelting stopped after {cast} confirmed casts. The last cast did not confirm a one-piece debit for item {candidate.Gear.Id}. Received {fragments} gear fragments (13:2).", "Warning");
                     return;
                 }
 
                 cast++;
-                fragments += result.ResultItemList?.Where(i => i.ItemType == ItemType.EquipmentFragment).Sum(i => i.ItemCount) ?? 0;
+                fragments += result.ResultItemList?.Where(i => i.ItemType == ItemType.ExchangePlaceItem && i.ItemId == 2).Sum(i => i.ItemCount) ?? 0;
             }
 
             if (cast >= MaxCasts) break;
         }
 
-        await _log.LogAsync(userId, $"Smelted {cast} pieces and received {fragments} gear fragments.");
+        await _log.LogAsync(userId, $"Smelted {cast} pieces and received {fragments} gear fragments (13:2).");
     }
 
     // Merging can share lists and DTOs with the input. The private snapshot must own its lists and entries.
