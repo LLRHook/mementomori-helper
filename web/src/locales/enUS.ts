@@ -41,6 +41,7 @@ export default {
     'ACTION_FriendPointTransfer': 'Friend Point Transfer',
     'ACTION_PresentReceive': 'Receive Presents',
     'ACTION_EquipmentReinforcement': 'Equipment Reinforcement',
+    'ACTION_SmeltJunkGear': 'Smelt junk gear',
     'ACTION_BossQuickBattle': 'Boss Quick Battle',
     'ACTION_InfiniteTower': 'Infinite Tower',
     'ACTION_BossHighSpeedBattle': 'Boss High Speed Battle',

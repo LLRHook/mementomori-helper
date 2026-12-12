@@ -283,7 +283,7 @@ public partial class AutoReinforceTeamHandler : IGameActionHandler
 }
 
 /// <summary>
-/// Runes: merge duplicate low-level runes → open the first socket on main-team equipment → fill empty sockets with the highest-level ones (no duplicate type on the same equipment)
+/// Runes: upgrade main-stat sockets, then combine low-level inventory runes and fill empty sockets.
 /// </summary>
 [RegisterTransient]
 [AutoConstructor]
@@ -300,6 +300,8 @@ public partial class AutoSphereHandler : IGameActionHandler
     {
         var nm = context.NetworkManager;
         var userId = context.AccountInfo.UserId;
+        if (!await UpgradeMainStatRunesAsync(context)) return;
+
         var team = nm.UserSyncData.GetMainTeam().ToDictionary(c => c.Guid, c => c.CharacterId);
         long Gold() => nm.UserSyncData.GetUserItemCount(ItemType.Gold, 1);
         List<(long id, long count)> Owned() => nm.UserSyncData.UserItemDtoInfo
@@ -348,7 +350,7 @@ public partial class AutoSphereHandler : IGameActionHandler
             var pool = Owned().SelectMany(s => Enumerable.Repeat(s.id, (int) Math.Min(s.count, 4))).ToList();
             var added = new List<string>();
             // Attack runes can only go into weapon/accessory/gloves, defense runes only into helmet/armor/boots (ErrorCode 232001)
-            var attackSlot = mb.SlotType is EquipmentSlotType.Weapon or EquipmentSlotType.Sub or EquipmentSlotType.Gauntlet;
+            var attackSlot = IsAttackSlot(mb.SlotType);
             for (var i = 0; i < current.SphereUnlockedCount && i < 4; i++)
             {
                 if (slots[i] > 0) continue;
@@ -364,10 +366,7 @@ public partial class AutoSphereHandler : IGameActionHandler
             if (added.Count == 0) continue;
             try
             {
-                await nm.SendRequest<ChangeSphereRequest, ChangeSphereResponse>(new ChangeSphereRequest
-                {
-                    SphereChangeInfos = new() {new SphereChangeInfo {EquipmentGuid = eq.Guid, SphereId1 = slots[0], SphereId2 = slots[1], SphereId3 = slots[2], SphereId4 = slots[3]}}
-                });
+                await nm.SendRequest<ChangeSphereRequest, ChangeSphereResponse>(SocketRunesRequest(eq.Guid, slots));
                 placed.AddRange(added);
             }
             catch (Exception e)

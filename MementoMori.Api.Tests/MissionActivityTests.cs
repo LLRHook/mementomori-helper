@@ -13,20 +13,22 @@ namespace MementoMori.Api.Tests;
 public partial class RewardAndBannerRegressionTests
 {
     [Theory]
-    [InlineData(false, 5)]
-    [InlineData(true, 0)]
-    public async Task Mission_BeginnerUsesClearCountAndSkipsExpiredGroups(bool expired, long expected)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task Mission_ClaimsAvailableRewardsEvenAfterExpiration(bool expired, bool loseSession)
     {
-        Masters.MissionClearCountRewardTable.Load(MessagePackSerializer.Serialize(new[]
-        {
-            new MissionClearCountRewardMB(1, null, "", MissionGroupType.Beginner, 5, [], [])
-        }));
+        long[] thresholds = [5, 15, 30, 50, 70];
+        Masters.MissionClearCountRewardTable.Load(MessagePackSerializer.Serialize(thresholds.Select((count, index) =>
+            new MissionClearCountRewardMB(index + 1, null, "", MissionGroupType.Beginner, count, [], [])).ToArray()));
         Masters.TotalActivityMedalRewardTable.Load(MessagePackSerializer.Serialize(new[]
         {
             new TotalActivityMedalRewardMB(1, null, "", MissionGroupType.Daily, 20, 0, [], "", "", 0, [], 0)
         }));
 
         var counts = new List<long>();
+        var missions = new List<long>();
+        var claimed = new HashSet<long>();
         using var network = OfflineNetwork((path, body) =>
         {
             if (path == "/mission/getMissionInfo")
@@ -39,26 +41,49 @@ public partial class RewardAndBannerRegressionTests
                         [group] = new MissionInfo
                         {
                             MissionExpirationTimeStamp = DateTimeOffset.UtcNow.AddHours(expired ? -1 : 1).ToUnixTimeMilliseconds(),
-                            UserMissionActivityDtoInfo = new() {MissionGroupType = group, RewardStatusDict = new() {{1, MissionActivityRewardStatusType.NotReceived}}},
-                            UserMissionDtoInfoDict = expired ? new()
+                            UserMissionActivityDtoInfo = new()
                             {
-                                [default] = [new UserMissionDtoInfo {MissionStatusHistory = new() {{MissionStatusType.NotReceived, [100]}}}]
-                            } : null!
+                                MissionGroupType = group,
+                                RewardStatusDict = thresholds.Select((count, index) => (Key: (long)index + 1, count))
+                                    .ToDictionary(x => x.Key, x => claimed.Contains(x.count)
+                                        ? MissionActivityRewardStatusType.Received : MissionActivityRewardStatusType.NotReceived)
+                            },
+                            UserMissionDtoInfoDict = new()
+                            {
+                                [default] = [new UserMissionDtoInfo {MissionStatusHistory = new()
+                                {
+                                    [missions.Count > 0 ? MissionStatusType.Received : MissionStatusType.NotReceived] = [100],
+                                    [MissionStatusType.Progress] = [101]
+                                }}]
+                            }
                         }
                     }
                 });
             }
 
+            if (path == "/mission/rewardMission")
+            {
+                missions.AddRange(MessagePackSerializer.Deserialize<RewardMissionRequest>(body).TargetMissionIdList);
+                return Reply(new RewardMissionResponse());
+            }
+
             Assert.Equal("/mission/rewardMissionActivity", path);
-            counts.Add(MessagePackSerializer.Deserialize<RewardMissionActivityRequest>(body).RequiredCount);
+            var request = MessagePackSerializer.Deserialize<RewardMissionActivityRequest>(body);
+            Assert.Equal(MissionGroupType.Beginner, request.MissionGroupType);
+            counts.Add(request.RequiredCount);
+            if (loseSession) return Error(ErrorCode.CommonNoSession);
+            claimed.Add(request.RequiredCount);
             return Reply(new RewardMissionActivityResponse());
         });
         using var services = LogServices();
         var handler = new MissionRewardHandler(NullLogger<MissionRewardHandler>.Instance, JobLog(services), services);
+        var context = Context(network);
 
-        await handler.ExecuteAsync(Context(network));
+        await handler.ExecuteAsync(context);
+        if (!loseSession) await handler.ExecuteAsync(context);
 
-        Assert.Equal(expected == 0 ? [] : new[] {expected}, counts);
+        Assert.Equal(new long[] {100}, missions);
+        Assert.Equal(loseSession ? thresholds.Take(1) : thresholds, counts);
     }
 
     [Theory]
@@ -101,16 +126,5 @@ public partial class RewardAndBannerRegressionTests
         };
 
         Assert.Equal(expected, MissionRewardHandler.RequiredActivityCount(group, id, clearCounts, medalCounts));
-    }
-
-    [Theory]
-    [InlineData(1796875200000, 10, false)]
-    [InlineData(1796875200000, 11, true)]
-    [InlineData(-1, 11, false)]
-    [InlineData(0, 11, false)]
-    public void Mission_ExpirationUsesServerWallClock(long expiration, int utcHour, bool expired)
-    {
-        var now = new DateTimeOffset(2026, 12, 10, utcHour, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds();
-        Assert.Equal(expired, MissionRewardHandler.IsExpired(expiration, now, TimeSpan.FromHours(-7)));
     }
 }

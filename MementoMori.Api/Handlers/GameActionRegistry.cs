@@ -51,6 +51,7 @@ public static class GameActionRegistry
         typeof(FriendPointTransferHandler),
         typeof(PresentReceiveHandler),
         typeof(EquipmentReinforcementHandler),
+        typeof(SmeltJunkGearHandler),
         typeof(BossQuickBattleHandler),
         typeof(InfiniteTowerHandler),
         typeof(BossHighSpeedBattleHandler),

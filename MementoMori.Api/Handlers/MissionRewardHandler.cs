@@ -1,6 +1,5 @@
 using MementoMori.Api.Infrastructure;
 using MementoMori.Api.Services;
-using MementoMori.Api.Utils;
 using MementoMori.Ortega.Share.Data.ApiInterface.Mission;
 using MementoMori.Ortega.Share.Master.Data;
 
@@ -54,8 +53,8 @@ public partial class MissionRewardHandler : IGameActionHandler
         // 2. Claim the normal mission rewards: claim per group; a panel mission whose previous sheet is not cleared reports MissionNotClearedPrevSheetMission, so do not let it drag down the other groups
         foreach (var (groupType, group) in missionInfoResp.MissionInfoDict)
         {
-            if (IsExpired(group.MissionExpirationTimeStamp, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), context.TimeManager.DiffFromUtc)
-                || group.UserMissionDtoInfoDict == null) continue;
+            // A group can end before its completed rewards stop being claimable.
+            if (group.UserMissionDtoInfoDict == null) continue;
             var ids = group.UserMissionDtoInfoDict.Values.SelectMany(l => l)
                 .SelectMany(m => m.MissionStatusHistory != null && m.MissionStatusHistory.TryGetValue(MissionStatusType.NotReceived, out var v) ? v : new List<long>())
                 .ToList();
@@ -82,7 +81,6 @@ public partial class MissionRewardHandler : IGameActionHandler
 
             foreach (var reward in activityInfo.RewardStatusDict)
             {
-                if (IsExpired(group.MissionExpirationTimeStamp, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), context.TimeManager.DiffFromUtc)) break;
                 if (reward.Value != MissionActivityRewardStatusType.NotReceived) continue;
                 if (RequiredActivityCount(groupType, reward.Key, clearCountRewards, medalRewards) is not { } count) continue;
 
@@ -108,9 +106,6 @@ public partial class MissionRewardHandler : IGameActionHandler
 
         await _jobLogger.LogAsync(userId, Text.T("MissionCheckDone"));
     }
-
-    internal static bool IsExpired(long expirationStamp, long nowUtcMs, TimeSpan serverOffset) =>
-        expirationStamp > 0 && TimeManager.ServerStampToUtcMs(expirationStamp, serverOffset) <= nowUtcMs;
 
     internal static long? RequiredActivityCount(MissionGroupType group, long rewardId,
         IEnumerable<MissionClearCountRewardMB> clearCountRewards, IEnumerable<TotalActivityMedalRewardMB> medalRewards)

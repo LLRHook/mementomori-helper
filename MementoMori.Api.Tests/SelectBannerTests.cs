@@ -168,12 +168,14 @@ public partial class RewardAndBannerRegressionTests
         public RecordingJobLog() : base(NullLogger<DefaultHubLifetimeManager<JobHub>>.Instance) { }
 
         public List<(string Level, string Message)> Entries { get; } = [];
+        public Func<string, Task>? OnMessage { get; set; }
 
         public override Task SendGroupAsync(string groupName, string methodName, object?[] args, CancellationToken cancellationToken = default)
         {
             var message = System.Text.Json.JsonSerializer.SerializeToElement(args.Single());
-            Entries.Add((message.GetProperty("Level").GetString()!, message.GetProperty("Message").GetString()!));
-            return Task.CompletedTask;
+            var text = message.GetProperty("Message").GetString()!;
+            Entries.Add((message.GetProperty("Level").GetString()!, text));
+            return OnMessage?.Invoke(text) ?? Task.CompletedTask;
         }
     }
 }

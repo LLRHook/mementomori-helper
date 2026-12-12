@@ -4,6 +4,7 @@ using TypeGen.Core.TypeAnnotations;
 using MementoMori.Api.Services;
 using MementoMori;
 using MementoMori.Api.Models;
+using MementoMori.Api.Handlers;
 
 namespace MementoMori.Api.Controllers;
 
@@ -50,6 +51,7 @@ public partial class SettingsController : ControllerBase
             SettingKeys.BattleLeague => await _settingService.GetBattleLeagueSettingsAsync(userId),
             SettingKeys.LegendLeague => await _settingService.GetLegendLeagueSettingsAsync(userId),
             SettingKeys.BountyQuest => await _settingService.GetBountyQuestSettingsAsync(userId),
+            SmeltJunkGearHandler.SettingKey => await _settingService.GetSettingAsync<SmeltJunkGearHandler.Settings>(userId, key),
             _ => await _settingService.GetSettingAsync<object>(userId, key)
         };
 
@@ -87,6 +89,7 @@ public partial class SettingsController : ControllerBase
                 SettingKeys.BattleLeague => JsonSerializer.Deserialize<PvpOption>(jsonString, JsonSerializerOptions.Web),
                 SettingKeys.LegendLeague => JsonSerializer.Deserialize<PvpOption>(jsonString, JsonSerializerOptions.Web),
                 SettingKeys.BountyQuest => JsonSerializer.Deserialize<BountyQuestOption>(jsonString, JsonSerializerOptions.Web),
+                SmeltJunkGearHandler.SettingKey => JsonSerializer.Deserialize<SmeltJunkGearHandler.Settings>(jsonString, JsonSerializerOptions.Web),
                 _ => JsonSerializer.Deserialize<object>(jsonString, JsonSerializerOptions.Web)
             };
             

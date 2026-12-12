@@ -9,6 +9,7 @@ namespace MementoMori.Api.Tests;
 public partial class RewardAndBannerRegressionTests
 {
     [Theory]
+    [InlineData(49, "Ophelia", "B")]
     [InlineData(26, "Merlyn", "SS")]
     [InlineData(131, "Sage Merlyn", "B")]
     [InlineData(132, "Winter Stella", "B")]
@@ -35,6 +36,8 @@ public partial class RewardAndBannerRegressionTests
 
     [Theory]
     [InlineData(999)] // Emerald Tillie must not collide with Mertillier.
+    [InlineData(1001)] // A non-Qlipha witch title cannot inherit a base tier.
+    [InlineData(1002)] // A strict title superset must not match an official variant.
     [InlineData(1000)] // A new emerald Merlyn must not inherit the base SS tier.
     public void Tier_LeavesUnlistedTitledCharactersUnranked(long id)
     {
@@ -67,13 +70,13 @@ public partial class RewardAndBannerRegressionTests
     [Theory]
     [InlineData("Stella, Shining Star of Holy Darkness", ElementType.Green, "Stella Shining Star of Holy Darkness")]
     [InlineData("Stella, Winter Star", ElementType.Green, "Winter Stella")]
-    [InlineData("Stella, The Witch of Stars", ElementType.Blue, "Stella")]
-    [InlineData("Stella, Star", ElementType.Light, null)]
+    [InlineData("Stella, The Witch of Stars", ElementType.Light, "Stella")]
+    [InlineData("Stella, Star", ElementType.Dark, null)]
     public void Tier_UsesFullNameThenElementMatchedVariantThenElementMatchedShortName(string full, ElementType element, string? expected)
     {
         TierEntry[] entries =
         [
-            new("Stella", "A", "healer", "azure", ""),
+            new("Stella", "A", "healer", "radiance", ""),
             new("Winter Stella", "B", "support", "emerald", ""),
             new("Stella Shining Star of Holy Darkness", "B", "support", "emerald", "")
         ];
@@ -94,7 +97,9 @@ public partial class RewardAndBannerRegressionTests
             (151, "Fortina", "Twilight’s Promise", ElementType.Light),
             (158, "Tillie", "Wings of Wintry Grace", ElementType.Red),
             (999, "Tillie", "Gardener of the Dale", ElementType.Green),
-            (1000, "Merlyn", "Guardian of the Dale", ElementType.Green)
+            (1000, "Merlyn", "Guardian of the Dale", ElementType.Green),
+            (1001, "Merlyn", "The Witch of Verdant Mist", ElementType.Green),
+            (1002, "Fia", "A Trace of Days Gone By Forever", ElementType.Blue)
         ];
         (long Id, string Name, string? Title, ElementType Element)[] namedVariants =
         [

@@ -41,6 +41,7 @@ export default {
     'ACTION_FriendPointTransfer': 'フレンドポイント転送',
     'ACTION_PresentReceive': 'プレゼント受け取り',
     'ACTION_EquipmentReinforcement': '装備強化',
+    'ACTION_SmeltJunkGear': '不要装備の鋳造',
     'ACTION_BossQuickBattle': 'ボスクイックバトル',
     'ACTION_InfiniteTower': '無限塔',
     'ACTION_BossHighSpeedBattle': 'ボス高速バトル',
