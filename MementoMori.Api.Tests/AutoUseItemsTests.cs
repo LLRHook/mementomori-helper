@@ -5,6 +5,7 @@ using MementoMori.Api.Models;
 using MementoMori.Api.Services;
 using MementoMori.Ortega.Share;
 using MementoMori.Ortega.Share.Data.ApiInterface.Item;
+using MementoMori.Ortega.Share.Data.TreasureChest;
 using MementoMori.Ortega.Share.Enums;
 using MessagePack;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -70,6 +71,7 @@ public partial class RewardAndBannerRegressionTests
         var requests = new List<OpenTreasureChestRequest>();
         using var network = OfflineNetwork((path, body) =>
         {
+            if (path == "/item/getLotteryItemList") return InvitationPool(25, 26, 27, 36, 38, 39);
             Assert.Equal("/item/openTreasureChest", path);
             var request = MessagePackSerializer.Deserialize<OpenTreasureChestRequest>(body);
             requests.Add(request);
@@ -100,6 +102,79 @@ public partial class RewardAndBannerRegressionTests
     }
 
     [Theory]
+    [InlineData("eligible")]
+    [InlineData("null")]
+    [InlineData("empty")]
+    [InlineData("malformed")]
+    [InlineData("no character")]
+    public async Task InvitationRequiresLivePoolAndSendsTheClientSelectionFields(string poolKind)
+    {
+        var chars = PathBase().Append(PathCopy("merlyn", 26, SR)).ToList();
+        LoadPathMasters(chars.Append(PathCopy("lunalynn", 46, SR)),
+            id => id == 46 ? ElementType.Dark : ElementType.Green, _ => SR);
+        LoadBatch4ChestMasters();
+        using var db = MemoryDb();
+        var tiers = PathTiers(db, chars);
+        tiers.SetTier(26, "SS");
+        var reward = InvitationReward(46);
+        List<TreasureChestReward>? pool = poolKind switch
+        {
+            "null" => null,
+            "empty" => [],
+            "malformed" => [reward, new TreasureChestReward()],
+            "no character" => [new() {Item = new() {ItemType = ItemType.Gold, ItemId = 1, ItemCount = 1}}],
+            _ => [reward]
+        };
+        var requests = new List<(string Path, byte[] Body)>();
+        using var network = OfflineNetwork((path, body) =>
+        {
+            requests.Add((path, body));
+            if (path == "/item/getLotteryItemList")
+                return Reply(new GetLotteryItemListResponse {TreasureChestRewardList = pool!});
+            return Reply(new OpenTreasureChestResponse {UserSyncData = new() {UserItemDtoInfo = [ChestItem(26, 1)]}});
+        });
+        SeedPath(network, chars, chars[0].Guid);
+        network.UserSyncData.UserBoxSizeDtoInfo = new() {CharacterBoxSizeId = 2};
+        network.UserSyncData.UserStatusDtoInfo = new() {Vip = 1};
+        network.UserSyncData.UserItemDtoInfo = [ChestItem(26, 2)];
+        var log = new RecordingJobLog();
+        using var services = LogServices(log);
+
+        await EnableAndRunAutoItems(db, services, Context(network), tiers);
+
+        var read = Assert.Single(requests, request => request.Path == "/item/getLotteryItemList");
+        Assert.Equal(26, MessagePackSerializer.Deserialize<GetLotteryItemListRequest>(read.Body).TreasureChestId);
+        if (poolKind == "eligible")
+        {
+            Assert.Equal(["/item/getLotteryItemList", "/item/openTreasureChest"], requests.Select(request => request.Path));
+            var open = MessagePackSerializer.Deserialize<OpenTreasureChestRequest>(requests[1].Body);
+            Assert.Equal(26, open.TreasureChestId);
+            Assert.Equal(1, open.OpenCount);
+            Assert.Equal(ItemType.Character, open.SelectedItemType);
+            Assert.Equal(46, open.SelectedCharacterId);
+            Assert.Equal(0, open.SelectedItemId);
+            Assert.Equal(0, open.SelectedTreasureItemListIndex);
+        }
+        else
+        {
+            Assert.Single(requests);
+            Assert.Contains(log.Entries, entry => entry.Level == "Warning" && entry.Message.Contains("choice pool"));
+        }
+    }
+
+    private static TreasureChestReward InvitationReward(long id) => new()
+    {
+        Item = new() {ItemType = ItemType.Character, ItemId = id, ItemCount = 1}, RarityFlags = SR
+    };
+
+    private static HttpResponseMessage InvitationPool(params long[] ids) =>
+        Reply(new GetLotteryItemListResponse {TreasureChestRewardList = ids.Select(InvitationReward).ToList()});
+
+    private static (long CharacterId, string Reason) PickInvitation(NetworkManager network, TierListService tiers,
+        bool withFodder, params long[] ids) => WitchInvitation.Pick(network.UserSyncData, tiers, withFodder,
+            WitchInvitation.Choices(ids.Select(InvitationReward).ToList()));
+
+    [Theory]
     [InlineData(42, ElementType.Light, 41, 26)]
     [InlineData(41, ElementType.Light, 41, 41)]
     [InlineData(42, ElementType.Dark, 46, 26)]
@@ -121,17 +196,17 @@ public partial class RewardAndBannerRegressionTests
         using var network = OfflineNetwork((_, _) => Reply(new OpenTreasureChestResponse()));
         SeedPath(network, chars, target.Guid);
 
-        var pick = WitchInvitation.Pick(network.UserSyncData, tiers, true);
+        var pick = PickInvitation(network, tiers, true, 26, spareId);
 
         Assert.Equal(expected, pick.CharacterId);
         Assert.Contains(targetId == spareId ? "enable SSR" : "tier SS", pick.Reason);
         if (targetId != spareId) return;
 
         spare.IsLocked = true;
-        Assert.Equal(26, WitchInvitation.Pick(network.UserSyncData, tiers, true).CharacterId);
+        Assert.Equal(26, PickInvitation(network, tiers, true, 26, spareId).CharacterId);
         spare.IsLocked = false;
         spare.Level = 110;
-        Assert.Equal(26, WitchInvitation.Pick(network.UserSyncData, tiers, true).CharacterId);
+        Assert.Equal(26, PickInvitation(network, tiers, true, 26, spareId).CharacterId);
     }
 
     [Theory]
@@ -153,7 +228,50 @@ public partial class RewardAndBannerRegressionTests
         using var network = OfflineNetwork((_, _) => Reply(new OpenTreasureChestResponse()));
         SeedPath(network, chars, target.Guid);
 
-        Assert.Equal(expected, WitchInvitation.Pick(network.UserSyncData, tiers, true).CharacterId);
+        Assert.Equal(expected, PickInvitation(network, tiers, true, 26, 36).CharacterId);
+    }
+
+    [Theory]
+    [InlineData(false, false, 46)]
+    [InlineData(true, false, 36)]
+    [InlineData(false, true, 36)]
+    public void InvitationChoosesTheNewUpperTierUnitOverPartialFodder(bool immediatelyEnablesSsr, bool alreadyOwned, long expected)
+    {
+        var target = PathCopy("primavera", 39, SRPlus);
+        var unowned = PathCopy("lunalynn", 46, SR);
+        var baseFive = PathBase();
+        var chars = baseFive.Concat([target, PathCopy("tropon", 36, SR)]).ToList();
+        if (immediatelyEnablesSsr) chars.Add(PathCopy("eligible-yellow-sr-plus", 38, SRPlus));
+        if (alreadyOwned) chars.Add(unowned);
+        LoadPathMasters(chars.Append(unowned), id => id == 46 ? ElementType.Dark : ElementType.Yellow, _ => SR);
+        using var db = MemoryDb();
+        var tiers = PathTiers(db, baseFive.Concat([target, unowned]));
+        tiers.SetTier(36, "C");
+        tiers.SetTier(38, "C");
+        using var network = OfflineNetwork((_, _) => Reply(new OpenTreasureChestResponse()));
+        SeedPath(network, chars, target.Guid);
+
+        Assert.Equal(expected, PickInvitation(network, tiers, true, 36, 46).CharacterId);
+    }
+
+    [Fact]
+    public void InvitationUsesTargetSpecificSameNameShortfall()
+    {
+        var baseFour = PathBase().Take(4).ToList();
+        var other = PathCopy("other-light-target", 42, SRPlus, 120);
+        var target = PathCopy("natasha", 41, SRPlus, 100);
+        var chars = baseFour.Concat([other, target, PathCopy("merlyn", 26, SR), PathCopy("natasha-sr", 41, SR),
+            PathCopy("other-light-copy1", 42, SRPlus), PathCopy("other-light-copy2", 42, SRPlus)]).ToList();
+        LoadPathMasters(chars, id => id is 41 or 42 ? ElementType.Light : ElementType.Green, _ => SR);
+        using var db = MemoryDb();
+        var tiers = PathTiers(db, baseFour);
+        tiers.SetTier(26, "SS");
+        using var network = OfflineNetwork((_, _) => Reply(new OpenTreasureChestResponse()));
+        SeedPath(network, chars, target.Guid);
+
+        var balance = SsrFodder.For(network.UserSyncData, tiers, true).BalanceByElement()[ElementType.Light];
+        Assert.Equal(0, balance.Shortfall);
+        Assert.Equal(41, PickInvitation(network, tiers, true, 26, 41).CharacterId);
     }
 
     [Fact]
@@ -171,7 +289,7 @@ public partial class RewardAndBannerRegressionTests
         using var network = OfflineNetwork((_, _) => Reply(new OpenTreasureChestResponse()));
         SeedPath(network, chars, yellow.Guid);
 
-        Assert.Equal(39, WitchInvitation.Pick(network.UserSyncData, tiers, false).CharacterId);
+        Assert.Equal(39, PickInvitation(network, tiers, false, 26, 39).CharacterId);
     }
 
     [Fact]
@@ -187,8 +305,14 @@ public partial class RewardAndBannerRegressionTests
         var settings = PathSettings(db);
         await settings.SaveSettingAsync(1, SettingKeys.AutoJob, new GameConfig.AutoJobModel {AutoUseItems = true});
         var sent = new List<long>();
-        using var network = OfflineNetwork((_, body) =>
+        var poolRequests = 0;
+        using var network = OfflineNetwork((path, body) =>
         {
+            if (path == "/item/getLotteryItemList")
+            {
+                poolRequests++;
+                return InvitationPool(26);
+            }
             var request = MessagePackSerializer.Deserialize<OpenTreasureChestRequest>(body);
             sent.Add(request.TreasureChestId);
             if (request.TreasureChestId == 26)
@@ -218,8 +342,10 @@ public partial class RewardAndBannerRegressionTests
         await executor.ExecuteActionsAsync(context, [first, second], Relogin, () => Task.CompletedTask);
 
         Assert.Equal(1, relogins);
+        Assert.Equal(1, poolRequests);
         Assert.Equal([26L, 27L, 27L], sent);
         await executor.ExecuteActionsAsync(context, [second], Relogin, () => Task.CompletedTask);
+        Assert.Equal(2, poolRequests);
         Assert.Equal([26L, 27L, 27L, 26L], sent);
     }
 

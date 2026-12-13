@@ -52,6 +52,7 @@ public partial class AutoUseItemsHandler : IBudgetedActionHandler
             var openedCount = 0;
             var maxIterations = 20; // prevent an infinite loop
             var iterations = 0;
+            var invitationChecked = false;
 
             while (iterations < maxIterations)
             {
@@ -67,11 +68,32 @@ public partial class AutoUseItemsHandler : IBudgetedActionHandler
 
                     if (treasureChestMb.Id == WitchInvitation.ChestId)
                     {
-                        if (budget.Attempts >= MaxInvitationAttempts || !WitchInvitation.IsSupported(treasureChestMb)) continue;
+                        if (invitationChecked || budget.Attempts >= MaxInvitationAttempts
+                            || !WitchInvitation.IsSupported(treasureChestMb) || CharacterRewardSlots(nm.UserSyncData) == 0)
+                            continue;
+                        invitationChecked = true;
 
+                        GetLotteryItemListResponse pool;
+                        try
+                        {
+                            pool = await nm.SendRequest<GetLotteryItemListRequest, GetLotteryItemListResponse>(
+                                new GetLotteryItemListRequest {TreasureChestId = WitchInvitation.ChestId});
+                        }
+                        catch (Exception ex)
+                        {
+                            await _jobLogger.LogAsync(userId, $"Witch’s Invitation: could not read the server choice pool: {ex.Message}", "Warning");
+                            if (ex is NetworkManager.ApiErrorException {MayHaveLostSession: true}) return;
+                            continue;
+                        }
+
+                        var choices = WitchInvitation.Choices(pool?.TreasureChestRewardList);
                         var config = await _playerSettingService.GetSettingAsync<AutopilotConfig>(userId, AutopilotJob.SettingKey) ?? new();
-                        var (choice, reason) = WitchInvitation.Pick(nm.UserSyncData, _tiers, config.RankUpWithFodder);
-                        if (choice == 0) continue;
+                        var (choice, reason) = WitchInvitation.Pick(nm.UserSyncData, _tiers, config.RankUpWithFodder, choices);
+                        if (choice == 0)
+                        {
+                            await _jobLogger.LogAsync(userId, "Witch’s Invitation: no eligible character in the server choice pool", "Warning");
+                            continue;
+                        }
 
                         var pick = $"Witch’s Invitation: {AutopilotExtensions.CharName(choice)} ({reason})";
                         try
@@ -81,11 +103,12 @@ public partial class AutoUseItemsHandler : IBudgetedActionHandler
                                 {
                                     TreasureChestId = WitchInvitation.ChestId,
                                     OpenCount = 1,
+                                    SelectedItemType = ItemType.Character,
                                     SelectedCharacterId = choice
                                 },
                                 data => data.GetUserItemCount(ItemType.TreasureChest, WitchInvitation.ChestId) > 0
                                     && CharacterRewardSlots(data) > 0
-                                    && WitchInvitation.Pick(data, _tiers, config.RankUpWithFodder).CharacterId == choice
+                                    && WitchInvitation.Pick(data, _tiers, config.RankUpWithFodder, choices).CharacterId == choice
                                     && budget.TryTake(MaxInvitationAttempts));
                             if (response == null) continue;
                             await _jobLogger.LogAsync(userId, pick);

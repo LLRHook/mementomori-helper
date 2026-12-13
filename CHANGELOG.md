@@ -6,7 +6,7 @@ All notable changes to this project are documented here.
 
 ### 中文
 
-- 每个任务最多尝试开启一次魔女邀请函，重新登录重试时沿用同一额度。优先选择能组成合规 SR+ 素材并推动 SSR 升阶的角色，光暗角色只使用同名素材，否则按评级和属性素材缺口选择。
+- 魔女邀请函从服务器读取可选角色，并按游戏客户端的请求格式领取，无法确认有效角色时跳过。优先选择能补齐 SSR 升阶素材的角色，光暗角色只使用同名素材。尚不能升至 SSR 时，优先于素材选择未拥有的 A 级及以上角色。每个任务最多尝试开启一次，重新登录重试时沿用同一额度。
 
 - 自动开启有角色奖励的宝箱（包括魔女心片和魔女之信）时，根据奖励类型计算角色数量，并为祈愿预留 10 个角色栏位。
 
@@ -28,7 +28,7 @@ All notable changes to this project are documented here.
 
 ### English
 
-- Witch’s Invitation prioritizes an eligible SR pair for a protected SSR target. Light and Dark upgrades require same-name fodder. Other picks are ranked by tier, then elemental SR+ shortfall. A job can attempt one Invitation, including across a session retry.
+- Witch’s Invitation loads its choices from the game server and uses the client’s character-selection request. It skips the opening when the pool has no eligible character. An eligible pair that completes a protected target’s SSR materials comes first, with same-name fodder for Light and Dark. An unowned A-tier or higher character takes precedence over a pair that leaves the target short. A job can attempt one Invitation, including across a session retry.
 
 - Auto-use reserves 10 character-box slots for summons when opening chests with character rewards, including Witch’s Shards and Letters.
 
