@@ -1,4 +1,16 @@
-# React + TypeScript + Vite
+# 网页通知与离线示例
+
+[行检查工具](examples/line-check/README.md) 演示如何在本地逐块检查 JSON Lines 文件。使用 Node.js 24 和 pnpm，在 `web` 下执行以下命令。
+
+```sh
+pnpm install --frozen-lockfile --ignore-scripts
+node --test tests/toast-store.test.mjs tests/line-check.test.mjs
+node examples/line-check/build.mjs
+```
+
+用浏览器打开 `examples/line-check/dist/line-check.html`。示例可独立运行，无需启动主应用。
+
+## React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
