@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import { useEffect, useRef, useState, type RefObject } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react"
 
 import { ToastList } from "@/components/ui/toast-list"
 import { toastProgress } from "@/hooks/use-toast"
@@ -134,7 +134,8 @@ export function App() {
         document.title = t.title + " · Linecheck"
     }, [t, zh])
 
-    useEffect(() => {
+    // 在页面可以选择文件前启动示例，避免延迟的初始任务覆盖用户的选择。
+    useLayoutEffect(() => {
         startRead(active, setOutcome)
         return () => stop(active)
     }, [])
